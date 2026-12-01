@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger.
 
 Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -40,6 +40,12 @@ In chat:
 
 The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Subagents and cloud agents it launches are told to work in `/giggle-mode`.
 
+```text
+/go-deep
+```
+
+`/go-deep` rewrites a prompt so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right.
+
 ## Usefulness
 
 Build a skateboard, then a bicycle, then a car. The first slice is something a user can use on prod that day. Thicken what people touch. Cut what they never reach.
@@ -52,6 +58,7 @@ A chat app's first thread is one hardcoded room, no auth, and a posted message v
 .cursor-plugin/marketplace.json
 giggle-stack/.cursor-plugin/plugin.json
 giggle-stack/skills/giggle-mode/SKILL.md
+giggle-stack/skills/go-deep/SKILL.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 ```
 
