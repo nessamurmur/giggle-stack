@@ -42,9 +42,10 @@ The agent loads pstack's `poteto-mode` and follows it (principles, triggers, pla
 
 ```text
 /go-deep
+Explain how this feature works.
 ```
 
-`/go-deep` rewrites a prompt so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right.
+`/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right.
 
 ## Usefulness
 
