@@ -35,12 +35,17 @@ fi
 command -v node >/dev/null || { say "node is missing. Install Node.js 18 or newer."; missing+=(node); }
 command -v python3 >/dev/null || { say "python3 is missing."; missing+=(python3); }
 
-# 2. Python venv with Kokoro.
-if [ ! -x "$H/venv/bin/python" ]; then python3 -m venv "$H/venv" || missing+=(python3-venv); fi
-if [ -x "$H/venv/bin/python" ] && ! "$H/venv/bin/python" -c 'import kokoro_onnx, soundfile' 2>/dev/null; then
-  say "Installing kokoro-onnx"
-  "$H/venv/bin/pip" install -q kokoro-onnx==0.6.1 soundfile || missing+=(kokoro-onnx)
-fi
+# 2. Python venv with Kokoro. Recreate it when python exists but pip does not.
+ensure_kokoro_venv() {
+  if [ ! -x "$H/venv/bin/python" ] || ! "$H/venv/bin/python" -m pip --version >/dev/null 2>&1; then
+    python3 -m venv "$H/venv" || missing+=(python3-venv)
+  fi
+  if [ -x "$H/venv/bin/python" ] && ! "$H/venv/bin/python" -c 'import kokoro_onnx, soundfile' 2>/dev/null; then
+    say "Installing kokoro-onnx"
+    "$H/venv/bin/python" -m pip install -q kokoro-onnx==0.6.1 soundfile || missing+=(kokoro-onnx)
+  fi
+}
+ensure_kokoro_venv
 
 # 3. Playwright and Chromium.
 if command -v node >/dev/null; then

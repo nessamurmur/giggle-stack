@@ -6,58 +6,64 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { pathToFileURL } from 'node:url';
 
 const T = JSON.parse(fs.readFileSync(new URL('./timing.json', import.meta.url)));
-const scriptPath = path.resolve(process.argv[2]);
-const work = path.resolve(process.argv[3]);
-const S = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
-const durations = JSON.parse(fs.readFileSync(path.join(work, 'vo', 'durations.json'), 'utf8'));
-const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
-const { chromium } = await import(path.join(home, 'node_modules', 'playwright', 'index.mjs'));
-const [W, H] = S.viewport ?? [1280, 720];
 
-// Static server for a local build: directory indexes, real content types, 404.html if present.
+export const PREVIEW_HOST = '127.0.0.1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',
   '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.pf_meta': 'application/octet-stream' };
-let server, base = S.base_url;
-if (S.serve) {
-  const root = path.resolve(path.dirname(scriptPath), S.serve);
-  server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    let f = path.join(root, p);
-    if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
+
+// A request stays inside root only when the resolved path is root itself or a file under it.
+// A string prefix would allow a sibling such as root-evil, and ../ climbs out.
+export function resolveInside(root, urlPath) {
+  const base = path.resolve(root);
+  let pathname;
+  try { pathname = decodeURIComponent(String(urlPath).split('?')[0]); }
+  catch { return null; }
+  if (pathname.includes('\0')) return null;
+  const candidate = path.resolve(base, pathname.replace(/^\/+/, ''));
+  if (candidate !== base && !candidate.startsWith(base + path.sep)) return null;
+  return candidate;
+}
+
+export function createPreviewServer(root) {
+  const baseRoot = path.resolve(root);
+  return http.createServer((req, res) => {
+    let pathname = '/';
+    try { pathname = new URL(req.url, 'http://127.0.0.1').pathname; }
+    catch { res.writeHead(400); return res.end(); }
+    let f = resolveInside(baseRoot, pathname);
+    if (!f) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) {
-      if (!p.endsWith('/')) { res.writeHead(301, { location: p + '/' }); return res.end(); }
-      f = path.join(f, 'index.html');
+      if (!pathname.endsWith('/')) { res.writeHead(301, { location: pathname + '/' }); return res.end(); }
+      f = resolveInside(baseRoot, pathname + 'index.html');
+      if (!f) { res.writeHead(403); return res.end(); }
     }
     if (!fs.existsSync(f)) {
-      const nf = path.join(root, '404.html');
+      const nf = resolveInside(baseRoot, '/404.html');
       res.writeHead(404, { 'content-type': MIME['.html'] });
-      return res.end(fs.existsSync(nf) ? fs.readFileSync(nf) : 'Not found');
+      return res.end(nf && fs.existsSync(nf) ? fs.readFileSync(nf) : 'Not found');
     }
-    res.writeHead(200, { 'content-type': MIME[path.extname(f).toLowerCase()] ?? 'application/octet-stream' });
+    const headers = { 'content-type': MIME[path.extname(f).toLowerCase()] ?? 'application/octet-stream' };
+    if (path.basename(f) === 'csp.html') headers['content-security-policy'] = "style-src 'self'";
+    res.writeHead(200, headers);
     fs.createReadStream(f).pipe(res);
   });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  base = `http://127.0.0.1:${server.address().port}`;
 }
-if (!base) throw new Error('script needs "serve" (a local directory) or "base_url"');
-const url = p => new URL(p, base.endsWith('/') ? base : base + '/').toString();
 
-const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
-const context = await browser.newContext({
-  viewport: { width: W, height: H }, deviceScaleFactor: 1,
-  recordVideo: { dir: work, size: { width: W, height: H } },   // record at viewport size: Playwright never upscales
-});
-// Keep recordings out of the site's analytics.
-const blocked = S.block ?? ['googletagmanager.com', 'google-analytics.com', 'plausible.io', 'segment.io', 'hotjar.com'];
-await context.route(u => blocked.some(h => u.hostname.endsWith(h)), r => r.abort());
+export function listenPreview(server) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, PREVIEW_HOST, () => resolve(server.address()));
+  });
+}
 
 // Playwright video draws no mouse. Inject an arrow cursor (hotspot at the tip) and a click ripple.
 // Both survive navigation: the last position and a recent click are kept in sessionStorage.
-await context.addInitScript(() => {
+export function installCursor() {
   const K = '__mvv';
   const st = () => { try { return JSON.parse(sessionStorage.getItem(K)) || {}; } catch { return {}; } };
   const save = o => { try { sessionStorage.setItem(K, JSON.stringify({ ...st(), ...o })); } catch {} };
@@ -83,137 +89,182 @@ await context.addInitScript(() => {
     addEventListener('mouseup', () => { c.style.transform = ''; }, true);
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', mount); else mount();
-});
-
-const t0 = Date.now();
-const page = await context.newPage();
-const now = () => (Date.now() - t0) / 1000;
-// Holds are paced on the page's animation frames, never page.waitForTimeout.
-// If a navigation lands mid-hold, wait for the new page and hold for the time that is left.
-async function frames(ms) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    try {
-      await page.evaluate(ms => new Promise(r => { const s = performance.now();
-        const f = () => (performance.now() - s >= ms ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), end - Date.now());
-    } catch (e) { if (!/context was destroyed|navigation/i.test(e.message)) throw e; await page.waitForLoadState('domcontentloaded'); }
-  }
-}
-const nextFrame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => r())))
-  .catch(e => { if (!/context was destroyed|navigation/i.test(e.message)) throw e; return page.waitForLoadState('domcontentloaded'); });
-
-function loc(t) {
-  if (typeof t === 'string') return page.getByText(t, { exact: false }).first();
-  let l;
-  if (t.role) l = page.getByRole(t.role, { name: t.name, exact: t.exact ?? false });
-  else if (t.testid) l = page.getByTestId(t.testid);
-  else if (t.label) l = page.getByLabel(t.label);
-  else if (t.placeholder) l = page.getByPlaceholder(t.placeholder);
-  else if (t.css) l = page.locator(t.css);
-  else if (t.text) l = page.getByText(t.text, { exact: t.exact ?? false });
-  else throw new Error('unknown target ' + JSON.stringify(t));
-  return t.nth != null ? l.nth(t.nth) : l.first();
 }
 
-let cur = { x: W * 0.72, y: H * 0.78 };
-const ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-async function moveTo(x, y) {
-  const d = Math.hypot(x - cur.x, y - cur.y);
-  const dur = Math.min(T.move_max, Math.max(T.move_min, 0.3 + d / 1500)) * 1000;
-  const s = Date.now();
-  for (;;) {
-    const p = Math.min(1, (Date.now() - s) / dur), e = ease(p);
-    await page.mouse.move(cur.x + (x - cur.x) * e, cur.y + (y - cur.y) * e);
-    if (p >= 1) break;
-    await nextFrame();
-  }
-  cur = { x, y };
-}
 // Smooth scroll on animation frames so the viewer can follow it.
-async function smoothScroll(dy) {
+export async function smoothScroll(page, dy) {
   await page.evaluate(({ dy, ms }) => new Promise(r => {
     const y0 = scrollY, s = performance.now(), e = p => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
     const f = () => { const p = Math.min(1, (performance.now() - s) / ms); scrollTo(0, y0 + dy * e(p)); p < 1 ? requestAnimationFrame(f) : r(); };
     requestAnimationFrame(f);
   }), { dy, ms: Math.min(1600, 500 + Math.abs(dy) * 1.2) });
 }
-async function intoView(l) {
-  await l.waitFor({ state: 'visible', timeout: 15000 });
-  const b = await l.boundingBox();
-  const top = H * 0.2, bottom = H * 0.7;               // keep targets clear of the caption area
-  if (b.y < top || b.y + b.height > bottom) await smoothScroll(b.y - H * 0.35);
-  return l.boundingBox();
+
+// Bring a locator through its scrollable ancestors, then confirm the point hits it.
+export async function aimAt(page, locator, viewportH, anchor = null) {
+  await locator.waitFor({ state: 'visible', timeout: 15000 });
+  await locator.scrollIntoViewIfNeeded();
+  let box = await locator.boundingBox();
+  if (!box) throw new Error('target has no box');
+  const top = viewportH * 0.2, bottom = viewportH * 0.7;
+  if (anchor != null || box.y < top || box.y + box.height > bottom) {
+    await smoothScroll(page, box.y - viewportH * (anchor ?? 0.35));
+    await locator.scrollIntoViewIfNeeded();
+    box = await locator.boundingBox();
+    if (!box) throw new Error('target has no box');
+  }
+  const x = box.x + box.width / 2, y = box.y + Math.min(box.height / 2, 18);
+  const ok = await locator.evaluate((el, pt) => {
+    const at = document.elementFromPoint(pt.x, pt.y);
+    return !!at && (at === el || el.contains(at));
+  }, { x, y });
+  if (!ok) throw new Error(`point ${Math.round(x)},${Math.round(y)} misses the target`);
+  return { x, y };
 }
 
-const marks = { viewport: [W, H], base, scenes: [] };
-let ms; // current scene marks
-async function run(a) {
-  if (a.goto) { await page.goto(url(a.goto), { waitUntil: 'domcontentloaded' }); }
-  else if (a.click || a.hover) {
-    const b = await intoView(loc(a.click ?? a.hover));
-    const x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, 18);
-    await moveTo(x, y);
-    if (a.click) {
-      await frames(T.pre_click * 1000);                // let the eye land before the click
-      ms.clicks.push({ t: now(), x, y });
-      const want = a.url ? new URL(url(a.url)) : null, before = page.url();
-      const nav = want ? page.waitForURL(u => u.href !== before && u.pathname === want.pathname, { waitUntil: 'domcontentloaded', timeout: 20000 }) : null;
-      await page.mouse.down(); await frames((nav ? T.click_down_nav : T.click_down) * 1000); await page.mouse.up(); // a link click holds longer, so the ripple shows before the page changes
-      if (nav) await nav;
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) await main();
+
+async function main() {
+  const scriptPath = path.resolve(process.argv[2]);
+  const work = path.resolve(process.argv[3]);
+  const S = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
+  const durations = JSON.parse(fs.readFileSync(path.join(work, 'vo', 'durations.json'), 'utf8'));
+  const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
+  const { chromium } = await import(path.join(home, 'node_modules', 'playwright', 'index.mjs'));
+  const [W, H] = S.viewport ?? [1280, 720];
+
+  let server, base = S.base_url;
+  if (S.serve) {
+    const root = path.resolve(path.dirname(scriptPath), S.serve);
+    server = createPreviewServer(root);
+    const addr = await listenPreview(server);
+    base = `http://${PREVIEW_HOST}:${addr.port}`;
+  }
+  if (!base) throw new Error('script needs "serve" (a local directory) or "base_url"');
+  const url = p => new URL(p, base.endsWith('/') ? base : base + '/').toString();
+
+  const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
+  const context = await browser.newContext({
+    viewport: { width: W, height: H }, deviceScaleFactor: 1,
+    bypassCSP: true,                                     // the cursor and ripple stylesheet is ours, not the page's
+    recordVideo: { dir: work, size: { width: W, height: H } },   // record at viewport size: Playwright never upscales
+  });
+  const blocked = S.block ?? ['googletagmanager.com', 'google-analytics.com', 'plausible.io', 'segment.io', 'hotjar.com'];
+  await context.route(u => blocked.some(h => u.hostname.endsWith(h)), r => r.abort());
+  await context.addInitScript(installCursor);
+
+  const t0 = Date.now();
+  const page = await context.newPage();
+  const now = () => (Date.now() - t0) / 1000;
+  async function frames(ms) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      try {
+        await page.evaluate(ms => new Promise(r => { const s = performance.now();
+          const f = () => (performance.now() - s >= ms ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), end - Date.now());
+      } catch (e) { if (!/context was destroyed|navigation/i.test(e.message)) throw e; await page.waitForLoadState('domcontentloaded'); }
     }
   }
-  else if (a.type) { await loc(a.into).pressSequentially(a.type, { delay: a.delay ?? 90 }); }
-  else if (a.press) { await page.keyboard.press(a.press); }
-  else if (a.scroll) {
-    if (typeof a.scroll === 'number') await smoothScroll(a.scroll);
-    else { const l = loc(a.scroll); await l.waitFor({ timeout: 15000 }); const b = await l.boundingBox(); await smoothScroll(b.y - H * (a.at ?? 0.25)); }
-  }
-  else if (a.wait_for) {
-    const w = { start: now(), wait_text: a.wait_text ?? null };
-    await loc(a.wait_for).waitFor({ state: 'visible', timeout: a.timeout ?? 20000 });
-    w.end = now(); ms.waits.push(w);
-  }
-  else if (a.pause) { await frames(a.pause * 1000); }
-  else throw new Error('unknown action ' + JSON.stringify(a));
-}
+  const nextFrame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => r())))
+    .catch(e => { if (!/context was destroyed|navigation/i.test(e.message)) throw e; return page.waitForLoadState('domcontentloaded'); });
 
-const outElapsed = () => {
-  let t = now() - ms.start;
-  for (const w of ms.waits) { const d = w.end - w.start; if (d > T.speedup_min_wait) t -= d * (1 - 1 / (S.speedup ?? T.speedup)); }
-  return t;
-};
+  function loc(t) {
+    if (typeof t === 'string') return page.getByText(t, { exact: false }).first();
+    let l;
+    if (t.role) l = page.getByRole(t.role, { name: t.name, exact: t.exact ?? false });
+    else if (t.testid) l = page.getByTestId(t.testid);
+    else if (t.label) l = page.getByLabel(t.label);
+    else if (t.placeholder) l = page.getByPlaceholder(t.placeholder);
+    else if (t.css) l = page.locator(t.css);
+    else if (t.text) l = page.getByText(t.text, { exact: t.exact ?? false });
+    else throw new Error('unknown target ' + JSON.stringify(t));
+    return t.nth != null ? l.nth(t.nth) : l.first();
+  }
 
-try {
-  await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
-  await page.mouse.move(cur.x, cur.y);
-  for (const [i, sc] of S.scenes.entries()) {
-    const last = i === S.scenes.length - 1;
-    // Off camera: navigate and settle, so a scene never opens on a half-loaded page.
-    if (sc.open && i > 0) await page.goto(url(sc.open), { waitUntil: 'domcontentloaded' });
-    if (sc.ready) await loc(sc.ready).waitFor({ state: 'visible', timeout: 20000 });
+  let cur = { x: W * 0.72, y: H * 0.78 };
+  const ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  async function moveTo(x, y) {
+    const d = Math.hypot(x - cur.x, y - cur.y);
+    const dur = Math.min(T.move_max, Math.max(T.move_min, 0.3 + d / 1500)) * 1000;
+    const s = Date.now();
+    for (;;) {
+      const p = Math.min(1, (Date.now() - s) / dur), e = ease(p);
+      await page.mouse.move(cur.x + (x - cur.x) * e, cur.y + (y - cur.y) * e);
+      if (p >= 1) break;
+      await nextFrame();
+    }
+    cur = { x, y };
+  }
+
+  const marks = { viewport: [W, H], base, scenes: [] };
+  let ms;
+  async function run(a) {
+    if (a.goto) { await page.goto(url(a.goto), { waitUntil: 'domcontentloaded' }); }
+    else if (a.click || a.hover) {
+      const { x, y } = await aimAt(page, loc(a.click ?? a.hover), H);
+      await moveTo(x, y);
+      if (a.click) {
+        await frames(T.pre_click * 1000);                // let the eye land before the click
+        ms.clicks.push({ t: now(), x, y });
+        const want = a.url ? new URL(url(a.url)) : null, before = page.url();
+        const nav = want ? page.waitForURL(u => u.href !== before && u.pathname === want.pathname, { waitUntil: 'domcontentloaded', timeout: 20000 }) : null;
+        await page.mouse.down(); await frames((nav ? T.click_down_nav : T.click_down) * 1000); await page.mouse.up(); // a link click holds longer, so the ripple shows before the page changes
+        if (nav) await nav;
+      }
+    }
+    else if (a.type) { await loc(a.into).pressSequentially(a.type, { delay: a.delay ?? 90 }); }
+    else if (a.press) { await page.keyboard.press(a.press); }
+    else if (a.scroll) {
+      if (typeof a.scroll === 'number') await smoothScroll(page, a.scroll);
+      else await aimAt(page, loc(a.scroll), H, a.at ?? 0.25);
+    }
+    else if (a.wait_for) {
+      const w = { start: now(), wait_text: a.wait_text ?? null };
+      await loc(a.wait_for).waitFor({ state: 'visible', timeout: a.timeout ?? 20000 });
+      w.end = now(); ms.waits.push(w);
+    }
+    else if (a.pause) { await frames(a.pause * 1000); }
+    else throw new Error('unknown action ' + JSON.stringify(a));
+  }
+
+  const outElapsed = () => {
+    let t = now() - ms.start;
+    for (const w of ms.waits) { const d = w.end - w.start; if (d > T.speedup_min_wait) t -= d * (1 - 1 / (S.speedup ?? T.speedup)); }
+    return t;
+  };
+
+  try {
+    await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
     await page.mouse.move(cur.x, cur.y);
-    await frames(250);
-    ms = { id: sc.id, start: now(), clicks: [], waits: [] };
-    await frames(T.look * 1000);                       // a beat to read the page before anything moves
-    ms.act_start = now();
-    for (const a of sc.actions ?? []) await run(a);
-    ms.act_end = now();
-    if (ms.clicks.length) await moveTo(Math.min(W - 40, cur.x + 90), Math.max(12, cur.y - 14)); // rest the cursor off the label it clicked
-    const narr = (i === 0 ? T.lead_first : T.lead) + durations[sc.id].reduce((s, d) => s + d, 0) + T.gap * (durations[sc.id].length - 1);
-    const fadeOut = last ? 0 : T.fade;
-    let hold = Math.max(T.hold, narr + T.hold - outElapsed());
-    hold = Math.max(hold, T.min_scene - outElapsed() - fadeOut);
-    await frames((hold + fadeOut + 0.05) * 1000);
-    ms.end = now();
-    ms.url = page.url();
-    marks.scenes.push(ms);
+    for (const [i, sc] of S.scenes.entries()) {
+      const last = i === S.scenes.length - 1;
+      if (sc.open && i > 0) await page.goto(url(sc.open), { waitUntil: 'domcontentloaded' });
+      if (sc.ready) await loc(sc.ready).waitFor({ state: 'visible', timeout: 20000 });
+      await page.mouse.move(cur.x, cur.y);
+      await frames(250);
+      ms = { id: sc.id, start: now(), clicks: [], waits: [] };
+      await frames(T.look * 1000);                       // a beat to read the page before anything moves
+      ms.act_start = now();
+      for (const a of sc.actions ?? []) await run(a);
+      ms.act_end = now();
+      if (ms.clicks.length) await moveTo(Math.min(W - 40, cur.x + 90), Math.max(12, cur.y - 14)); // rest the cursor off the label it clicked
+      const narr = (i === 0 ? T.lead_first : T.lead) + durations[sc.id].reduce((s, d) => s + d, 0) + T.gap * (durations[sc.id].length - 1);
+      const fadeOut = last ? 0 : T.fade;
+      let hold = Math.max(T.hold, narr + T.hold - outElapsed());
+      hold = Math.max(hold, T.min_scene - outElapsed() - fadeOut);
+      await frames((hold + fadeOut + 0.05) * 1000);
+      ms.end = now();
+      ms.url = page.url();
+      marks.scenes.push(ms);
+    }
+  } finally {
+    const video = page.video();
+    await context.close();
+    if (video) await fs.promises.rename(await video.path(), path.join(work, 'raw.webm'));
+    fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
+    await browser.close();
+    server?.close();
   }
-} finally {
-  const video = page.video();
-  await context.close();
-  if (video) await fs.promises.rename(await video.path(), path.join(work, 'raw.webm'));
-  fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
-  await browser.close();
-  server?.close();
+  console.log(`recorded ${marks.scenes.length} scenes, ${now().toFixed(1)} s raw`);
 }
-console.log(`recorded ${marks.scenes.length} scenes, ${now().toFixed(1)} s raw`);

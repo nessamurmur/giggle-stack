@@ -122,6 +122,8 @@ giggle-stack/skills/make-verification-video/fixture/sample.json
 giggle-stack/skills/make-verification-video/scripts/build.py
 giggle-stack/skills/make-verification-video/scripts/make_video.sh
 giggle-stack/skills/make-verification-video/scripts/record.mjs
+giggle-stack/skills/make-verification-video/scripts/record.test.mjs
+giggle-stack/skills/make-verification-video/scripts/test_fixes.py
 giggle-stack/skills/make-verification-video/scripts/timing.json
 giggle-stack/skills/make-verification-video/scripts/tts.py
 giggle-stack/skills/make-verification-video/scripts/verify.py

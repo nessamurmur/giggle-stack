@@ -11,7 +11,7 @@ Top-level fields:
 | `title` | yes | Written to the MP4 `title` tag. |
 | `serve` | one of `serve` or `base_url` | A folder, relative to the script, that the recorder serves on `127.0.0.1`. Folders serve their `index.html`, files get their real content type, and a missing path gets `404.html` with status 404. |
 | `base_url` | one of `serve` or `base_url` | A running app or a public site, such as `http://localhost:3000`. |
-| `synthetic` | no | Set to `true` only for fixture data. The metadata then says `source=synthetic fixture`. Otherwise it names `base_url`. |
+| `synthetic` | no | Set to `true` only for fixture data. The metadata then says `source=synthetic fixture`. Otherwise it names the scheme, host, and path of `base_url`. Userinfo, query, and fragment are left out. |
 | `voice` | no | A Kokoro voice. The default is `af_heart`. |
 | `speed` | no | Speech rate. The default is `1.0`. |
 | `speedup` | no | Speed factor for long waits. The default is 5. |
