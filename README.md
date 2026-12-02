@@ -6,7 +6,7 @@ Official pstack and cursor-team-kit stay installed. This repo does not copy psta
 
 ## Requires
 
-The official `pstack` plugin and `cursor-team-kit`. pstack holds `poteto-mode`. cursor-team-kit holds `/deslop`, which poteto-mode runs before a commit.
+The official `pstack` plugin and `cursor-team-kit`. pstack holds `poteto-mode` and `unslop`. cursor-team-kit holds `/deslop`. Before a commit, `/giggle-mode` runs `unslop` on the prose and `deslop` on the diff.
 
 ## Install
 
