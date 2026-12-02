@@ -397,6 +397,61 @@ class CommandShapes(Base):
         written = "bash -c \"cat > %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s\"" % (path, BAD, path)
         err = self.allowed(claude(written))
         self.assertIn("allowed", err)
+        wrapped = "bash -c \"gh pr create -b \\\"\\$(cat <<'EOF'\n%s\nEOF\n)\\\"\"" % GOOD
+        err = self.allowed(claude(wrapped))
+        self.assertIn("allowed", err)
+
+    def test_heredoc_append_is_the_body(self):
+        """cat >> F <<EOF writes the heredoc, for gh and glab."""
+        d = tempfile.mkdtemp()
+        missing = os.path.join(d, "missing.md")
+        stale = os.path.join(d, "stale.md")
+        body = "## Summary\ns\n"
+        with open(stale, "w") as fh:
+            fh.write(BAD)
+        commands = []
+        for path in (missing, stale):
+            commands.append("cat >> %s <<'EOF'\n%s\nEOF\ngh pr create --title t --body-file %s" % (path, body, path))
+            commands.append("cat >> %s <<'EOF'\n%s\nEOF\nglab mr create --title t --description-file %s" % (path, body, path))
+        for command in commands:
+            self.each(command, False)
+
+    def test_other_redirect_does_not_disable_the_check(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        with open(path, "w") as fh:
+            fh.write(BAD)
+        self.each("gh pr create --title t --body-file %s > $LOG" % path, False)
+        self.each("echo hi > $LOG\ngh pr create --title t --body-file %s" % path, False)
+        self.each("glab mr create --title t --description-file %s > $LOG" % path, False)
+
+    def test_plain_write_to_the_body_file_fails_open(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        forms = (
+            "printf '%%s' '%s' > %s",
+            "printf '%%s' '%s' 1> %s",
+            "printf '%%s' '%s' | tee %s >/dev/null",
+            "printf '%%s' '%s' | tee -a %s",
+        )
+        readers = (
+            "gh pr create --title t --body-file %s" % path,
+            "glab mr create --title t --description-file %s" % path,
+        )
+        for form in forms:
+            for reader in readers:
+                with open(path, "w") as fh:
+                    fh.write(BAD)
+                command = form % (GOOD, path) + "\n" + reader
+                with self.subTest(command=command[:40]):
+                    err = self.allowed(claude(command))
+                    self.assertIn("allowed", err)
+                with open(path, "w") as fh:
+                    fh.write(GOOD)
+                command = form % ("## Summary\ns\n", path) + "\n" + reader
+                with self.subTest(command="bad " + command[:32]):
+                    err = self.allowed(claude(command))
+                    self.assertIn("allowed", err)
 
     def test_deny_message_names_h2(self):
         _, _, err = run(claude("gh pr create -t t -b plain"))

@@ -182,9 +182,20 @@ def scan_segment(seg):
                 _, i = read_word(seg, i)
             continue
         if seg[i] == ">":
-            stdout = i == 0 or not seg[i - 1].isdigit()
-            arrow = ">>" if i + 1 < n and seg[i + 1] == ">" else ">"
-            i += len(arrow)
+            j = i - 1
+            while j >= 0 and seg[j].isdigit():
+                j -= 1
+            fd = "" if j == i - 1 else seg[j + 1:i]
+            stdout = fd in ("", "1")
+            i += 1
+            if i < n and seg[i] == ">":
+                arrow = ">>"
+                i += 1
+            elif i < n and seg[i] == "|":
+                arrow = ">"
+                i += 1
+            else:
+                arrow = ">"
             while i < n and seg[i] in " \t":
                 i += 1
             if i >= n or seg[i] in "&|;":
@@ -192,11 +203,12 @@ def scan_segment(seg):
                     redirects.append(("undeterminable", None))
                 continue
             text, i = read_word(seg, i)
-            if stdout:
-                if text == "" or re.search(r"[\$`*?\[\]]", text):
-                    redirects.append(("undeterminable", None))
-                else:
-                    redirects.append(("append" if arrow == ">>" else "write", text))
+            if not stdout:
+                continue
+            if text == "" or re.search(r"[\$`*?\[\]]", text):
+                redirects.append(("undeterminable", None))
+            else:
+                redirects.append(("append" if arrow == ">>" else "write", text))
             continue
         text, i = read_word(seg, i)
         if text:
@@ -258,17 +270,29 @@ def register_writes(statement, cwd, heredocs, writes):
                 writes.append((mode, norm_path(target, cwd), body))
 
 
-def register_plain_redirects(statement, cwd, writes):
-    """A `>` that is not a heredoc or tee write. The bytes are unknown."""
+def register_plain_redirects(statement, cwd, heredocs, writes):
+    """A plain write to one literal path. The bytes are unknown.
+
+    A heredoc opener is not a plain write: its placeholder is on the next
+    line, and register_writes reads that body. A redirect to any other
+    path, including a variable, does not change the check for this file.
+    """
     if "__HEREDOC_" in statement:
         return
+    stripped = statement.strip()
+    for _body, opener, _pos in heredocs:
+        if stripped and stripped in opener:
+            return
     for seg in split_pipes(statement):
-        _words, redirects = scan_segment(seg)
-        for mode, target in redirects:
-            if mode == "undeterminable" or not target:
-                writes.append(("undeterminable", None, None))
-            else:
-                writes.append(("undeterminable", norm_path(target, cwd), None))
+        words, redirects = scan_segment(seg)
+        targets = []
+        if words and os.path.basename(words[0]) == "tee":
+            targets.extend(target for _mode, target in tee_targets(words[1:]) if target)
+        targets.extend(target for _mode, target in redirects if target)
+        for target in targets:
+            if re.search(r"[\$`*?\[\]]", target):
+                continue
+            writes.append(("undeterminable", norm_path(target, cwd), None))
 
 
 def tokenize(stmt):
@@ -582,7 +606,7 @@ def shell_bodies(command, cwd):
     writes = []
     for stmt in split_statements(text):
         register_writes(stmt, cwd, heredocs, writes)
-        register_plain_redirects(stmt, cwd, writes)
+        register_plain_redirects(stmt, cwd, heredocs, writes)
         yield from statement_bodies(stmt, cwd, heredocs, writes)
         tokens = tokenize(stmt)
         if tokens and tokens[0] == "cd" and len(tokens) > 1:
@@ -707,7 +731,7 @@ def check(data):
     for what, body in bodies:
         if body is None:
             continue
-        if re.fullmatch(r"__HEREDOC_\d+__\s*", body):
+        if re.search(r"__HEREDOC_\d+__", body):
             note("allowed %s: heredoc inside a shell -c string could not be read" % what)
             continue
         missing = missing_headings(body)
