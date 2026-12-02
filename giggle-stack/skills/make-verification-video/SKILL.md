@@ -40,7 +40,7 @@ If none fits, say so and send screenshots instead.
 	- Put the navigation that sets up a scene in `open` and `ready`, so it happens off camera.
 	- Use a `click` for each step the user takes. Each click gets a ripple.
 	- Add a `wait_for` with a `wait_text` for any real wait, such as a spinner. The video speeds up a wait only when it lasts more than 2 seconds.
-	- List the text that proves the step worked in `expect`, and the text that must be gone in `absent`. An empty `expect` is an error. The OCR check verifies English text only. It cannot verify non-English text, or text that is only a symbol such as `✓`. OCR can read a capital I as a lower-case l, so pick text that does not depend on that letter.
+	- List the text that proves the step worked in `expect`, and the text that must be gone in `absent`. An empty `expect` is an error. The OCR check verifies English text only. It cannot read non-English text, or text that is only a symbol such as `✓`, so an `absent` check on that text passes even when the text is on screen. OCR can read a capital I as a lower-case l, so pick text that does not depend on that letter.
 	- Mark the script `"synthetic": true` only when it records a fixture, never for a real site.
 
 	[reference.md](reference.md#scene-script) lists every field and action.
@@ -71,7 +71,7 @@ If none fits, say so and send screenshots instead.
 - Each scene lasts at least 4 seconds. The narration for a scene ends before its cut. The final state stays on screen for at least 2 seconds after the action and the narration end.
 - Each transition is a 0.7 second dip through a plain frame, never a double image of two pages.
 - The video ends on a held final state, 2.0 to 3.6 seconds after the last action or word. No silence lasts more than 5 seconds.
-- Each English `expect` text is on screen during its scene's hold, and each English `absent` text is not. The OCR check cannot verify non-English text, or text that is only a symbol. Each burned-in caption reads back by OCR.
+- Each English `expect` text is on screen during its scene's hold, and each English `absent` text is not. An `absent` check on non-English text, or on text that is only a symbol, passes even when that text is on screen, because the OCR cannot read it. Each burned-in caption reads back by OCR.
 - A click ripple shows at every click.
 - A sped-up wait was longer than 2 seconds, carries a speed badge, and shows its `wait_text`.
 - Chapters are embedded only when the video is longer than 60 seconds.

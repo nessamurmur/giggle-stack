@@ -30,7 +30,7 @@ Scene fields:
 | `say` | yes | The narration. Each sentence becomes one caption. |
 | `actions` | no | Steps in order. See the next table. |
 | `expect` | no | Text that must be on screen while the scene holds its final state. |
-| `absent` | no | Text that must not be on screen then. |
+| `absent` | no | English text that must not be on screen then. Non-English or symbol-only text passes this check even when it is on screen. |
 
 A target is one of `{"role": "button", "name": "Save"}`, `{"text": "Save"}`, `{"label": "Email"}`, `{"placeholder": "Search"}`, `{"testid": "done"}`, or `{"css": "header a[href='/search/']"}`. Add `"nth": 1` to pick a later match. A plain string is a text target.
 
@@ -60,7 +60,7 @@ Actions:
 | `scripts/verify.py` | Measures the finished MP4 and fails it when a rule is broken. |
 | `fixture/app/` | A three-page synthetic app: Reports, Settings, and Search. `csp.html` is served with `style-src 'self'`. `handler.html` is served with `script-src 'self'`. |
 | `scripts/record.test.mjs` | `node --test scripts/record.test.mjs` from this skill directory. It uses the Playwright install from `setup.sh`. |
-| `scripts/test_fixes.py` | From this skill directory, `python3 -m unittest scripts/test_fixes.py`. From the `scripts` directory, `python3 -m unittest test_fixes.py`. |
+| `scripts/test_fixes.py` | From this skill directory, `python3 -m unittest scripts/test_fixes.py`. From the `scripts` directory, `python3 -m unittest test_fixes.py`. After `setup.sh`, that run builds `fixture/sample.json` and requires every check to pass. Without the toolchain it skips that build and prints the reason. |
 
 ## Why it works this way
 
@@ -86,7 +86,7 @@ Actions:
 
 **The SHA in metadata, not on screen.** The commit SHA goes in the MP4 `comment` tag and in the message that shares the video. An on-screen stamp distracts the viewer.
 
-**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after normalising. `expect` and `absent` verify English text only. An empty `expect` is an error. Non-English text, or text that is only a symbol, cannot be verified by the OCR check. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
+**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after normalising. `expect` and `absent` verify English text only. An empty `expect` is an error. The OCR cannot read non-English text, or text that is only a symbol, so an `absent` check on that text passes even when the text is on screen. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
 
 ## CLI changes
 

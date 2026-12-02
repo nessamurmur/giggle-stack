@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks for the review fixes that do not need a browser or a speech model."""
-import os, pathlib, stat, subprocess, sys, tempfile, textwrap, unittest
+"""Checks for the review fixes. The sample build runs after setup.sh and skips, with a reason, when that toolchain is absent."""
+import json, os, pathlib, stat, subprocess, sys, tempfile, textwrap, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -200,6 +200,35 @@ class OutputName(unittest.TestCase):
             dashed = subprocess.run(["bash", str(script), str(scenes), "-out.mp4"], capture_output=True, text=True)
             self.assertNotEqual(dashed.returncode, 0)
             self.assertIn("dash", dashed.stderr.lower())
+
+
+class SampleBuild(unittest.TestCase):
+    def test_sample_json_passes_every_check(self):
+        home = pathlib.Path(os.environ.get("MVV_HOME", pathlib.Path.home() / ".cache" / "make-verification-video"))
+        missing = [label for label, path in (
+            ("kokoro model", home / "models" / "kokoro-v1.0.onnx"),
+            ("speech venv", home / "venv" / "bin" / "python"),
+            ("playwright", home / "node_modules" / "playwright" / "index.mjs"),
+        ) if not path.exists()]
+        for cmd in ("node", "ffmpeg", "ffprobe", "tesseract"):
+            if subprocess.run(["bash", "-lc", f"command -v {cmd}"], capture_output=True).returncode != 0:
+                missing.append(cmd)
+        if missing:
+            reason = "toolchain is absent (%s). Run setup.sh." % ", ".join(missing)
+            print(reason)
+            self.skipTest(reason)
+        skill = HERE.parent
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "sample.mp4"
+            run = subprocess.run(
+                ["bash", str(HERE / "make_video.sh"), str(skill / "fixture" / "sample.json"), str(out), "abc1234"],
+                cwd=skill, capture_output=True, text=True, timeout=300,
+            )
+            self.assertEqual(run.returncode, 0, run.stdout + "\n" + run.stderr)
+            report = json.loads((pathlib.Path(d) / "sample.verify.json").read_text())
+            self.assertGreater(report["total"], 0)
+            self.assertEqual(report["passed"], report["total"])
+            self.assertTrue(all(item["ok"] for item in report["results"]))
 
 
 if __name__ == "__main__":

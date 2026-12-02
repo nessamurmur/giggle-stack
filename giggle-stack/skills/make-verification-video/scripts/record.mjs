@@ -151,6 +151,54 @@ export async function aimAt(page, locator, viewportH, anchor = null) {
   return { x, y };
 }
 
+function probe(args) {
+  try {
+    return execFileSync('ffprobe', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch { return null; }
+}
+
+export function firstFrameLead(video) {
+  const out = probe(['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-read_intervals', '%+#1', '-of', 'csv=p=0', video]);
+  if (out == null) return null;
+  const lead = parseFloat(String(out).trim().split('\n')[0]);
+  return Number.isFinite(lead) ? lead : null;
+}
+
+function timelineGap(video, marks) {
+  const out = probe(['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]);
+  const duration = out == null ? NaN : parseFloat(String(out).trim());
+  const wallEnd = marks.scenes.at(-1)?.end;
+  if (!Number.isFinite(duration) || wallEnd == null) return null;
+  return Math.round((wallEnd - duration) * 1000) / 1000;
+}
+
+export function shiftMarksByFirstFrame(video, marks) {
+  const stamped = firstFrameLead(video);
+  if (stamped == null || stamped < 0) {
+    console.error('make-verification-video: could not read the first frame time; marks were not shifted');
+    return false;
+  }
+  let lead = stamped;
+  if (lead === 0) {
+    const gap = timelineGap(video, marks);
+    if (gap == null) {
+      console.error('make-verification-video: could not read the first frame time; marks were not shifted');
+      return false;
+    }
+    lead = Math.max(0, gap);
+  }
+  const shift = t => Math.max(0, Math.round((t - lead) * 1000) / 1000);
+  for (const sc of marks.scenes) {
+    sc.start = shift(sc.start);
+    sc.act_start = Math.max(sc.start, shift(sc.act_start));
+    sc.act_end = Math.max(sc.act_start, shift(sc.act_end));
+    sc.end = Math.max(sc.act_end, shift(sc.end));
+    for (const c of sc.clicks) c.t = shift(c.t);
+    for (const w of sc.waits) { w.start = Math.max(0, shift(w.start)); w.end = Math.max(w.start, shift(w.end)); }
+  }
+  return true;
+}
+
 export async function main(scriptPath = process.argv[2], work = process.argv[3]) {
   scriptPath = path.resolve(scriptPath);
   work = path.resolve(work);
@@ -220,25 +268,6 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
       await nextFrame();
     }
     cur = { x, y };
-  }
-
-  function shiftMarksByLeadingGap(video, marks) {
-    let duration;
-    try {
-      duration = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }));
-    } catch { return; }
-    const wallEnd = marks.scenes.at(-1)?.end;
-    if (!Number.isFinite(duration) || duration < 0.2 || wallEnd == null) return;
-    const leadingGap = wallEnd - duration;
-    const shift = t => Math.round((t - leadingGap) * 1000) / 1000;
-    for (const sc of marks.scenes) {
-      sc.start = Math.max(0, shift(sc.start));
-      sc.act_start = Math.max(sc.start, shift(sc.act_start));
-      sc.act_end = Math.max(sc.act_start, shift(sc.act_end));
-      sc.end = Math.max(sc.act_end, shift(sc.end));
-      for (const c of sc.clicks) c.t = shift(c.t);
-      for (const w of sc.waits) { w.start = Math.max(0, shift(w.start)); w.end = Math.max(w.start, shift(w.end)); }
-    }
   }
 
   const marks = { viewport: [W, H], base, scenes: [] };
@@ -311,7 +340,7 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
     if (video) {
       const saved = path.join(work, 'raw.webm');
       await fs.promises.rename(await video.path(), saved);
-      shiftMarksByLeadingGap(saved, marks);
+      shiftMarksByFirstFrame(saved, marks);
     }
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
     await browser.close();

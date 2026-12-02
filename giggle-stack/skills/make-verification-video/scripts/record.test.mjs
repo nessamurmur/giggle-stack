@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside } from './record.mjs';
+import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside, firstFrameLead, shiftMarksByFirstFrame } from './record.mjs';
 
 function playwrightEntry() {
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
@@ -159,6 +159,108 @@ test('csp page still shows a click ripple', async () => {
   } finally {
     fs.rmSync(rec.dir, { recursive: true, force: true });
   }
+});
+
+function typeEndingMarks() {
+  return {
+    scenes: [{
+      id: 'search',
+      start: 4,
+      act_start: 5,
+      act_end: 6.5,
+      end: 8,
+      clicks: [{ t: 5.5, x: 12, y: 18 }],
+      waits: [{ start: 6, end: 6.4, wait_text: 'Saving' }],
+      actions: [{ click: { role: 'searchbox' } }, { type: 'giz', into: { role: 'searchbox' } }],
+    }],
+  };
+}
+
+function webmWithLead(lead, seconds) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-lead-')), 'raw.webm');
+  const args = ['-y', '-v', 'error', '-f', 'lavfi', '-i', `color=c=black:s=160x120:d=${seconds}`];
+  if (lead) args.push('-output_ts_offset', String(lead));
+  args.push('-c:v', 'libvpx-vp9', '-an', file);
+  execFileSync('ffmpeg', args);
+  return file;
+}
+
+function fileDuration(video) {
+  return parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }));
+}
+
+function assertEarlierBy(before, after, lead) {
+  const moved = t => Math.round((t - lead) * 1000) / 1000;
+  const a = before.scenes[0], b = after.scenes[0];
+  for (const key of ['start', 'act_start', 'act_end', 'end']) assert.equal(b[key], moved(a[key]));
+  assert.equal(b.clicks[0].t, moved(a.clicks[0].t));
+  assert.equal(b.waits[0].start, moved(a.waits[0].start));
+  assert.equal(b.waits[0].end, moved(a.waits[0].end));
+}
+
+test('a scene that ends in type shifts earlier by the first frame, even when the file is longer', () => {
+  const video = webmWithLead(0.08, 10);
+  const duration = fileDuration(video);
+  const before = typeEndingMarks();
+  assert.equal(before.scenes[0].actions.at(-1).type, 'giz');
+  assert.ok(duration > before.scenes[0].end);
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksByFirstFrame(video, marks), true);
+  assertEarlierBy(before, marks, 0.08);
+});
+
+test('a late first frame shifts every mark earlier by that lead', () => {
+  const video = webmWithLead(1.398, 10);
+  const before = typeEndingMarks();
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksByFirstFrame(video, marks), true);
+  assertEarlierBy(before, marks, 1.398);
+});
+
+test('a rebased file shifts earlier by the start the encoder removed', () => {
+  const video = webmWithLead(0, 4);
+  const duration = fileDuration(video);
+  assert.equal(firstFrameLead(video), 0);
+  const before = typeEndingMarks();
+  const end = Math.round((duration + 1.2) * 1000) / 1000;
+  const scene = before.scenes[0];
+  scene.start = Math.round((end - 4) * 1000) / 1000;
+  scene.act_start = Math.round((end - 3) * 1000) / 1000;
+  scene.act_end = Math.round((end - 1.5) * 1000) / 1000;
+  scene.end = end;
+  scene.clicks[0].t = Math.round((end - 2.5) * 1000) / 1000;
+  scene.waits[0].start = Math.round((end - 2) * 1000) / 1000;
+  scene.waits[0].end = Math.round((end - 1.6) * 1000) / 1000;
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksByFirstFrame(video, marks), true);
+  assertEarlierBy(before, marks, 1.2);
+});
+
+test('a rebased file that runs past the last scene does not shift marks later', () => {
+  const video = webmWithLead(0, 8);
+  const duration = fileDuration(video);
+  assert.equal(firstFrameLead(video), 0);
+  const before = typeEndingMarks();
+  before.scenes[0].end = Math.round((duration - 1.1) * 1000) / 1000;
+  assert.ok(duration > before.scenes[0].end);
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksByFirstFrame(video, marks), true);
+  assert.deepEqual(marks, before);
+});
+
+test('a missing video leaves marks unshifted', () => {
+  const marks = typeEndingMarks();
+  const before = structuredClone(marks);
+  const errors = [];
+  const write = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    assert.equal(shiftMarksByFirstFrame('/no/such/raw.webm', marks), false);
+  } finally {
+    console.error = write;
+  }
+  assert.deepEqual(marks, before);
+  assert.match(errors.join('\n'), /marks were not shifted/);
 });
 
 test('an inline handler stays blocked under script-src self', async () => {
