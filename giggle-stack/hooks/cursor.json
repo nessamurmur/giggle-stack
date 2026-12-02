@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "python3 ./hooks/check-pr-body.py",
+        "matcher": "(?:gh|glab)(?:\\s+\\S+)*?\\s+(?:pr|mr)\\s+(?:create|new|edit|update)\\b",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "python3 ./hooks/check-pr-body.py",
+        "matcher": "MCP:.*(pull_request|merge_request)",
+        "timeout": 10
+      }
+    ]
+  }
+}
