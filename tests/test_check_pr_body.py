@@ -61,12 +61,12 @@ class Base(unittest.TestCase):
             self.assertEqual(json.loads(out)["permission"], "allow")
         return err
 
-
-class Shell(Base):
     def each(self, command, good):
         for make in (claude, codex, cursor_shell, cursor_pre):
             (self.allowed if good else self.blocked)(make(command))
 
+
+class Shell(Base):
     def test_body_flag(self):
         self.each("gh pr create --title t --body '%s'" % GOOD, True)
         self.each("gh pr create --title t --body 'No headings'", False)
@@ -255,6 +255,115 @@ class Matchers(unittest.TestCase):
                        "glab -R group/proj mr update 3 --fill",
                        "gh pr create --body x"):
             self.assertRegex(sample, rx, sample)
+
+
+PHRASE = "H2 headings (## Why, ## Summary, ## Evidence, ## Risk)"
+
+
+class CommandShapes(Base):
+    """Command shapes the hook has to read: heredoc, redirect, tee, $'..', -R,
+    bash -c, and newline-separated commands. A row is (name, seed, command,
+    allow, note). seed is written to the body file before the command, or None.
+    note is 'forbid' when an allow must not be a fail-open, or 'require' when
+    the body really cannot be read."""
+
+    def test_matrix(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        fresh = os.path.join(d, "fresh.md")
+        partial = "## Why\nw\n\n## Summary\ns\n"
+        rest = "## Evidence\ne\n\n## Risk\nr\n"
+        fence_in = "```markdown\n## Why\n\n## Summary\n\n## Evidence\n\n## Risk\n```\n"
+        fence_out = "```\nnote\n```\n" + GOOD
+        ansi_good = "gh pr create --title t -b $'%s'" % GOOD.replace("\n", "\\n")
+        rows = [
+            ("heredoc", None,
+             "gh pr create --title t --body \"$(cat <<'EOF'\n%s\nEOF\n)\"" % GOOD,
+             True, "forbid"),
+            ("redirect before heredoc", BAD,
+             "cat > %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path),
+             True, "forbid"),
+            ("redirect after heredoc, good rewrite", BAD,
+             "cat <<'EOF' > %s\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path),
+             True, "forbid"),
+            ("redirect after heredoc, bad rewrite", GOOD,
+             "cat <<'EOF' > %s\n%s\nEOF\ngh pr create -t t -F %s" % (path, BAD, path),
+             False, None),
+            ("tee heredoc, good rewrite", BAD,
+             "tee %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path),
+             True, "forbid"),
+            ("tee heredoc, bad rewrite", GOOD,
+             "tee %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, BAD, path),
+             False, None),
+            ("tee then devnull", BAD,
+             "tee %s >/dev/null <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path),
+             True, "forbid"),
+            ("pipe to tee", BAD,
+             "cat <<'EOF' | tee %s >/dev/null\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path),
+             True, "forbid"),
+            ("tee -a completes the file", partial,
+             "tee -a %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, rest, path),
+             True, "forbid"),
+            ("tee -a creates a bad file", None,
+             "tee -a %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (fresh, BAD, fresh),
+             False, None),
+            ("ansi-c bad body", None,
+             "gh pr create --title t -b $'## Summary\\ns\\n'",
+             False, None),
+            ("ansi-c good body", None, ansi_good, True, "forbid"),
+            ("literal backtick body", None,
+             "gh pr create --title t -b '`bootstrap.sh` now clones giggle-stack.'",
+             False, None),
+            ("literal dollar body", None,
+             "gh pr create --title t -b '$5 saved per run.'",
+             False, None),
+            ("leading fence without headings", None,
+             "gh pr create --body '%s'" % fence_in, False, None),
+            ("leading fence with h2 outside", None,
+             "gh pr create --body '%s'" % fence_out, True, "forbid"),
+            ("unexpanded variable", None,
+             'gh pr create --title t --body "$BODY"', True, "require"),
+            ("unexpanded command substitution", None,
+             'gh pr create --title t -b "$(cat body.md)"', True, "require"),
+            ("bash -c with -R", None,
+             "bash -c 'gh -R o/r pr create --title t -b plain'", False, None),
+            ("bash -lc with --repo", None,
+             "bash -lc 'cd /tmp && gh --repo o/r pr edit 1 -b plain'", False, None),
+            ("bash -xc", None,
+             "bash -xc 'gh pr create -b plain'", False, None),
+            ("bash -ec with --repo=", None,
+             "bash -ec 'gh --repo=o/r pr create -b plain'", False, None),
+            ("sh -c with -R", None,
+             "sh -c 'gh -R o/r pr create -b plain'", False, None),
+            ("newline-separated commands", None,
+             "echo setup\ngh pr create -t t -b '%s'\ngit status" % GOOD, True, "forbid"),
+        ]
+        for name, seed, command, allow, note in rows:
+            with self.subTest(name):
+                if seed is None:
+                    if os.path.exists(path):
+                        os.remove(path)
+                else:
+                    with open(path, "w") as fh:
+                        fh.write(seed)
+                self.each(command, allow)
+                if note:
+                    err = self.allowed(claude(command)) if allow else ""
+                    if note == "forbid":
+                        self.assertNotIn("allowed", err)
+                    else:
+                        self.assertIn("allowed", err)
+                        self.assertIn("command substitution", err)
+
+    def test_deny_message_names_h2(self):
+        _, _, err = run(claude("gh pr create -t t -b plain"))
+        self.assertIn(PHRASE, err)
+
+    def test_docs_name_h2(self):
+        repo = os.path.join(os.path.dirname(__file__), "..")
+        for rel in ("README.md", "giggle-stack/skills/pr-description/SKILL.md"):
+            with open(os.path.join(repo, rel)) as fh:
+                self.assertIn(PHRASE, fh.read(), rel)
 
 
 class Failures(Base):

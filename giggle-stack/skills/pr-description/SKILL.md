@@ -71,4 +71,4 @@ Then say what it affects. Name who or what could break: users, other code, data,
 
 ## The hook
 
-A giggle-stack hook checks the body when an agent runs `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that opens or edits a pull request. It blocks a body that lacks the headings Why, Summary, Evidence, or Risk. If it blocks you, rewrite the body with this template and run the command again. Do not turn the hook off.
+A giggle-stack hook checks the body when an agent runs `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that opens or edits a pull request. It blocks a body that lacks the H2 headings (## Why, ## Summary, ## Evidence, ## Risk). If it blocks you, rewrite the body with this template and run the command again. Do not turn the hook off.

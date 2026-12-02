@@ -3,8 +3,8 @@
 
 One script for Claude Code, Codex, and Cursor. It reads the hook JSON on stdin,
 finds the body of a `gh pr create|edit`, `glab mr create|update`, or a GitHub or
-GitLab MCP create or update call, and checks for the headings Why, Summary,
-Evidence, and Risk. A bad body is blocked: Cursor gets a JSON deny, Claude Code
+GitLab MCP create or update call, and checks for the H2 headings (## Why,
+## Summary, ## Evidence, ## Risk). A bad body is blocked: Cursor gets a JSON deny, Claude Code
 and Codex get exit code 2 with the message on stderr. Anything the script
 cannot read is allowed, and the reason goes to stderr and to the file named by
 PR_DESCRIPTION_HOOK_LOG. Set PR_DESCRIPTION_HOOK=off to turn the check off.
@@ -95,19 +95,150 @@ def split_statements(text):
     return [p for p in parts if p.strip()]
 
 
-def redirect_target(opener):
-    """Return ('write'|'append', path), 'undeterminable', or None."""
-    head = re.split(r"<<-?", opener, maxsplit=1)[0]
-    matches = list(re.finditer(
-        r"(?<![\d])(>>?)[ \t]*((?:\"[^\"]*\"|'[^']*'|[^\s<>|&;])+)", head))
-    if not matches:
-        return None
-    arrow, target = matches[-1].group(1), matches[-1].group(2)
-    if len(target) >= 2 and target[0] == target[-1] and target[0] in "'\"":
-        target = target[1:-1]
-    if target == "" or re.search(r"[\$`*?\[\]]", target):
-        return "undeterminable"
-    return ("append" if arrow == ">>" else "write", target)
+def split_pipes(text):
+    """Split one pipeline on unquoted `|`. Quotes stay intact."""
+    parts, buf, quote, i, n = [], [], None, 0, len(text)
+    while i < n:
+        c = text[i]
+        if quote:
+            buf.append(c)
+            if c == "\\" and quote == '"' and i + 1 < n:
+                buf.append(text[i + 1])
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in ("'", '"'):
+            quote, buf = c, buf + [c]
+            i += 1
+            continue
+        if c == "|":
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        buf.append(c)
+        i += 1
+    parts.append("".join(buf))
+    return parts
+
+
+def read_word(text, i):
+    """Read one shell word. Returns (text, index after it)."""
+    n = len(text)
+    if text.startswith("$'", i):
+        j, buf = i + 2, []
+        while j < n:
+            if text[j] == "\\" and j + 1 < n:
+                buf.append(text[j:j + 2])
+                j += 2
+                continue
+            if text[j] == "'":
+                break
+            buf.append(text[j])
+            j += 1
+        return decode_ansi_c("".join(buf)), (j + 1 if j < n and text[j] == "'" else n)
+    if i < n and text[i] == "'":
+        j = text.find("'", i + 1)
+        if j < 0:
+            return text[i + 1:], n
+        return text[i + 1:j], j + 1
+    if i < n and text[i] == '"':
+        j, buf = i + 1, []
+        while j < n and text[j] != '"':
+            if text[j] == "\\" and j + 1 < n and text[j + 1] in "$`\"\\\n":
+                buf.append(text[j + 1])
+                j += 2
+            else:
+                buf.append(text[j])
+                j += 1
+        return "".join(buf), (j + 1 if j < n else n)
+    j = i
+    while j < n and text[j] not in " \t\n|&;<>":
+        j += 1
+    if j == i:
+        return "", i + 1
+    return text[i:j], j
+
+
+def scan_segment(seg):
+    """Words and stdout redirects in one pipeline stage."""
+    words, redirects, i, n = [], [], 0, len(seg)
+    while i < n:
+        while i < n and seg[i] in " \t\n":
+            i += 1
+        if i >= n:
+            break
+        if seg[i] in "&|;":
+            i += 1
+            continue
+        if seg[i] == "<":
+            i += 1
+            while i < n and seg[i] in " \t":
+                i += 1
+            if i < n and seg[i] not in "&|;":
+                _, i = read_word(seg, i)
+            continue
+        if seg[i] == ">":
+            stdout = i == 0 or not seg[i - 1].isdigit()
+            arrow = ">>" if i + 1 < n and seg[i + 1] == ">" else ">"
+            i += len(arrow)
+            while i < n and seg[i] in " \t":
+                i += 1
+            if i >= n or seg[i] in "&|;":
+                if stdout:
+                    redirects.append(("undeterminable", None))
+                continue
+            text, i = read_word(seg, i)
+            if stdout:
+                if text == "" or re.search(r"[\$`*?\[\]]", text):
+                    redirects.append(("undeterminable", None))
+                else:
+                    redirects.append(("append" if arrow == ">>" else "write", text))
+            continue
+        text, i = read_word(seg, i)
+        if text:
+            words.append(text)
+    return words, redirects
+
+
+def tee_targets(args):
+    """Files a `tee` stage writes. `-a` and `--append` append."""
+    append, files, undet, i = False, [], False, 0
+    while i < len(args):
+        text = args[i]
+        if text in ("-a", "--append"):
+            append = True
+        elif text == "--":
+            for later in args[i + 1:]:
+                if later == "" or re.search(r"[\$`*?\[\]]", later):
+                    undet = True
+                else:
+                    files.append(later)
+            break
+        elif text.startswith("-") or text == "" or re.search(r"[\$`*?\[\]]", text):
+            undet = True
+        else:
+            files.append(text)
+        i += 1
+    mode = "append" if append else "write"
+    found = [("undeterminable", None)] if undet else []
+    found.extend((mode, path) for path in files)
+    return found
+
+
+def writes_from_opener(opener):
+    """Writes a heredoc opener performs: redirects on either side of `<<`, and tee."""
+    text = re.sub(r"<<-?[ \t]*(['\"]?)\w+\1", " ", opener)
+    found = []
+    for seg in split_pipes(text):
+        words, redirects = scan_segment(seg)
+        if words and os.path.basename(words[0]) == "tee":
+            found.extend(tee_targets(words[1:]))
+        found.extend(redirects)
+    return found
 
 
 def norm_path(path, cwd):
@@ -120,14 +251,11 @@ def norm_path(path, cwd):
 def register_writes(statement, cwd, heredocs, writes):
     for m in re.finditer(r"__HEREDOC_(\d+)__", statement):
         body, opener, _pos = heredocs[int(m.group(1))]
-        kind = redirect_target(opener)
-        if kind is None:
-            continue
-        if kind == "undeterminable":
-            writes.append(("undeterminable", None, None))
-        else:
-            mode, target = kind
-            writes.append((mode, norm_path(target, cwd), body))
+        for mode, target in writes_from_opener(opener):
+            if mode == "undeterminable":
+                writes.append(("undeterminable", None, None))
+            else:
+                writes.append((mode, norm_path(target, cwd), body))
 
 
 def tokenize(stmt):
@@ -170,14 +298,200 @@ def verb_index(tokens, i, cli):
     return k
 
 
-def body_from_value(value, heredocs):
-    """A flag value is literal text, or a `$(cat <<EOF ...)` substitution."""
-    if not value.startswith(("$", "`")):
-        return value
-    m = re.match(r"\$\(\s*cat\s+<<-?\s*['\"]?\w+['\"]?[^\n]*\n__HEREDOC_(\d+)__\n", value)
+def decode_ansi_c(text):
+    """Decode a bash `$'...'` string. Unknown escapes keep the escaped character."""
+    out, i, n = [], 0, len(text)
+    simple = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", "'": "'", '"': '"',
+              "a": "\a", "b": "\b", "f": "\f", "v": "\v", "e": "\x1b", "E": "\x1b"}
+    while i < n:
+        if text[i] != "\\" or i + 1 >= n:
+            out.append(text[i])
+            i += 1
+            continue
+        nxt = text[i + 1]
+        if nxt in simple:
+            out.append(simple[nxt])
+            i += 2
+            continue
+        if nxt in "01234567":
+            j, octs = i + 1, ""
+            while j < n and len(octs) < 3 and text[j] in "01234567":
+                octs += text[j]
+                j += 1
+            out.append(chr(int(octs, 8) & 0xFF))
+            i = j
+            continue
+        if nxt == "x":
+            m = re.match(r"[0-9A-Fa-f]{1,2}", text[i + 2:])
+            if m:
+                out.append(chr(int(m.group(0), 16)))
+                i += 2 + len(m.group(0))
+                continue
+        if nxt in "uU":
+            width = 4 if nxt == "u" else 8
+            hexd = text[i + 2:i + 2 + width]
+            if re.fullmatch(r"[0-9A-Fa-f]{%d}" % width, hexd):
+                out.append(chr(int(hexd, 16)))
+                i += 2 + width
+                continue
+        out.append(nxt)
+        i += 2
+    return "".join(out)
+
+
+def unescape_double(text):
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == "\\" and i + 1 < n and text[i + 1] in "$`\"\\\n":
+            out.append(text[i + 1])
+            i += 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def iter_shell_words(text):
+    """Yield (kind, text) for each word. kind is bare, single, double, ansi, or op.
+    A quoted value glued on with `=` stays inside that word (`--body='a b'`)."""
+    i, n = 0, len(text)
+    while i < n:
+        while i < n and text[i] in " \t\n":
+            i += 1
+        if i >= n:
+            return
+        if text.startswith("$'", i):
+            j, buf = i + 2, []
+            while j < n:
+                if text[j] == "\\" and j + 1 < n:
+                    buf.append(text[j:j + 2])
+                    j += 2
+                    continue
+                if text[j] == "'":
+                    break
+                buf.append(text[j])
+                j += 1
+            yield "ansi", "".join(buf)
+            i = j + 1 if j < n and text[j] == "'" else n
+            continue
+        if text[i] == "'":
+            j = text.find("'", i + 1)
+            if j < 0:
+                yield "single", text[i + 1:]
+                return
+            yield "single", text[i + 1:j]
+            i = j + 1
+            continue
+        if text[i] == '"':
+            j, buf = i + 1, []
+            while j < n and text[j] != '"':
+                if text[j] == "\\" and j + 1 < n and text[j + 1] in "$`\"\\\n":
+                    buf.append(text[j + 1])
+                    j += 2
+                else:
+                    buf.append(text[j])
+                    j += 1
+            yield "double", "".join(buf)
+            i = j + 1 if j < n else n
+            continue
+        if text.startswith(("&&", "||"), i):
+            yield "op", text[i:i + 2]
+            i += 2
+            continue
+        if text[i] in "|&;<>":
+            if text[i] in "<>" and i + 1 < n and text[i + 1] == text[i]:
+                yield "op", text[i:i + 2]
+                i += 2
+            else:
+                yield "op", text[i]
+                i += 1
+            continue
+        j = i
+        while j < n and text[j] not in " \t\n|&;<>":
+            if text.startswith("$'", j):
+                k = j + 2
+                while k < n:
+                    if text[k] == "\\" and k + 1 < n:
+                        k += 2
+                        continue
+                    if text[k] == "'":
+                        break
+                    k += 1
+                j = k + 1 if k < n and text[k] == "'" else n
+                continue
+            if text[j] in "'\"":
+                q = text[j]
+                k = j + 1
+                while k < n and text[k] != q:
+                    if q == '"' and text[k] == "\\" and k + 1 < n:
+                        k += 2
+                    else:
+                        k += 1
+                j = n if k >= n else k + 1
+                continue
+            j += 1
+        yield "bare", text[i:j]
+        i = j
+
+
+def classify_attached(rest):
+    if rest.startswith("$'") and rest.endswith("'") and len(rest) >= 3:
+        return "ansi", rest[2:-1]
+    if len(rest) >= 2 and rest[0] == rest[-1] == "'":
+        return "single", rest[1:-1]
+    if len(rest) >= 2 and rest[0] == rest[-1] == '"':
+        return "double", unescape_double(rest[1:-1])
+    return "bare", rest
+
+
+def attached_body(text, names):
+    for n in names:
+        if n.startswith("--") and text.startswith(n + "="):
+            return classify_attached(text[len(n) + 1:])
+        if (not n.startswith("--") and text.startswith(n) and len(text) > len(n)
+                and not text.startswith("--")):
+            return classify_attached(text[len(n):].lstrip("="))
+    return None
+
+
+def last_body_source(stmt, names):
+    """Quote kind and raw text of the last body flag, or None."""
+    last, words, i = None, list(iter_shell_words(stmt)), 0
+    while i < len(words):
+        kind, text = words[i]
+        if kind == "bare" and text in names and i + 1 < len(words):
+            last = words[i + 1]
+            i += 2
+            continue
+        if kind == "bare":
+            attached = attached_body(text, names)
+            if attached:
+                last = attached
+        i += 1
+    return last
+
+
+def body_from_value(value, heredocs, stmt, names):
+    """Literal text, a decoded `$'...'`, or a `$(cat <<EOF)` substitution.
+
+    A single-quoted value and a decoded ANSI-C string are literal, even when
+    they start with `$`, a backtick, or a code fence. A double-quoted or bare
+    value that still contains a command substitution or variable cannot be read.
+    """
+    found = last_body_source(stmt, names)
+    kind, text = found if found else ("unknown", value)
+    if kind == "ansi":
+        return decode_ansi_c(text)
+    if kind == "single":
+        return text
+    if kind == "unknown":
+        text = value
+    m = re.match(r"\$\(\s*cat\s+<<-?\s*['\"]?\w+['\"]?[^\n]*\n__HEREDOC_(\d+)__\n", text)
     if m:
         return heredocs[int(m.group(1))][0]
-    raise Undeterminable("body is a command substitution or variable")
+    if re.search(r"\$\(|`|\$\{|\$[A-Za-z_0-9]", text):
+        raise Undeterminable("body is a command substitution or variable")
+    return text
 
 
 def body_from_file(path, heredocs, cwd, writes):
@@ -190,9 +504,20 @@ def body_from_file(path, heredocs, cwd, writes):
     target = norm_path(path, cwd)
     state = None
     for mode, wpath, body in writes:
-        if mode == "undeterminable" or (wpath == target and mode == "append"):
+        if mode == "undeterminable":
             state = "undet"
-        elif wpath == target and mode == "write":
+            continue
+        if wpath != target:
+            continue
+        if mode == "append":
+            if state == "undet":
+                continue
+            prev = state[1] if isinstance(state, tuple) else None
+            if prev is None and os.path.isfile(target):
+                with open(target, errors="replace") as fh:
+                    prev = fh.read()
+            state = ("write", (prev or "") + body)
+        else:
             state = ("write", body)
     if isinstance(state, tuple):
         return state[1]
@@ -230,13 +555,38 @@ def shell_bodies(command, cwd):
             cwd = nxt if os.path.isabs(os.path.expanduser(nxt)) else os.path.join(cwd, nxt)
 
 
+SHELLS = {"bash", "sh", "dash", "zsh", "ksh"}
+
+
+def c_script(tokens, i):
+    """The script argument of `bash -c` / `sh -c`, including combined flags like `-xc`."""
+    if os.path.basename(tokens[i]) not in SHELLS:
+        return None
+    j, take = i + 1, False
+    while j < len(tokens):
+        t = tokens[j]
+        if t == "--":
+            return tokens[j + 1] if take and j + 1 < len(tokens) else None
+        if t.startswith("--"):
+            j += 1
+            continue
+        if t.startswith("-") and t != "-":
+            if "c" in t[1:]:
+                take = True
+            j += 1
+            continue
+        return t if take else None
+    return None
+
+
 def statement_bodies(stmt, cwd, heredocs, writes):
     tokens = tokenize(stmt)
     for i, tok in enumerate(tokens):
         cli = os.path.basename(tok)
         if cli not in SUBCOMMANDS:
-            if i and tokens[i - 1] in ("-c", "-lc") and re.search(r"\b(gh pr|glab mr)\b", tok):
-                yield from shell_bodies(tok, cwd)  # bash -c '...'
+            script = c_script(tokens, i)
+            if script is not None:
+                yield from shell_bodies(script, cwd)
             continue
         verb_i = verb_index(tokens, i, cli)
         if verb_i is None:
@@ -262,7 +612,7 @@ def statement_bodies(stmt, cwd, heredocs, writes):
             j += 1
         try:
             if body is not None:
-                yield what, body_from_value(body, heredocs)
+                yield what, body_from_value(body, heredocs, stmt, flags["body"])
             elif file_ is not None:
                 yield what, body_from_file(file_, heredocs, cwd, writes)
             elif fill and (creating or cli == "glab"):
@@ -341,8 +691,8 @@ def main():
     what, missing = failures[0]
     msg = ("The body for `%s` does not follow the pr-description skill. Missing "
            "headings: %s. Load the pr-description skill, write the body with the "
-           "headings Why, Summary, Evidence, and Risk (keep any sections the repo "
-           "template requires), then run the command again."
+           "H2 headings (## Why, ## Summary, ## Evidence, ## Risk). Keep any "
+           "sections the repo template requires, then run the command again."
            % (what, ", ".join(missing) if missing != list(HEADINGS) else "all four"))
     if cursor:
         print(json.dumps({"permission": "deny", "user_message": msg, "agent_message": msg}))
