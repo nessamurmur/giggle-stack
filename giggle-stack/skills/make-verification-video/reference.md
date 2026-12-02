@@ -60,7 +60,7 @@ Actions:
 | `scripts/verify.py` | Measures the finished MP4 and fails it when a rule is broken. |
 | `fixture/app/` | A three-page synthetic app: Reports, Settings, and Search. `csp.html` is served with `style-src 'self'`. `handler.html` is served with `script-src 'self'`. |
 | `scripts/record.test.mjs` | `node --test scripts/record.test.mjs` from this skill directory. It uses the Playwright install from `setup.sh`. |
-| `scripts/test_fixes.py` | `python3 -m unittest scripts/test_fixes.py` from the `scripts` directory. |
+| `scripts/test_fixes.py` | From this skill directory, `python3 -m unittest scripts/test_fixes.py`. From the `scripts` directory, `python3 -m unittest test_fixes.py`. |
 
 ## Why it works this way
 
@@ -70,7 +70,7 @@ Actions:
 
 **A dip, not a dissolve.** Each cut fades out to a plain colour for 0.35 seconds and fades in for 0.35 seconds. The colour is the average of the frames on both sides, so a light page dips to a light tint, not to black. A dissolve between two text pages shows both pages at once, and that is hard to read.
 
-**A cursor and a ripple drawn in the page.** Playwright video draws no mouse. The recorder injects an arrow with its hotspot at the tip, moves it on animation frames with ease-in-out, pauses before each click, and draws a ripple on mouse down. The cursor is an SVG element and the ripple style is an adopted stylesheet, so both show on a page that blocks inline styles. The page's Content-Security-Policy stays in force, so an inline script that policy blocks does not run. The position and a recent click are kept in `sessionStorage`, so the cursor and the ripple carry over when a click opens a new page. After the last click in a scene, the cursor moves off the label it clicked.
+**A cursor and a ripple drawn in the page.** Playwright video draws no mouse. The recorder injects an arrow with its hotspot at the tip, moves it on animation frames with ease-in-out, pauses before each click, and draws a ripple on mouse down. The cursor is an SVG element and its style is an adopted stylesheet, so it shows on a page that blocks inline styles. The ripple is a circle painted on a canvas for 0.8 seconds. Each animation frame redraws it, so the recording gets a new frame while it is visible. The page's Content-Security-Policy stays in force, so an inline script that policy blocks does not run. The position and a recent click are kept in `sessionStorage`, so the cursor and the ripple carry over when a click opens a new page. After the last click in a scene, the cursor moves off the label it clicked.
 
 **Holds paced on animation frames.** The recorder never calls `waitForTimeout` and never waits for `networkidle`. It waits for a target to be visible, and it holds by counting animation frames in the page.
 
@@ -86,7 +86,7 @@ Actions:
 
 **The SHA in metadata, not on screen.** The commit SHA goes in the MP4 `comment` tag and in the message that shares the video. An on-screen stamp distracts the viewer.
 
-**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after normalising. The match keeps letters from any script and symbols, and an empty `expect` is an error. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
+**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after normalising. `expect` and `absent` verify English text only. An empty `expect` is an error. Non-English text, or text that is only a symbol, cannot be verified by the OCR check. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
 
 ## CLI changes
 

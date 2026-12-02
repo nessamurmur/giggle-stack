@@ -1,11 +1,11 @@
 // Records the shot list in a scene script with Playwright.
 // Usage: node record.mjs <script.json> <workdir>
 // Needs <workdir>/vo/durations.json from tts.py, so each scene can hold until its narration is done.
-// Writes <workdir>/raw.webm and <workdir>/marks.json (raw seconds from page creation).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const T = JSON.parse(fs.readFileSync(new URL('./timing.json', import.meta.url)));
@@ -68,14 +68,34 @@ export function installCursor() {
   const K = '__mvv';
   const st = () => { try { return JSON.parse(sessionStorage.getItem(K)) || {}; } catch { return {}; } };
   const save = o => { try { sessionStorage.setItem(K, JSON.stringify({ ...st(), ...o })); } catch {} };
-  const css = `#__mvv_cur{position:fixed;left:0;top:0;width:26px;height:26px;z-index:2147483647;pointer-events:none;transition:transform .12s ease-out;transform-origin:0 0}
-    .__mvv_rip{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #ff3d7f;background:#ff3d7f55;z-index:2147483646;pointer-events:none;animation:__mvv_r .7s ease-out forwards}
-    @keyframes __mvv_r{0%{transform:scale(.4);opacity:1}70%{opacity:.85}100%{transform:scale(3.4);opacity:0}}`;
+  const css = `#__mvv_cur{position:fixed;left:0;top:0;width:26px;height:26px;z-index:2147483647;pointer-events:none;transition:transform .12s ease-out;transform-origin:0 0}`;
+  const RIPPLE_MS = 800;
   const ripple = (x, y, ageMs = 0) => {
-    const r = document.createElement('div'); r.className = '__mvv_rip';
-    r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.animationDelay = (-ageMs) + 'ms';
-    document.documentElement.appendChild(r); setTimeout(() => r.remove(), 750 - ageMs);
+    if (ageMs >= RIPPLE_MS || document.getElementById('__mvv_rip')) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = '__mvv_rip';
+    canvas.width = 64; canvas.height = 64;
+    canvas.style.position = 'fixed';
+    canvas.style.left = (x - 32) + 'px';
+    canvas.style.top = (y - 32) + 'px';
+    canvas.style.zIndex = '2147483646';
+    canvas.style.pointerEvents = 'none';
+    const ctx = canvas.getContext('2d');
+    document.documentElement.appendChild(canvas);
+    const born = performance.now() - ageMs;
+    const paint = () => {
+      const age = performance.now() - born;
+      if (age >= RIPPLE_MS) { canvas.remove(); return; }
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.fillStyle = '#ff3d7f';
+      ctx.beginPath();
+      ctx.arc(32, 32, 16 + (Math.floor(age / 40) % 2), 0, Math.PI * 2);
+      ctx.fill();
+      requestAnimationFrame(paint);
+    };
+    paint();
   };
+  globalThis.__mvvRipple = ripple;
   const mount = () => {
     if (document.getElementById('__mvv_cur')) return;
     const sheet = new CSSStyleSheet();
@@ -202,6 +222,25 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
     cur = { x, y };
   }
 
+  function shiftMarksByLeadingGap(video, marks) {
+    let duration;
+    try {
+      duration = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }));
+    } catch { return; }
+    const wallEnd = marks.scenes.at(-1)?.end;
+    if (!Number.isFinite(duration) || duration < 0.2 || wallEnd == null) return;
+    const leadingGap = wallEnd - duration;
+    const shift = t => Math.round((t - leadingGap) * 1000) / 1000;
+    for (const sc of marks.scenes) {
+      sc.start = Math.max(0, shift(sc.start));
+      sc.act_start = Math.max(sc.start, shift(sc.act_start));
+      sc.act_end = Math.max(sc.act_start, shift(sc.act_end));
+      sc.end = Math.max(sc.act_end, shift(sc.end));
+      for (const c of sc.clicks) c.t = shift(c.t);
+      for (const w of sc.waits) { w.start = Math.max(0, shift(w.start)); w.end = Math.max(w.start, shift(w.end)); }
+    }
+  }
+
   const marks = { viewport: [W, H], base, scenes: [] };
   let ms;
   async function run(a) {
@@ -214,7 +253,10 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
         ms.clicks.push({ t: now(), x, y });
         const want = a.url ? new URL(url(a.url)) : null, before = page.url();
         const nav = want ? page.waitForURL(u => u.href !== before && u.pathname === want.pathname, { waitUntil: 'domcontentloaded', timeout: 20000 }) : null;
-        await page.mouse.down(); await frames((nav ? T.click_down_nav : T.click_down) * 1000); await page.mouse.up(); // a link click holds longer, so the ripple shows before the page changes
+        await page.mouse.down();
+        await page.evaluate(({ x, y }) => globalThis.__mvvRipple?.(x, y), { x, y }).catch(e => { if (!/context was destroyed|navigation/i.test(e.message)) throw e; });
+        await frames((nav ? T.click_down_nav : T.click_down) * 1000);
+        await page.mouse.up();
         if (nav) await nav;
       }
     }
@@ -266,7 +308,11 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
   } finally {
     const video = page.video();
     await context.close();
-    if (video) await fs.promises.rename(await video.path(), path.join(work, 'raw.webm'));
+    if (video) {
+      const saved = path.join(work, 'raw.webm');
+      await fs.promises.rename(await video.path(), saved);
+      shiftMarksByLeadingGap(saved, marks);
+    }
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
     await browser.close();
     server?.close();

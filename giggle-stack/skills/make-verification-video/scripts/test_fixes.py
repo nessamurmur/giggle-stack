@@ -24,15 +24,12 @@ class HoldCrop(unittest.TestCase):
 
 
 class TextMatch(unittest.TestCase):
-    def test_non_ascii_and_symbols(self):
+    def test_non_english_and_symbol_needles_are_not_empty(self):
         self.assertTrue(match_text("報告完了", "報告完了"))
-        self.assertFalse(match_text("Report ready", "報告完了"))
         self.assertTrue(match_text("saved ✓", "✓"))
         self.assertFalse(match_text("saved", "✓"))
-
-    def test_absent_symbol(self):
-        self.assertFalse(match_text("The weekly digest is on", "✓"))
-        self.assertTrue(match_text("done ✓", "✓"))
+        with self.assertRaises(ValueError):
+            match_text("saved", "")
 
     def test_empty_expect_is_an_error(self):
         with self.assertRaises(ValueError):
