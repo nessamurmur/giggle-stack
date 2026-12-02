@@ -64,9 +64,9 @@ Actions:
 
 **Narration first, then recording.** `tts.py` runs before `record.mjs`. The recorder knows how long each scene's narration lasts, so it keeps filming the real page until the narration and a 2.2 second hold are done. Nothing is frozen in the edit to cover a gap, and the narration never runs into the next scene.
 
-**Scenes, not one take cut by fixed marks.** The earlier prototype cut one take at three fixed anchors named A, B, and C. A real site needed more steps than that. Each scene now has its own name, its off-camera setup, and its own checks. A check can never point at an anchor that does not exist.
+**Scenes, not one take cut by fixed marks.** One take cut at three fixed anchors cannot name a check when a page needs more steps. Each scene has its own name, its off-camera setup, and its own checks. A check can never point at an anchor that does not exist.
 
-**A dip, not a dissolve.** Each cut fades out to a plain colour for 0.35 seconds and fades in for 0.35 seconds. The colour is the average of the frames on both sides, so a light page dips to a light tint, not to black. A dissolve between two text pages shows both pages at once. The real-site run of the prototype did that, and it was hard to read.
+**A dip, not a dissolve.** Each cut fades out to a plain colour for 0.35 seconds and fades in for 0.35 seconds. The colour is the average of the frames on both sides, so a light page dips to a light tint, not to black. A dissolve between two text pages shows both pages at once, and that is hard to read.
 
 **A cursor and a ripple drawn in the page.** Playwright video draws no mouse. The recorder injects an arrow with its hotspot at the tip, moves it on animation frames with ease-in-out, pauses before each click, and draws a ripple on mouse down. The position and a recent click are kept in `sessionStorage`, so the cursor and the ripple carry over when a click opens a new page. After the last click in a scene, the cursor moves off the label it clicked.
 
@@ -85,19 +85,6 @@ Actions:
 **The SHA in metadata, not on screen.** The commit SHA goes in the MP4 `comment` tag and in the message that shares the video. An on-screen stamp distracts the viewer.
 
 **Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after collapsing whitespace and punctuation. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
-
-## What made the first sample better than the first real-site run
-
-The first sample was a 10 second synthetic demo. The first real-site run was a 28.5 second tour of the public garden. Frames from both show these differences:
-
-- The sample showed one clear task on a large card. The garden run showed dense pages of small text.
-- The sample drew a ripple at the click. The garden run drew an arrow, but no ripple showed in any frame.
-- The sample's voice ran almost the whole video, with gaps under 1 second. The garden run's voice stopped at 14 seconds, and the page scrolled in silence for the last 14 seconds.
-- The garden run dissolved between text pages, so two pages showed at once for several frames.
-- Both had a debug SHA stamp on screen.
-- The garden run's captions sat in a narrow box at the bottom left, wrapped onto two lines.
-
-This skill keeps what worked in the sample and makes the rest into checks.
 
 ## CLI changes
 
