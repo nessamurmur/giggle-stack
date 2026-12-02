@@ -1,10 +1,10 @@
 # Credits
 
-The `pr-description` skill adapts the `pr` skill by Matt Pocock (https://github.com/mattpocock/skills, `skills/engineering/pr`, MIT, copyright (c) 2026 Matt Pocock).
+The `pr-description` skill adapts the [`pr` skill](https://github.com/mattpocock/skills) by Matt Pocock (`skills/engineering/pr`, MIT, copyright (c) 2026 Matt Pocock).
 
-The menu of Summary visuals in [examples.md](examples.md) comes from the `show-me` skill by Dex Horthy at HumanLayer (https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md, MIT, copyright (c) 2026 HumanLayer). Matt Pocock's `pr` skill reproduces it, and so does this skill.
+The menu of Summary visuals in [examples.md](examples.md) comes from the [`show-me` skill](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) by Dex Horthy at HumanLayer (MIT, copyright (c) 2026 HumanLayer). Matt Pocock's `pr` skill reproduces it, and so does this skill.
 
-Changes in this version: the sections are Why, Summary, Evidence, and Risk. "Merge danger", "door", and "blast radius" are replaced by "Risk", "Can we undo it?", and "What it affects". The Summary catalogue moved to a reference file. The skill adds rules for repo templates, brevity, and the "Not verified" case.
+Changes from the originals: the sections are Why, Summary, Evidence, and Risk. "Merge danger", "door", and "blast radius" are replaced by "Risk", "Can we undo it?", and "What it affects". The Summary catalogue moved to a reference file. The skill adds rules for repo templates, brevity, and the "Not verified" case.
 
 Both upstream licences are MIT. Their notices:
 

@@ -4,6 +4,7 @@ Run from the repo root: python3 -m unittest tests/test_check_pr_body.py -v
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,8 @@ CURSOR_EXTRA = {"cursor_version": "3.0", "workspace_roots": ["/tmp"], "conversat
 
 
 def run(payload, raw=None, env=None):
-    full_env = dict(os.environ, **(env or {}))
+    full_env = {k: v for k, v in os.environ.items() if not k.startswith("PR_DESCRIPTION_HOOK")}
+    full_env.update(env or {})
     p = subprocess.run([sys.executable, HOOK], input=raw if raw is not None else json.dumps(payload),
                        capture_output=True, text=True, env=full_env)
     return p.returncode, p.stdout, p.stderr
@@ -139,6 +141,63 @@ class Shell(Base):
     def test_off_switch(self):
         self.allowed(claude("gh pr create -t t -b plain"), env={"PR_DESCRIPTION_HOOK": "off"})
 
+    def test_parent_off_switch_does_not_leak(self):
+        old = os.environ.get("PR_DESCRIPTION_HOOK")
+        os.environ["PR_DESCRIPTION_HOOK"] = "off"
+        try:
+            self.blocked(claude("gh pr create -t t -b plain"))
+        finally:
+            if old is None:
+                os.environ.pop("PR_DESCRIPTION_HOOK", None)
+            else:
+                os.environ["PR_DESCRIPTION_HOOK"] = old
+
+    def test_global_repo_flag(self):
+        self.each("gh -R owner/repo pr create --body 'plain'", False)
+        self.each("gh --repo owner/repo pr create --title t --body '%s'" % GOOD, True)
+        self.each("gh --repo=owner/repo pr edit 3 --body 'plain'", False)
+        self.each("gh pr -R owner/repo create -b plain", False)
+        self.each("glab -R group/proj mr create -d 'plain'", False)
+        self.each("gh --hostname github.com pr create -b plain", False)
+
+    def test_same_command_write_beats_stale_file(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        with open(path, "w") as f:
+            f.write(BAD)
+        self.each("cat > %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, GOOD, path), True)
+        with open(path, "w") as f:
+            f.write(GOOD)
+        self.each("cat > %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s" % (path, BAD, path), False)
+        log = os.path.join(d, "hook.log")
+        err = self.allowed(claude('cat > "$OUT" <<\'EOF\'\n%s\nEOF\ngh pr create -t t -F %s' % (GOOD, path)),
+                           env={"PR_DESCRIPTION_HOOK_LOG": log})
+        self.assertIn("allowed", err)
+
+    def test_later_command_flag_is_not_the_body(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "good.md")
+        with open(path, "w") as f:
+            f.write(GOOD)
+        self.each("gh pr create --body-file %s\ngit switch -b next-feature" % path, True)
+        self.each("gh pr create -t t -b '%s'; git switch -b next" % GOOD, True)
+        self.each("gh pr create -t t -b plain\ngit status", False)
+        self.each("gh pr create \\\n  -t t -b plain", False)
+
+    def test_fenced_and_inexact_headings(self):
+        fenced = "## Summary\n\n```markdown\n## Why\n\n## Evidence\n\n## Risk\n```\n"
+        self.each("gh pr create --body '%s'" % fenced, False)
+        prefix = "## Why\n\n## Summary\n\n## Evidence\n\n## Risk factors\nStill missing Risk.\n"
+        self.each("gh pr create --body '%s'" % prefix, False)
+        folded = "## why\n\n## Summary\n\n## Evidence\n\n## Risk\n"
+        self.each("gh pr create --body '%s'" % folded, True)
+
+    def test_glab_update_fill(self):
+        self.each("glab mr update 3 --fill --yes", False)
+        self.each("glab mr update 3 --fill-description --yes", False)
+        self.each("glab mr update 3 --fill-title --yes", True)
+        self.each("glab mr update 3 --fill --description '%s'" % GOOD, True)
+
 
 class CursorDocShape(Base):
     def test_bare_before_shell_execution_payload(self):
@@ -176,6 +235,26 @@ class Mcp(Base):
     def test_other_tools(self):
         self.each("create_pull_request_review", {"body": "LGTM"}, True)
         self.each("list_pull_requests", {}, True)
+
+
+class Matchers(unittest.TestCase):
+    def test_cursor_matcher_sees_global_flags(self):
+        repo = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(repo, "giggle-stack", "hooks", "cursor.json")) as fh:
+            cursor = json.load(fh)
+        pat = cursor["hooks"]["beforeShellExecution"][0]["matcher"]
+        with open(os.path.join(repo, "README.md")) as fh:
+            readme = fh.read()
+        block = re.search(r"```json\n(\{.*?\n\})\n```", readme, re.S).group(1)
+        readme_pat = json.loads(block)["hooks"]["beforeShellExecution"][0]["matcher"]
+        self.assertEqual(pat, readme_pat)
+        rx = re.compile(pat)
+        for sample in ("gh -R owner/repo pr create --body x",
+                       "gh --repo owner/repo pr edit 1 --body x",
+                       "gh --repo=owner/repo pr create -b x",
+                       "glab -R group/proj mr update 3 --fill",
+                       "gh pr create --body x"):
+            self.assertRegex(sample, rx, sample)
 
 
 class Failures(Base):

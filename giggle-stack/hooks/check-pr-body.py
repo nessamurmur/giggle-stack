@@ -24,14 +24,15 @@ FLAGS = {
            "fill": ("-f", "--fill", "--fill-first", "--fill-verbose"),
            "other": ("-e", "--editor", "-w", "--web", "-T", "--template")},
     "glab": {"body": ("-d", "--description"), "file": ("--description-file",),
-             "fill": ("-f", "--fill", "--fill-commit-body"),
+             "fill": ("-f", "--fill", "--fill-commit-body", "--fill-description"),
              "other": ("-w", "--web", "--template")},
 }
 SUBCOMMANDS = {"gh": ("pr", {"create", "new", "edit"}),
                "glab": ("mr", {"create", "new", "update"})}
 HEREDOC = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?)^[ \t]*\3[ \t]*$",
                      re.S | re.M)
-STOP = {"&&", "||", ";", "|", "&"}
+FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+H2 = re.compile(r"^[ \t]{0,3}##[ \t]+(.*)$")
 
 
 class Undeterminable(Exception):
@@ -49,15 +50,124 @@ def note(msg):
 
 def split_heredocs(command):
     """Cut heredoc bodies out so shlex sees balanced quotes. Returns the new
-    command and a list of (body, line that opens the heredoc)."""
+    command and a list of (body, line that opens the heredoc, start offset)."""
     found = []
 
     def cut(m):
         start = command.rfind("\n", 0, m.start()) + 1
-        found.append((m.group(4), command[start:m.start()] + m.group(1)))
+        found.append((m.group(4), command[start:m.start()] + m.group(1), start))
         return m.group(1) + "__HEREDOC_%d__\n" % (len(found) - 1) + m.group(3)
 
     return HEREDOC.sub(cut, command), found
+
+
+def split_statements(text):
+    """Split on newlines and shell separators outside quotes. A backslash
+    before a newline is a continuation, not a boundary."""
+    parts, buf, quote, i, n = [], [], None, 0, len(text)
+    while i < n:
+        c = text[i]
+        if quote:
+            buf.append(c)
+            if c == "\\" and quote == '"' and i + 1 < n:
+                buf.append(text[i + 1])
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in ("'", '"'):
+            quote, buf = c, buf + [c]
+            i += 1
+            continue
+        if c == "\\" and i + 1 < n and text[i + 1] == "\n":
+            i += 2
+            continue
+        if c in ("\n", ";") or text.startswith("&&", i) or text.startswith("||", i) or c in ("|", "&"):
+            parts.append("".join(buf))
+            buf = []
+            i += 2 if text.startswith(("&&", "||"), i) else 1
+            continue
+        buf.append(c)
+        i += 1
+    parts.append("".join(buf))
+    return [p for p in parts if p.strip()]
+
+
+def redirect_target(opener):
+    """Return ('write'|'append', path), 'undeterminable', or None."""
+    head = re.split(r"<<-?", opener, maxsplit=1)[0]
+    matches = list(re.finditer(
+        r"(?<![\d])(>>?)[ \t]*((?:\"[^\"]*\"|'[^']*'|[^\s<>|&;])+)", head))
+    if not matches:
+        return None
+    arrow, target = matches[-1].group(1), matches[-1].group(2)
+    if len(target) >= 2 and target[0] == target[-1] and target[0] in "'\"":
+        target = target[1:-1]
+    if target == "" or re.search(r"[\$`*?\[\]]", target):
+        return "undeterminable"
+    return ("append" if arrow == ">>" else "write", target)
+
+
+def norm_path(path, cwd):
+    path = os.path.expanduser(path)
+    if not os.path.isabs(path):
+        path = os.path.join(cwd, path)
+    return os.path.normpath(path)
+
+
+def register_writes(statement, cwd, heredocs, writes):
+    for m in re.finditer(r"__HEREDOC_(\d+)__", statement):
+        body, opener, _pos = heredocs[int(m.group(1))]
+        kind = redirect_target(opener)
+        if kind is None:
+            continue
+        if kind == "undeterminable":
+            writes.append(("undeterminable", None, None))
+        else:
+            mode, target = kind
+            writes.append((mode, norm_path(target, cwd), body))
+
+
+def tokenize(stmt):
+    lex = shlex.shlex(stmt, posix=True, punctuation_chars=True)
+    lex.whitespace_split, lex.commenters = True, ""
+    try:
+        return list(lex)
+    except ValueError:
+        return []
+
+
+def skip_globals(tokens, j, stop_words):
+    """Walk past flags that sit before a subcommand word."""
+    while j < len(tokens):
+        t = tokens[j]
+        if t in stop_words:
+            return j
+        if not t.startswith("-"):
+            return None
+        if t.startswith("--") and "=" in t:
+            j += 1
+            continue
+        if not t.startswith("--") and len(t) > 2:
+            j += 1
+            continue
+        j += 1
+        if j < len(tokens) and not tokens[j].startswith("-") and tokens[j] not in stop_words:
+            j += 1
+    return j
+
+
+def verb_index(tokens, i, cli):
+    group, verbs = SUBCOMMANDS[cli]
+    j = skip_globals(tokens, i + 1, {group})
+    if j is None or j >= len(tokens) or tokens[j] != group:
+        return None
+    k = skip_globals(tokens, j + 1, verbs)
+    if k is None or k >= len(tokens) or tokens[k] not in verbs:
+        return None
+    return k
 
 
 def body_from_value(value, heredocs):
@@ -70,18 +180,27 @@ def body_from_value(value, heredocs):
     raise Undeterminable("body is a command substitution or variable")
 
 
-def body_from_file(path, heredocs, cwd):
+def body_from_file(path, heredocs, cwd, writes):
     if path == "-":
         if len(heredocs) == 1:
             return heredocs[0][0]
         raise Undeterminable("body comes from stdin, not a heredoc")
-    full = os.path.join(cwd, os.path.expanduser(path))
-    if os.path.isfile(full):
-        with open(full, errors="replace") as f:
+    if path.startswith(("$", "`")) or re.search(r"[\$`]", path):
+        raise Undeterminable("body file is a command substitution or variable")
+    target = norm_path(path, cwd)
+    state = None
+    for mode, wpath, body in writes:
+        if mode == "undeterminable" or (wpath == target and mode == "append"):
+            state = "undet"
+        elif wpath == target and mode == "write":
+            state = ("write", body)
+    if isinstance(state, tuple):
+        return state[1]
+    if state == "undet":
+        raise Undeterminable("body file may be rewritten in this command")
+    if os.path.isfile(target):
+        with open(target, errors="replace") as f:
             return f.read()
-    for body, opener in heredocs:  # `cat > path <<'EOF'` earlier in the command
-        if ">" in opener and path in opener:
-            return body
     raise Undeterminable("body file %s does not exist yet" % path)
 
 
@@ -101,25 +220,33 @@ def flag_value(tokens, i, names):
 def shell_bodies(command, cwd):
     """Yield (what, body or None) for each PR or MR command in a shell string."""
     text, heredocs = split_heredocs(command)
-    lex = shlex.shlex(text, posix=True, punctuation_chars=True)
-    lex.whitespace_split, lex.commenters = True, ""
-    tokens = list(lex)
+    writes = []
+    for stmt in split_statements(text):
+        register_writes(stmt, cwd, heredocs, writes)
+        yield from statement_bodies(stmt, cwd, heredocs, writes)
+        tokens = tokenize(stmt)
+        if tokens and tokens[0] == "cd" and len(tokens) > 1:
+            nxt = tokens[1]
+            cwd = nxt if os.path.isabs(os.path.expanduser(nxt)) else os.path.join(cwd, nxt)
+
+
+def statement_bodies(stmt, cwd, heredocs, writes):
+    tokens = tokenize(stmt)
     for i, tok in enumerate(tokens):
-        if tok == "cd" and i + 1 < len(tokens):
-            cwd = os.path.join(cwd, tokens[i + 1])
         cli = os.path.basename(tok)
-        if cli not in SUBCOMMANDS or i + 2 >= len(tokens):
+        if cli not in SUBCOMMANDS:
             if i and tokens[i - 1] in ("-c", "-lc") and re.search(r"\b(gh pr|glab mr)\b", tok):
                 yield from shell_bodies(tok, cwd)  # bash -c '...'
             continue
-        group, verbs = SUBCOMMANDS[cli]
-        if tokens[i + 1] != group or tokens[i + 2] not in verbs:
+        verb_i = verb_index(tokens, i, cli)
+        if verb_i is None:
             continue
-        creating = tokens[i + 2] in ("create", "new")
-        what = "%s %s %s" % (cli, group, tokens[i + 2])
+        creating = tokens[verb_i] in ("create", "new")
+        group = SUBCOMMANDS[cli][0]
+        what = "%s %s %s" % (cli, group, tokens[verb_i])
         flags, body, file_, fill, other = FLAGS[cli], None, None, False, False
-        j = i + 3
-        while j < len(tokens) and tokens[j] not in STOP | {"gh", "glab"}:
+        j = verb_i + 1
+        while j < len(tokens):
             for key in ("body", "file"):
                 v, used = flag_value(tokens, j, flags[key])
                 if used:
@@ -137,13 +264,33 @@ def shell_bodies(command, cwd):
             if body is not None:
                 yield what, body_from_value(body, heredocs)
             elif file_ is not None:
-                yield what, body_from_file(file_, heredocs, cwd)
-            elif creating and fill:
+                yield what, body_from_file(file_, heredocs, cwd, writes)
+            elif fill and (creating or cli == "glab"):
                 yield what, ""  # --fill builds the body from commit messages
             elif creating:
                 note("allowed %s: no body flag%s" % (what, ", editor or template" if other else ""))
         except Undeterminable as e:
             note("allowed %s: %s" % (what, e))
+
+
+def missing_headings(body):
+    """H2 headings outside fenced code, matched in full and case-insensitively."""
+    found, fence = set(), None
+    for line in body.splitlines():
+        marker = FENCE.match(line)
+        if fence:
+            if marker and marker.group(1)[0] == fence:
+                fence = None
+            continue
+        if marker:
+            fence = marker.group(1)[0]
+            continue
+        hit = H2.match(line)
+        if not hit:
+            continue
+        text = re.sub(r"\s+#+\s*$", "", hit.group(1).strip()).strip()
+        found.add(text.casefold())
+    return [h for h in HEADINGS if h.casefold() not in found]
 
 
 def mcp_body(name, args):
@@ -175,8 +322,7 @@ def check(data):
     for what, body in bodies:
         if body is None:
             continue
-        missing = [h for h in HEADINGS
-                   if not re.search(r"^[ \t]{0,3}#{1,6}[ \t]+%s\b" % h, body, re.I | re.M)]
+        missing = missing_headings(body)
         if missing:
             failures.append((what, missing))
     return failures

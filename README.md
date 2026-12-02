@@ -83,7 +83,7 @@ Cursor cloud agents run hooks from the repository's `.cursor/hooks.json`. Copy `
     "beforeShellExecution": [
       {
         "command": "python3 .cursor/hooks/check-pr-body.py",
-        "matcher": "(gh\\s+pr|glab\\s+mr)\\s+(create|new|edit|update)"
+        "matcher": "(?:gh|glab)(?:\\s+\\S+)*?\\s+(?:pr|mr)\\s+(?:create|new|edit|update)\\b"
       }
     ]
   }

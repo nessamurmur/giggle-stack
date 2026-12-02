@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: "Use whenever you write, edit, or fill in a pull request or merge request body: before `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or any GitHub, GitLab, or Origin tool that opens or edits one. Sets the body to four sections: Why, Summary, Evidence, Risk."
+description: "Use whenever you write, edit, or fill in a pull request or merge request body: before `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or any GitHub or GitLab tool that opens or edits one. Sets the body to four sections: Why, Summary, Evidence, Risk."
 metadata:
   credits:
     skill: show-me
