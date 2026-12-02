@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it.
 
 Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -53,18 +53,71 @@ Build a skateboard, then a bicycle, then a car. The first slice is something a u
 
 A chat app's first thread is one hardcoded room, no auth, and a posted message visible on prod. Plan tickets as threads, not layers. Each day's work, PR, or stack is one thread, and it is finished before a new layer starts.
 
+## PR descriptions
+
+`/pr-description` sets the body of a pull request or merge request to four sections: Why, Summary, Evidence, and Risk. It adapts Matt Pocock's `pr` skill. [CREDITS.md](giggle-stack/skills/pr-description/CREDITS.md) has the credits and licences.
+
+A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that creates or edits a pull request. It checks the body for the H2 headings (## Why, ## Summary, ## Evidence, ## Risk). If one is missing, the hook blocks the call and tells the agent to load the skill and try again. If the hook cannot read the body, for example because the body comes from a variable, it allows the call. A crash also allows the call. The script is `giggle-stack/hooks/check-pr-body.py`. It needs `python3` and nothing else.
+
+| Tool | Skill | Hook |
+| --- | --- | --- |
+| Claude Code | Loads from the plugin as `giggle-stack:pr-description`. | `giggle-stack/hooks/hooks.json` loads with the plugin. |
+| Codex | Loads from the plugin. | `giggle-stack/hooks/hooks.json`, named in `.codex-plugin/plugin.json`. Codex skips a hook until you review it once. Open `/hooks` and trust it. |
+| Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
+| Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
+
+Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
+
+To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
+
+The hook does not check `gh api` calls. It checks that the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) exist, not that the content is good.
+
+### When the hook is not available
+
+Cursor cloud agents run hooks from the repository's `.cursor/hooks.json`. Copy `check-pr-body.py` to `.cursor/hooks/` in the repository, and add this `.cursor/hooks.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "python3 .cursor/hooks/check-pr-body.py",
+        "matcher": "(?:gh|glab)(?:\\s+\\S+)*?\\s+(?:pr|mr)\\s+(?:create|new|edit|update)\\b"
+      }
+    ]
+  }
+}
+```
+
+If a tool runs no hooks at all, add these two lines to the repository's `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+Write every pull request or merge request body with these H2 headings (## Why, ## Summary, ## Evidence, ## Risk).
+Under Risk, answer "Can we undo it?" with easy to undo, hard to undo, or can't undo, and say why in one sentence.
+```
+
 ## Layout
 
 ```text
 .cursor-plugin/marketplace.json
+.claude-plugin/marketplace.json
 giggle-stack/.cursor-plugin/plugin.json
+giggle-stack/.codex-plugin/plugin.json
+giggle-stack/hooks/check-pr-body.py
+giggle-stack/hooks/hooks.json
+giggle-stack/hooks/cursor.json
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/go-deep/SKILL.md
+giggle-stack/skills/pr-description/SKILL.md
+giggle-stack/skills/pr-description/examples.md
+giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+tests/test_check_pr_body.py
 ```
 
 Same split as [cursor/plugins](https://github.com/cursor/plugins): marketplace manifest at the repo root, plugin manifest inside the plugin directory, skills at `skills/<name>/SKILL.md`.
 
 ## License
 
-MIT. New material copyright NJ. pstack-derived material remains copyright Lauren Tan. See [LICENSE](LICENSE).
+MIT. New material copyright NJ. pstack-derived material remains copyright Lauren Tan. `pr-description` adapts material copyright Matt Pocock and HumanLayer. See [LICENSE](LICENSE) and [CREDITS.md](giggle-stack/skills/pr-description/CREDITS.md).
