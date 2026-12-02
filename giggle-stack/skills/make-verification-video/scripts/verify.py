@@ -25,6 +25,7 @@ def match_text(haystack, needle):
     return want in norm(haystack)
 
 def main():
+    import numpy as np          # the OCR helpers need numpy; the module must still import without it for test_fixes.py
     video, work = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     tl = json.load(open(work / "timeline.json")); T = tl["timing"]; W, H = tl["viewport"]
     results, facts = [], {}
@@ -129,73 +130,74 @@ def main():
             sh("ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1", "-vf", f"scale={W*2}:{H*2}:flags=lanczos,crop={crop},format=gray", f)
             return sh("tesseract", f, "-", "--psm", "4").stdout
 
+    def dark_of(a):
+        return a < min(110, a.mean() * 0.7)             # caption and badge boxes are near-black on any page colour
+
+    def max_run(r):
+        best = cur = 0
+        for v in r:
+            cur = cur + 1 if v else 0; best = max(best, cur)
+        return best
+
+    def ocr_img(img, psm):
+        img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
+        with tempfile.TemporaryDirectory() as d:
+            f = f"{d}/o.pgm"
+            open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
+            return sh("tesseract", f, "-", "--psm", str(psm)).stdout
+
     def caption_ocr(t):
-        import numpy as np
         band = 200
         raw = frame(t, f"crop={W}:{band}:0:{H - band},format=gray", "gray")
         a = np.frombuffer(raw, np.uint8).reshape(band, W).astype(int)
-        dark = a < 90
-        def box_run(r):                                     # the box is a solid run touching neither edge; sidebars and footers reach the frame edge
-            x = 0
-            while x < W:
-                if not r[x]:
-                    x += 1; continue
-                x0 = x
-                while x < W and r[x]: x += 1
-                if x - x0 >= 80 and 0 < x0 and x < W: return True
-            return False
-        cand = [box_run(r) for r in dark]
+        dark = dark_of(a)
+        thick = dark.copy()                                  # letters punch holes in a row; close gaps up to ~6 px
+        for _ in range(3):
+            thick[:, 1:] |= dark[:, :-1]; thick[:, :-1] |= dark[:, 1:]
+        center = W // 2
+        def box_run(r):                                      # the centred caption box always straddles the middle column
+            if not r[center]: return False
+            x0 = center
+            while x0 > 0 and r[x0 - 1]: x0 -= 1
+            x = center
+            while x < W and r[x]: x += 1
+            return x - x0 >= 80
+        cand = [box_run(r) for r in thick]
         ys = [y for y, c in enumerate(cand) if c]
         clusters = []                                          # rows through the letters break the run, so join rows less than 40 apart
         for y in ys:
             if clusters and y - clusters[-1][-1] < 40: clusters[-1].append(y)
             else: clusters.append([y])
-        clusters = [c for c in clusters if len(c) >= 8]
+        clusters = [c for c in clusters if len(c) >= 8 and c[-1] < band - 1]  # reaching the last row is a footer, not a caption
         if not clusters: return ""
         best = max(clusters, key=len); y0, y1 = best[0], best[-1]
-        cols = dark[y0:y1 + 1].mean(0) > 0.25                  # letters lighten a column; the box is still dark in most rows
-        best = None; x = 0                                     # widest interior run of qualifying columns: an edge-touching column is chrome, not the box
-        while x < W:
-            if not cols[x]:
-                x += 1; continue
-            a0 = x
-            while x < W and cols[x]: x += 1
-            if 0 < a0 and x < W and (best is None or x - a0 > best[1] - best[0]): best = (a0, x)
-        if not best: return ""
-        x0, x1 = best[0], best[1] - 1
+        chrome = dark.mean(0) > 0.9                          # a column dark through the whole band is chrome, e.g. a sidebar
+        cols = (dark[y0:y1 + 1].mean(0) > 0.25) & ~chrome    # letters lighten a column; the box is still dark in most rows
+        cx = center
+        if not cols[cx]:                                     # a dense letter can sit on the middle column; start from the nearest box column
+            near = [x for x in range(max(0, cx - 60), min(W, cx + 60)) if cols[x]]
+            if not near: return ""
+            cx = min(near, key=lambda x: abs(x - cx))
+        x1 = x0 = cx
+        while x1 + 1 < W and cols[x1 + 1]: x1 += 1
+        while x0 > 0 and cols[x0 - 1]: x0 -= 1
+        if x1 - x0 < 40: return ""
         box = a[y0:y1 + 1, x0:x1 + 1]
-        img = np.where(box > 150, 0, 255).astype(np.uint8)
-        img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
-        with tempfile.TemporaryDirectory() as d:
-            f = f"{d}/c.pgm"
-            open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
-            return sh("tesseract", f, "-", "--psm", "6").stdout
+        return ocr_img(np.where(box > 150, 0, 255).astype(np.uint8), 6)
 
     def badge_ocr(t):
-        import numpy as np
-        raw = frame(t, f"crop={W}:200:0:0,format=gray", "gray")
-        a = np.frombuffer(raw, np.uint8).reshape(200, W).astype(int)
-        dark = a < 90
-        def box_run(r):                                     # the badge is a solid dark run in the right half, touching neither edge
-            x = 0
-            while x < W:
-                if not r[x]:
-                    x += 1; continue
-                x0 = x
-                while x < W and r[x]: x += 1
-                if x - x0 >= 80 and W // 2 < x0 and x < W: return (x0, x)
-            return None
-        rows = [box_run(r) for r in dark]
-        if not any(rows): return ""
-        y0 = next(y for y, r in enumerate(rows) if r); y1 = max(y for y, r in enumerate(rows) if r)
-        x0 = min(r[0] for r in rows if r); x1 = max(r[1] for r in rows if r) - 1
-        box = a[y0:y1 + 1, x0:x1 + 1]
-        img = np.where(box > 160, 0, 255).astype(np.uint8)  # the badge's white text reads once it is black on white
-        img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
-        with tempfile.TemporaryDirectory() as d:
-            f = f"{d}/b.pgm"
-            open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
-            return sh("tesseract", f, "-", "--psm", "7").stdout
+        band = 160
+        raw = frame(t, f"crop={W}:{band}:0:0,format=gray", "gray")
+        a = np.frombuffer(raw, np.uint8).reshape(band, W).astype(int)
+        zone = a[:, W // 2:]                                 # the badge is drawn in the top-right corner
+        dark = dark_of(zone)
+        rows = [y for y, r in enumerate(dark) if max_run(r) >= 40]
+        if not rows: return ""
+        y0, y1 = rows[0], rows[-1]
+        xs = np.where(dark[y0:y1 + 1].mean(0) > 0.25)[0]
+        if not len(xs): return ""
+        box = zone[y0:y1 + 1, xs[0]:xs[-1] + 1]
+        return ocr_img(np.where(box > 150, 0, 255).astype(np.uint8), 6)
 
     @section
     def transitions():
