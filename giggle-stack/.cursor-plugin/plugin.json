@@ -1,7 +1,7 @@
 {
   "name": "giggle-stack",
   "displayName": "giggle-stack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness (thin vertical slices usable on prod, thickened from use).",
   "author": {
     "name": "NJ"
@@ -22,5 +22,6 @@
     "workflow",
     "principles"
   ],
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "hooks": "./hooks/cursor.json"
 }

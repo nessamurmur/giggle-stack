@@ -1,0 +1,18 @@
+{
+  "description": "Block a PR or MR body that skips the pr-description skill. Claude Code and Codex.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*(pull_request|merge_request)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check-pr-body.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking the PR description"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "giggle-stack",
+  "version": "0.2.0",
+  "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness (thin vertical slices usable on prod, thickened from use).",
+  "author": {
+    "name": "NJ"
+  },
+  "homepage": "https://github.com/nessamurmur/giggle-stack",
+  "repository": "https://github.com/nessamurmur/giggle-stack",
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}
