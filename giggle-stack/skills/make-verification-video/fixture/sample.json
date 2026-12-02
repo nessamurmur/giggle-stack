@@ -1,0 +1,44 @@
+{
+  "title": "Acme Reports: generate a report, turn on the digest, search items",
+  "synthetic": true,
+  "serve": "app",
+  "voice": "af_heart",
+  "scenes": [
+    {
+      "id": "generate",
+      "chapter": "Generate a report",
+      "open": "/",
+      "ready": {"role": "button", "name": "Generate report"},
+      "say": "On the Reports page, press Generate report. The wait is sped up, and the report lists three items.",
+      "actions": [
+        {"click": {"role": "button", "name": "Generate report"}},
+        {"wait_for": {"testid": "done"}, "wait_text": "Building report"}
+      ],
+      "expect": ["Report ready", "Gizmos"],
+      "absent": ["Building report"]
+    },
+    {
+      "id": "digest",
+      "chapter": "Turn on the digest",
+      "say": "In Settings, turn on the weekly digest. It saves right away.",
+      "actions": [
+        {"click": {"role": "link", "name": "Settings"}, "url": "/settings/"},
+        {"click": {"role": "switch", "name": "Weekly digest email"}}
+      ],
+      "expect": ["The weekly digest is on"],
+      "absent": ["digest is off"]
+    },
+    {
+      "id": "search",
+      "chapter": "Search items",
+      "say": "Search narrows the list as you type.",
+      "actions": [
+        {"click": {"role": "link", "name": "Search"}, "url": "/search/"},
+        {"click": {"role": "searchbox"}},
+        {"type": "giz", "into": {"role": "searchbox"}}
+      ],
+      "expect": ["Gizmos", "1 match"],
+      "absent": ["Widgets"]
+    }
+  ]
+}

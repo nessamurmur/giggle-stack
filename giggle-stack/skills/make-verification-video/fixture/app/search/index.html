@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Search (synthetic fixture)</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><b>Acme Reports</b><a href="/" >Reports</a><a href="/settings/" >Settings</a><a href="/search/" aria-current=page>Search</a></header>
+<main><h1>Search</h1><p class="sub">Find an item in this month's report.</p>
+<input type="search" placeholder="Search items" aria-label="Search items"><ul class="res" id="res"></ul></main>
+<script>
+const items=['Widgets: 120','Gadgets: 85','Gizmos: 42'],inp=document.querySelector('input'),res=document.getElementById('res');
+const draw=()=>{const q=inp.value.trim().toLowerCase();const hits=items.filter(i=>i.toLowerCase().includes(q));
+ res.innerHTML=hits.map(i=>'<li>'+i+'</li>').join('')+(q?'<li><b>'+hits.length+' match'+(hits.length===1?'':'es')+'</b></li>':'');};
+inp.addEventListener('input',draw);draw();
+</script></body></html>

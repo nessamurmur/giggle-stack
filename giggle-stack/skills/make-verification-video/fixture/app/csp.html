@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CSP fixture</title><link rel="stylesheet" href="/style.css"></head><body>
+<main><h1>Locked styles</h1><p class="sub">This page allows styles from this host only.</p>
+<button id="save">Save</button><p id="saved"></p></main>
+<script>
+document.getElementById('save').addEventListener('click', () => { document.getElementById('saved').textContent = 'Saved'; });
+</script></body></html>
