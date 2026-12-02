@@ -258,6 +258,19 @@ def register_writes(statement, cwd, heredocs, writes):
                 writes.append((mode, norm_path(target, cwd), body))
 
 
+def register_plain_redirects(statement, cwd, writes):
+    """A `>` that is not a heredoc or tee write. The bytes are unknown."""
+    if "__HEREDOC_" in statement:
+        return
+    for seg in split_pipes(statement):
+        _words, redirects = scan_segment(seg)
+        for mode, target in redirects:
+            if mode == "undeterminable" or not target:
+                writes.append(("undeterminable", None, None))
+            else:
+                writes.append(("undeterminable", norm_path(target, cwd), None))
+
+
 def tokenize(stmt):
     lex = shlex.shlex(stmt, posix=True, punctuation_chars=True)
     lex.whitespace_split, lex.commenters = True, ""
@@ -385,8 +398,8 @@ def iter_shell_words(text):
         if text[i] == '"':
             j, buf = i + 1, []
             while j < n and text[j] != '"':
-                if text[j] == "\\" and j + 1 < n and text[j + 1] in "$`\"\\\n":
-                    buf.append(text[j + 1])
+                if text[j] == "\\" and j + 1 < n:
+                    buf.append(text[j:j + 2])
                     j += 2
                 else:
                     buf.append(text[j])
@@ -440,7 +453,7 @@ def classify_attached(rest):
     if len(rest) >= 2 and rest[0] == rest[-1] == "'":
         return "single", rest[1:-1]
     if len(rest) >= 2 and rest[0] == rest[-1] == '"':
-        return "double", unescape_double(rest[1:-1])
+        return "double", rest[1:-1]
     return "bare", rest
 
 
@@ -471,12 +484,28 @@ def last_body_source(stmt, names):
     return last
 
 
+def live_substitution(raw):
+    """An unescaped `$(`, backtick, `${`, or `$name` in double-quoted text."""
+    i, n = 0, len(raw)
+    while i < n:
+        if raw[i] == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if raw[i] == "`" or raw.startswith("$(", i) or raw.startswith("${", i):
+            return True
+        if raw[i] == "$" and i + 1 < n and (raw[i + 1].isalnum() or raw[i + 1] == "_"):
+            return True
+        i += 1
+    return False
+
+
 def body_from_value(value, heredocs, stmt, names):
     """Literal text, a decoded `$'...'`, or a `$(cat <<EOF)` substitution.
 
     A single-quoted value and a decoded ANSI-C string are literal, even when
-    they start with `$`, a backtick, or a code fence. A double-quoted or bare
-    value that still contains a command substitution or variable cannot be read.
+    they start with `$`, a backtick, or a code fence. In double quotes the
+    substitution check sees the raw text, so a backslash keeps the next
+    character literal, and the value is unescaped only after that check.
     """
     found = last_body_source(stmt, names)
     kind, text = found if found else ("unknown", value)
@@ -489,6 +518,10 @@ def body_from_value(value, heredocs, stmt, names):
     m = re.match(r"\$\(\s*cat\s+<<-?\s*['\"]?\w+['\"]?[^\n]*\n__HEREDOC_(\d+)__\n", text)
     if m:
         return heredocs[int(m.group(1))][0]
+    if kind == "double":
+        if live_substitution(text):
+            raise Undeterminable("body is a command substitution or variable")
+        return unescape_double(text)
     if re.search(r"\$\(|`|\$\{|\$[A-Za-z_0-9]", text):
         raise Undeterminable("body is a command substitution or variable")
     return text
@@ -505,7 +538,8 @@ def body_from_file(path, heredocs, cwd, writes):
     state = None
     for mode, wpath, body in writes:
         if mode == "undeterminable":
-            state = "undet"
+            if wpath is None or wpath == target:
+                state = "undet"
             continue
         if wpath != target:
             continue
@@ -548,6 +582,7 @@ def shell_bodies(command, cwd):
     writes = []
     for stmt in split_statements(text):
         register_writes(stmt, cwd, heredocs, writes)
+        register_plain_redirects(stmt, cwd, writes)
         yield from statement_bodies(stmt, cwd, heredocs, writes)
         tokens = tokenize(stmt)
         if tokens and tokens[0] == "cd" and len(tokens) > 1:
@@ -671,6 +706,9 @@ def check(data):
     failures = []
     for what, body in bodies:
         if body is None:
+            continue
+        if re.fullmatch(r"__HEREDOC_\d+__\s*", body):
+            note("allowed %s: heredoc inside a shell -c string could not be read" % what)
             continue
         missing = missing_headings(body)
         if missing:

@@ -355,6 +355,49 @@ class CommandShapes(Base):
                         self.assertIn("allowed", err)
                         self.assertIn("command substitution", err)
 
+    def test_escaped_double_quotes_are_checked(self):
+        """A backslash before ` or $ in double quotes is literal text."""
+        bad_tick = 'gh pr create -t t -b "## Summary\nFixed \\`x\\` clone."'
+        bad_dollar = 'gh pr create -t t -b "## Summary\nSaves \\$5 per run."'
+        glab = 'glab mr create -t t -d "## Summary\nFixed \\`x\\`."'
+        escaped_good = 'gh pr create -t t -b "%s"' % GOOD.replace("`", "\\`")
+        live = 'gh pr create -t t -b "## Summary\nCosts $1 each"'
+        self.each(bad_tick, False)
+        self.each(bad_dollar, False)
+        self.each(glab, False)
+        err = self.allowed(claude(escaped_good))
+        self.assertNotIn("allowed", err)
+        err = self.allowed(claude(live))
+        self.assertIn("allowed", err)
+        self.assertIn("command substitution", err)
+
+    def test_printf_or_echo_redirect_fails_open(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        with open(path, "w") as fh:
+            fh.write(BAD)
+        cmd = "printf '%%s' '%s' > %s\ngh pr create -t t -F %s" % (GOOD, path, path)
+        err = self.allowed(claude(cmd))
+        self.assertIn("allowed", err)
+        with open(path, "w") as fh:
+            fh.write(GOOD)
+        cmd = "echo '## Summary' > %s\ngh pr create -t t --body-file %s" % (path, path)
+        err = self.allowed(claude(cmd))
+        self.assertIn("allowed", err)
+
+    def test_heredoc_inside_bash_c_fails_open(self):
+        stdin = "bash -c \"gh pr create --title t -F - <<'EOF'\n%s\nEOF\n\"" % GOOD
+        err = self.allowed(claude(stdin))
+        self.assertIn("allowed", err)
+        quoted = "bash -c 'gh pr create --title t -F - <<EOF\n%s\nEOF\n'" % GOOD
+        err = self.allowed(claude(quoted))
+        self.assertIn("allowed", err)
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "body.md")
+        written = "bash -c \"cat > %s <<'EOF'\n%s\nEOF\ngh pr create -t t -F %s\"" % (path, BAD, path)
+        err = self.allowed(claude(written))
+        self.assertIn("allowed", err)
+
     def test_deny_message_names_h2(self):
         _, _, err = run(claude("gh pr create -t t -b plain"))
         self.assertIn(PHRASE, err)
