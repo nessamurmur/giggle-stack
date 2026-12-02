@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Checks for the review fixes. The sample build runs after setup.sh and skips, with a reason, when that toolchain is absent."""
 import json, os, pathlib, stat, subprocess, sys, tempfile, textwrap, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
