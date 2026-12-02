@@ -47,6 +47,10 @@ Explain how this feature works.
 
 `/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right.
 
+### Verification videos
+
+`make-verification-video` makes a 20 to 60 second narrated MP4 that shows a user doing the changed thing and seeing it work. An agent loads it when a change needs a video. It records a web page with Playwright, draws a cursor and a ripple at each click, narrates with Kokoro on the CPU, and holds each result for at least 2 seconds. Its `verify.py` checks the sound, the pacing, the captions, the ripples, and the screen text before anyone watches. Run `giggle-stack/skills/make-verification-video/setup.sh` once. It needs `python3`, `node`, `ffmpeg`, and `tesseract`.
+
 ## Usefulness
 
 Build a skateboard, then a bicycle, then a car. The first slice is something a user can use on prod that day. Thicken what people touch. Cut what they never reach.

@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Settings (synthetic fixture)</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><b>Acme Reports</b><a href="/" >Reports</a><a href="/settings/" aria-current=page>Settings</a><a href="/search/" >Search</a></header>
+<main><h1>Settings</h1><p class="sub">Choose which emails the Example Team gets.</p>
+<div class="row"><span>Weekly digest email</span><button class="switch" role="switch" aria-checked="false" aria-label="Weekly digest email"></button></div>
+<p id="saved" role="status"></p></main>
+<script>
+const sw=document.querySelector('.switch'),sv=document.getElementById('saved');
+sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);sv.textContent=on?'Saved. The weekly digest is on.':'Saved. The weekly digest is off.';});
+</script></body></html>

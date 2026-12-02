@@ -1,0 +1,19 @@
+{
+ "_why": "Pacing for every video. hold: seconds the final state stays on screen after the action and narration finish. fade: each half of a dip between scenes, so a transition is 2 x fade. Change values here, not in the scripts.",
+ "hold": 2.2,
+ "min_hold": 2.0,
+ "fade": 0.35,
+ "lead_first": 0.5,
+ "lead": 0.6,
+ "gap": 0.25,
+ "look": 0.9,
+ "pre_click": 0.4,
+ "click_down": 0.15,
+ "move_min": 0.45,
+ "move_max": 1.1,
+ "min_scene": 4.0,
+ "speedup": 5,
+ "speedup_min_wait": 2.0,
+ "chapters_over": 60,
+ "click_down_nav": 0.35
+}
