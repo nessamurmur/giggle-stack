@@ -66,7 +66,7 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
-Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The Claude Code and Codex hooks were run in real sessions from a local copy. The marketplace installs and the Cursor files follow the tools' documentation and have not been verified yet.
+Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the four headings in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
