@@ -15,7 +15,7 @@ Top-level fields:
 | `voice` | no | A Kokoro voice. The default is `af_heart`. |
 | `speed` | no | Speech rate. The default is `1.0`. |
 | `speedup` | no | Speed factor for long waits. The default is 5. |
-| `viewport` | no | `[width, height]`. The default is `[1280, 720]`, and `verify.py` expects 1280x720. |
+| `viewport` | no | `[width, height]`. The default is `[1280, 720]`. `verify.py` checks the video against the viewport in the script. |
 | `block` | no | Host names to block while recording. The default blocks common analytics hosts, so a recording does not count as a visit. |
 | `scenes` | yes | The list of scenes, in order. |
 
@@ -52,13 +52,15 @@ Actions:
 
 | File | Role |
 | --- | --- |
-| `setup.sh` | Installs everything into `~/.cache/make-verification-video`. Set `MVV_HOME` to use another folder. |
-| `scripts/make_video.sh` | Runs the four steps below and makes the contact sheet. |
+| `setup.sh` | Installs everything into `~/.cache/make-verification-video` on Linux (Debian or Ubuntu). It needs Node.js 20 or newer and exits on any other system. Set `MVV_HOME` to use another folder. |
+| `scripts/make_video.sh` | Runs narration, recording, the build, and the checks, and makes the contact sheet. |
 | `scripts/tts.py` | Narrates each sentence with Kokoro and measures its length. |
 | `scripts/record.mjs` | Records the scenes with Playwright. Each scene holds until its narration is done. |
 | `scripts/build.py` | Cuts the scenes, speeds up long waits, adds the dips, captions, loudness-normalised voice, and chapters. |
 | `scripts/verify.py` | Measures the finished MP4 and fails it when a rule is broken. |
-| `fixture/app/` | A three-page synthetic app: Reports, Settings, and Search. |
+| `fixture/app/` | A three-page synthetic app: Reports, Settings, and Search. `csp.html` is served with `style-src 'self'`. `handler.html` is served with `script-src 'self'`. |
+| `scripts/record.test.mjs` | `node --test scripts/record.test.mjs` from this skill directory. It uses the Playwright install from `setup.sh`. |
+| `scripts/test_fixes.py` | `python3 -m unittest scripts/test_fixes.py` from the `scripts` directory. |
 
 ## Why it works this way
 
@@ -68,11 +70,11 @@ Actions:
 
 **A dip, not a dissolve.** Each cut fades out to a plain colour for 0.35 seconds and fades in for 0.35 seconds. The colour is the average of the frames on both sides, so a light page dips to a light tint, not to black. A dissolve between two text pages shows both pages at once, and that is hard to read.
 
-**A cursor and a ripple drawn in the page.** Playwright video draws no mouse. The recorder injects an arrow with its hotspot at the tip, moves it on animation frames with ease-in-out, pauses before each click, and draws a ripple on mouse down. The position and a recent click are kept in `sessionStorage`, so the cursor and the ripple carry over when a click opens a new page. After the last click in a scene, the cursor moves off the label it clicked.
+**A cursor and a ripple drawn in the page.** Playwright video draws no mouse. The recorder injects an arrow with its hotspot at the tip, moves it on animation frames with ease-in-out, pauses before each click, and draws a ripple on mouse down. The cursor is an SVG element and the ripple style is an adopted stylesheet, so both show on a page that blocks inline styles. The page's Content-Security-Policy stays in force, so an inline script that policy blocks does not run. The position and a recent click are kept in `sessionStorage`, so the cursor and the ripple carry over when a click opens a new page. After the last click in a scene, the cursor moves off the label it clicked.
 
 **Holds paced on animation frames.** The recorder never calls `waitForTimeout` and never waits for `networkidle`. It waits for a target to be visible, and it holds by counting animation frames in the page.
 
-**Record at the viewport size.** Playwright scales a recording down but never up, so the viewport and the video are both 1280x720.
+**Record at the viewport size.** Playwright scales a recording down but never up, so the video matches the script's viewport. The default is 1280x720. `verify.py` checks the picture against that viewport.
 
 **Speed up only real waits.** A wait plays fast only when it lasted more than 2 seconds. `verify.py` then checks that the badge is on screen and that the page shows the `wait_text`. A short wait plays at normal speed, because a speed-up there reads as a jump.
 
@@ -84,7 +86,7 @@ Actions:
 
 **The SHA in metadata, not on screen.** The commit SHA goes in the MP4 `comment` tag and in the message that shares the video. An on-screen stamp distracts the viewer.
 
-**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after collapsing whitespace and punctuation. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
+**Checks on the real file.** `verify.py` reads the MP4, not the build's own numbers, for loudness, speech, captions, ripples, and screen text. The build's timeline says where to look. OCR text and caption text are compared after normalising. The match keeps letters from any script and symbols, and an empty `expect` is an error. Tesseract reads a capital I as a lower-case l at small sizes, so pick `expect` text that does not hinge on those letters.
 
 ## CLI changes
 
@@ -108,7 +110,7 @@ If the change is in a desktop app and a display exists, record the display with 
 | OpenAI TTS, ElevenLabs | Paid, needs an API key | The skill must work with no key. Swap them into `tts.py` if a team wants them. |
 | Remotion | Company licence for teams over a size limit | Heavy for a 30 second clip, and the licence needs a check per team. |
 | `x11grab` as the default | LGPL or GPL, with ffmpeg | Needs a display. Playwright records headless. It stays as the desktop fallback. |
-| One take cut at fixed anchors | n/a | Broke on a real site with more steps. See "Scenes, not one take". |
+| One take cut at fixed anchors | n/a | A page that needs more steps has no named scene for them. See "Scenes, not one take". |
 
 ## Licences of what setup installs
 

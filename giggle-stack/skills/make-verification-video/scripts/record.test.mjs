@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PREVIEW_HOST, aimAt, createPreviewServer, installCursor, listenPreview, resolveInside } from './record.mjs';
+import { pathToFileURL } from 'node:url';
+import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside } from './record.mjs';
 
-async function launchChromium(t) {
-  let chromium;
-  try { ({ chromium } = await import('playwright')); }
-  catch { t.skip('playwright is not installed'); return null; }
-  try { return await chromium.launch(); }
-  catch (e) { t.skip(e.message.split('\n')[0]); return null; }
+function playwrightEntry() {
+  const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
+  return path.join(home, 'node_modules', 'playwright', 'index.mjs');
+}
+
+async function launchChromium() {
+  const entry = playwrightEntry();
+  assert.equal(fs.existsSync(entry), true, `playwright is not installed at ${entry}. Run setup.sh.`);
+  const { chromium } = await import(pathToFileURL(entry).href);
+  return chromium.launch();
 }
 
 function get(port, urlPath) {
@@ -79,21 +85,17 @@ test('csp fixture is served with style-src self', async () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-security-policy'], "style-src 'self'");
     assert.match(res.body, /Save/);
+    const handler = await get(addr.port, '/handler.html');
+    assert.equal(handler.status, 200);
+    assert.equal(handler.headers['content-security-policy'], "script-src 'self'");
+    assert.match(handler.body, /onclick=/);
   } finally {
     server.close();
   }
 });
 
-test('recording context bypasses page style policy', () => {
-  const src = fs.readFileSync(new URL('./record.mjs', import.meta.url), 'utf8');
-  assert.match(src, /bypassCSP:\s*true/);
-  assert.equal((src.match(/\.listen\(/g) || []).length, 1);
-  assert.match(src, /\.listen\(0,\s*PREVIEW_HOST/);
-});
-
-test('a scrollable panel click hits the button', async t => {
-  const browser = await launchChromium(t);
-  if (!browser) return;
+test('a scrollable panel click hits the button', async () => {
+  const browser = await launchChromium();
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   try {
     await page.setContent(`<!doctype html><body style="margin:0">
@@ -111,30 +113,61 @@ test('a scrollable panel click hits the button', async t => {
   }
 });
 
-test('csp page still shows a click ripple', async t => {
-  const browser = await launchChromium(t);
-  if (!browser) return;
-  const root = path.resolve(new URL('../fixture/app/', import.meta.url).pathname);
-  const server = createPreviewServer(root);
-  const addr = await listenPreview(server);
-  const context = await browser.newContext({ bypassCSP: true });
-  await context.addInitScript(installCursor);
-  const page = await context.newPage();
-  try {
-    await page.goto(`http://${PREVIEW_HOST}:${addr.port}/csp.html`);
-    const box = await page.getByRole('button', { name: 'Save' }).boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    const ripple = await page.evaluate(() => {
-      const el = document.querySelector('.__mvv_rip');
-      if (!el) return null;
-      const s = getComputedStyle(el);
-      return { w: s.width, border: s.borderTopWidth, color: s.borderTopColor };
+function countWhere(buf, pred) {
+  let n = 0;
+  for (let i = 0; i + 2 < buf.length; i += 3) if (pred(buf[i], buf[i + 1], buf[i + 2])) n += 1;
+  return n;
+}
+
+function ffmpegFrame(video, t, vf) {
+  return new Promise((resolve, reject) => {
+    const args = ['-v', 'error', '-ss', t.toFixed(3), '-i', video, '-frames:v', '1'];
+    if (vf) args.push('-vf', vf);
+    args.push('-f', 'rawvideo', '-pix_fmt', 'rgb24', '-');
+    execFile('ffmpeg', args, { encoding: 'buffer', maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => {
+      if (err) reject(err); else resolve(stdout);
     });
-    assert.ok(ripple, 'ripple element missing');
-    assert.equal(ripple.w, '20px');
-    assert.equal(ripple.border, '3px');
+  });
+}
+
+async function recordPage(pageName) {
+  const app = path.resolve(new URL('../fixture/app/', import.meta.url).pathname);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-rec-'));
+  const script = path.join(dir, 'scenes.json');
+  const work = path.join(dir, 'work');
+  fs.mkdirSync(path.join(work, 'vo'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'vo', 'durations.json'), JSON.stringify({ shot: [0.4] }));
+  fs.writeFileSync(script, JSON.stringify({
+    title: 'CSP', synthetic: true, serve: app,
+    scenes: [{ id: 'shot', open: '/' + pageName, say: 'Save.', actions: [{ click: { role: 'button', name: 'Save' } }] }],
+  }));
+  await main(script, work);
+  const marks = JSON.parse(fs.readFileSync(path.join(work, 'marks.json'), 'utf8'));
+  return { dir, video: path.join(work, 'raw.webm'), click: marks.scenes[0].clicks[0] };
+}
+
+test('csp page still shows a click ripple', async () => {
+  const rec = await recordPage('csp.html');
+  try {
+    const crop = `crop=140:140:${Math.max(0, Math.round(rec.click.x) - 70)}:${Math.max(0, Math.round(rec.click.y) - 70)}`;
+    let pink = 0;
+    for (const dt of [0.08, 0.16, 0.28]) {
+      const frame = await ffmpegFrame(rec.video, rec.click.t + dt, crop);
+      pink = Math.max(pink, countWhere(frame, (r, g, b) => r > 190 && g < 150 && b > 80 && r - g > 80));
+    }
+    assert.ok(pink >= 40, `ripple pixels ${pink}`);
   } finally {
-    await browser.close();
-    server.close();
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('an inline handler stays blocked under script-src self', async () => {
+  const rec = await recordPage('handler.html');
+  try {
+    const frame = await ffmpegFrame(rec.video, rec.click.t + 0.4);
+    const green = countWhere(frame, (r, g, b) => g > 180 && r < 80 && b < 80);
+    assert.ok(green < 500, `inline handler painted ${green} green pixels`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
   }
 });

@@ -49,7 +49,7 @@ Explain how this feature works.
 
 ### Verification videos
 
-`make-verification-video` makes a 20 to 60 second narrated MP4 that shows a user doing the changed thing and seeing it work. An agent loads it when a change needs a video. It records a web page with Playwright, draws a cursor and a ripple at each click, narrates with Kokoro on the CPU, and holds each result for at least 2 seconds. Its `verify.py` checks the sound, the pacing, the captions, the ripples, and the screen text before anyone watches. Run `giggle-stack/skills/make-verification-video/setup.sh` once. It needs `python3`, `node`, `ffmpeg`, and `tesseract`.
+`make-verification-video` makes a 20 to 60 second narrated MP4 that shows a user doing the changed thing and seeing it work. An agent loads it when a change needs a video. It records a web page with Playwright, draws a cursor and a ripple at each click, narrates with Kokoro on the CPU, and holds each result for at least 2 seconds. Its `verify.py` checks the sound, the pacing, the captions, the ripples, and the screen text before anyone watches. It runs on Linux (Debian or Ubuntu) only. Run `giggle-stack/skills/make-verification-video/setup.sh` once. It needs Python 3, Node.js 20 or newer, `ffmpeg`, and `tesseract`.
 
 ## Usefulness
 

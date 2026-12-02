@@ -22,15 +22,12 @@ def public_base(url):
 def ass_filter():
     return "ass=filename=captions.ass"
 
-def burn_captions(work, video, out):
-    work = pathlib.Path(work).resolve()
-    video = pathlib.Path(video).resolve()
-    out = pathlib.Path(out).resolve()
-    subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", str(video),
-         "-filter_complex", f"[0:v]{ass_filter()}[vout]",
-         "-map", "[vout]", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)],
-        check=True, cwd=work)
+def with_captions(chain):
+    joiner = "" if str(chain).endswith("]") else ","
+    return f"{chain}{joiner}{ass_filter()}[vout]"
+
+def mux(work, args):
+    subprocess.run(list(args), check=True, cwd=pathlib.Path(work).resolve())
 
 def main():
     spath, work, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
@@ -145,7 +142,7 @@ def main():
         if s["fade_in"]: chain += f",fade=t=in:st=0:d={FADE}:color={dips[si - 1]}"
         if s["fade_out"]: chain += f",fade=t=out:st={L - FADE:.3f}:d={FADE}:color={dips[si]}"
         g.append(chain + f"[s{si}]")
-    g.append("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,{ass_filter()}[vout]")
+    g.append(with_captions("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0"))
     raw = (work / "raw.webm").resolve()
     voice = (work / "vo.wav").resolve()
     out_abs = pathlib.Path(out).resolve()
@@ -155,11 +152,11 @@ def main():
         meta.write_text(";FFMETADATA1\n" + "".join(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(s['start'] * 1000)}\nEND={int(s['end'] * 1000)}\ntitle={s['chapter']}\n" for s in scenes))
         meta_args = ["-i", str(meta), "-map_metadata", "2", "-map_chapters", "2"]
     comment = f"source={source}" + (f"; head={sha}" if sha else "")
-    run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-i", str(voice), *meta_args,
+    mux(work, ["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-i", str(voice), *meta_args,
          "-filter_complex", ";".join(g), "-map", "[vout]", "-map", "1:a",
          "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p", "-profile:v", "high",
          "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-movflags", "+faststart", "-t", f"{total:.3f}",
-         "-metadata", f"title={S['title']}", "-metadata", f"comment={comment}", str(out_abs)], cwd=work.resolve())
+         "-metadata", f"title={S['title']}", "-metadata", f"comment={comment}", str(out_abs)])
     last = scenes[-1]
     run(["ffmpeg", "-y", "-v", "error", "-ss", f"{(last['hold_start'] + last['hold_end']) / 2:.2f}", "-i", str(out_abs), "-frames:v", "1", "-q:v", "3", str(out_abs.with_suffix(".jpg"))])
     print(f"built {out_abs} ({total:.1f} s, {n} scenes, chapters {'on' if chapters else 'off'})")

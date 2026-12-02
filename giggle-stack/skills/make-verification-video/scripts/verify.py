@@ -3,10 +3,26 @@
 Measures the MP4 itself (ffprobe, EBU R128 loudness, silence detection, OCR, pixel sampling) and compares it
 with <workdir>/timeline.json and the .srt sidecar. Writes <workdir>/verify.json. Exits 1 if any check fails.
 A check that crashes is recorded as a failure with the error, so one bad input never hides the others."""
-import json, pathlib, re, statistics, subprocess, sys, tempfile, traceback
+import json, pathlib, re, statistics, subprocess, sys, tempfile, traceback, unicodedata
 
 def hold_frame_crop(w, h):
     return f"{w * 2}:{h * 2}:0:0"
+
+def norm(s):
+    s = unicodedata.normalize("NFKC", "" if s is None else str(s)).lower().replace("’", "").replace("'", "")
+    kept = []
+    for ch in s:
+        if ch.isalnum() or ch.isspace() or unicodedata.category(ch).startswith("S"):
+            kept.append(ch)
+        else:
+            kept.append(" ")
+    return " ".join("".join(kept).split())
+
+def match_text(haystack, needle):
+    want = norm(needle)
+    if not want:
+        raise ValueError(f"{needle!r} is empty after normalising")
+    return want in norm(haystack)
 
 def main():
     video, work = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -21,7 +37,6 @@ def main():
             check(f"{fn.__name__} ran", False, f"{type(e).__name__}: {e} @ {traceback.extract_tb(e.__traceback__)[-1].lineno}")
         return fn
     def sh(*a, binary=False): return subprocess.run(a, capture_output=True, text=not binary)
-    norm = lambda s: " ".join(re.sub(r"[^a-z0-9 ]", " ", s.lower().replace("’", "'").replace("'", "")).split())
     scenes = tl["scenes"]
     cues_tl = [l for s in scenes for l in s["lines"]]
     P = json.loads(sh("ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters", str(video)).stdout or "{}")
@@ -32,7 +47,7 @@ def main():
     def container():
         st = P.get("streams", [])
         v = next((s for s in st if s["codec_type"] == "video"), None); a = next((s for s in st if s["codec_type"] == "audio"), None)
-        check("video is h264 1280x720 yuv420p", v and (v["codec_name"], v["width"], v["height"], v["pix_fmt"]) == ("h264", W, H, "yuv420p"),
+        check(f"video is h264 {W}x{H} yuv420p", v and (v["codec_name"], v["width"], v["height"], v["pix_fmt"]) == ("h264", W, H, "yuv420p"),
               v and (v["codec_name"], v["width"], v["height"], v["pix_fmt"]))
         check("audio track is AAC 48 kHz stereo", a and (a["codec_name"], a["sample_rate"], a["channels"]) == ("aac", "48000", 2),
               a and (a["codec_name"], a["sample_rate"], a["channels"]))
@@ -112,10 +127,9 @@ def main():
         with tempfile.TemporaryDirectory() as d:
             f = f"{d}/f.png"
             sh("ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1", "-vf", f"scale={W*2}:{H*2}:flags=lanczos,crop={crop},format=gray", f)
-            return sh("tesseract", f, "-", "--psm", "6").stdout
+            return sh("tesseract", f, "-", "--psm", "4").stdout
 
     def caption_ocr(t):
-        """Read only the caption box: find the solid dark box in the bottom band, keep its white text, drop the page behind."""
         import numpy as np
         band = 200
         raw = frame(t, f"crop={W}:{band}:0:{H - band},format=gray", "gray")
@@ -164,8 +178,14 @@ def main():
             t = (sc["hold_start"] + sc["hold_end"]) / 2
             txt = ocr(t, hold_frame_crop(W, H)); n = norm(txt)
             if re.search(r"head [0-9a-f]{7}", txt.lower()): check(f"no debug SHA badge on screen @{t:.1f}s", False, txt[:80])
-            for e in sc["expect"]: check(f"'{sc['id']}' @{t:.1f}s shows '{e}'", norm(e) in n, n[:300])
-            for e in sc["absent"]: check(f"'{sc['id']}' @{t:.1f}s does not show '{e}'", norm(e) not in n, "")
+            for e in sc["expect"]:
+                try: ok, detail = match_text(txt, e), n[:300]
+                except ValueError as err: ok, detail = False, str(err)
+                check(f"'{sc['id']}' @{t:.1f}s shows '{e}'", ok, detail)
+            for e in sc["absent"]:
+                try: ok, detail = not match_text(txt, e), ""
+                except ValueError as err: ok, detail = False, str(err)
+                check(f"'{sc['id']}' @{t:.1f}s does not show '{e}'", ok, detail)
         for c in cues_tl:
             t = (c["start"] + c["end"]) / 2; got = norm(caption_ocr(t)).split(); want = norm(c["text"]).split()
             hit = sum(w in got for w in want) / len(want)

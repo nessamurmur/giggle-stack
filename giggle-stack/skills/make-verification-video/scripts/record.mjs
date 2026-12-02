@@ -49,6 +49,7 @@ export function createPreviewServer(root) {
     }
     const headers = { 'content-type': MIME[path.extname(f).toLowerCase()] ?? 'application/octet-stream' };
     if (path.basename(f) === 'csp.html') headers['content-security-policy'] = "style-src 'self'";
+    if (path.basename(f) === 'handler.html') headers['content-security-policy'] = "script-src 'self'";
     res.writeHead(200, headers);
     fs.createReadStream(f).pipe(res);
   });
@@ -77,9 +78,17 @@ export function installCursor() {
   };
   const mount = () => {
     if (document.getElementById('__mvv_cur')) return;
-    const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s);
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     const c = document.createElement('div'); c.id = '__mvv_cur';
-    c.innerHTML = '<svg width="26" height="26" viewBox="0 0 26 26"><path d="M1 1 L1 20 L6 15.5 L9.5 23.5 L13 22 L9.6 14.2 L16 14.2 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '26'); svg.setAttribute('height', '26'); svg.setAttribute('viewBox', '0 0 26 26');
+    const mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    mark.setAttribute('d', 'M1 1 L1 20 L6 15.5 L9.5 23.5 L13 22 L9.6 14.2 L16 14.2 Z');
+    mark.setAttribute('fill', '#fff'); mark.setAttribute('stroke', '#111');
+    mark.setAttribute('stroke-width', '1.6'); mark.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(mark); c.appendChild(svg);
     const s0 = st(); if (s0.x == null) c.style.display = 'none';
     c.style.left = (s0.x ?? 0) + 'px'; c.style.top = (s0.y ?? 0) + 'px';
     document.documentElement.appendChild(c);
@@ -122,12 +131,9 @@ export async function aimAt(page, locator, viewportH, anchor = null) {
   return { x, y };
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isMain) await main();
-
-async function main() {
-  const scriptPath = path.resolve(process.argv[2]);
-  const work = path.resolve(process.argv[3]);
+export async function main(scriptPath = process.argv[2], work = process.argv[3]) {
+  scriptPath = path.resolve(scriptPath);
+  work = path.resolve(work);
   const S = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
   const durations = JSON.parse(fs.readFileSync(path.join(work, 'vo', 'durations.json'), 'utf8'));
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
@@ -147,7 +153,6 @@ async function main() {
   const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
   const context = await browser.newContext({
     viewport: { width: W, height: H }, deviceScaleFactor: 1,
-    bypassCSP: true,                                     // the cursor and ripple stylesheet is ours, not the page's
     recordVideo: { dir: work, size: { width: W, height: H } },   // record at viewport size: Playwright never upscales
   });
   const blocked = S.block ?? ['googletagmanager.com', 'google-analytics.com', 'plausible.io', 'segment.io', 'hotjar.com'];
@@ -268,3 +273,6 @@ async function main() {
   }
   console.log(`recorded ${marks.scenes.length} scenes, ${now().toFixed(1)} s raw`);
 }
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) await main();

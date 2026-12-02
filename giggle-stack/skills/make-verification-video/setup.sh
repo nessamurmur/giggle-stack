@@ -11,7 +11,24 @@ mkdir -p "$H/models"
 missing=()
 say() { printf '[setup] %s\n' "$*"; }
 
-# 1. System packages.
+require_linux() {
+  case "$1" in
+    Linux) return 0 ;;
+    *) printf '%s\n' "make-verification-video runs on Linux (Debian or Ubuntu) only." >&2; return 1 ;;
+  esac
+}
+require_node() {
+  ver=$("$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null) || ver=""
+  case "$ver" in
+    ''|*[!0-9]*) printf '%s\n' "Install Node.js 20 or newer." >&2; return 1 ;;
+  esac
+  if [ "$ver" -lt 20 ]; then
+    printf '%s\n' "Install Node.js 20 or newer. Playwright 1.65.2 needs it. This Node is $("$1" -v 2>/dev/null)." >&2
+    return 1
+  fi
+}
+require_linux "$(uname -s)" || exit 1
+
 need_apt=()
 command -v ffmpeg >/dev/null || need_apt+=(ffmpeg)
 command -v tesseract >/dev/null || need_apt+=(tesseract-ocr)
@@ -32,10 +49,9 @@ if command -v ffmpeg >/dev/null; then
   for f in ass loudnorm drawtext; do grep -q " $f " <<<"$filters" || { say "ffmpeg lacks the $f filter"; missing+=("ffmpeg:$f"); }; done
   grep -q libx264 <<<"$encoders" || { say "ffmpeg lacks libx264"; missing+=("ffmpeg:libx264"); }
 fi
-command -v node >/dev/null || { say "node is missing. Install Node.js 18 or newer."; missing+=(node); }
+require_node node || exit 1
 command -v python3 >/dev/null || { say "python3 is missing."; missing+=(python3); }
 
-# 2. Python venv with Kokoro. Recreate it when python exists but pip does not.
 ensure_kokoro_venv() {
   if [ ! -x "$H/venv/bin/python" ] || ! "$H/venv/bin/python" -m pip --version >/dev/null 2>&1; then
     python3 -m venv "$H/venv" || missing+=(python3-venv)

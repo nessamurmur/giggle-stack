@@ -5,8 +5,8 @@ import os, pathlib, stat, subprocess, sys, tempfile, textwrap, unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from build import ass_filter, burn_captions, public_base
-from verify import hold_frame_crop
+from build import mux, public_base, with_captions
+from verify import hold_frame_crop, match_text
 
 
 class PublicBase(unittest.TestCase):
@@ -21,6 +21,24 @@ class PublicBase(unittest.TestCase):
 class HoldCrop(unittest.TestCase):
     def test_ocr_uses_the_full_frame(self):
         self.assertEqual(hold_frame_crop(1280, 720), "2560:1440:0:0")
+
+
+class TextMatch(unittest.TestCase):
+    def test_non_ascii_and_symbols(self):
+        self.assertTrue(match_text("報告完了", "報告完了"))
+        self.assertFalse(match_text("Report ready", "報告完了"))
+        self.assertTrue(match_text("saved ✓", "✓"))
+        self.assertFalse(match_text("saved", "✓"))
+
+    def test_absent_symbol(self):
+        self.assertFalse(match_text("The weekly digest is on", "✓"))
+        self.assertTrue(match_text("done ✓", "✓"))
+
+    def test_empty_expect_is_an_error(self):
+        with self.assertRaises(ValueError):
+            match_text("Report ready", "")
+        with self.assertRaises(ValueError):
+            match_text("Report ready", "...")
 
 
 class CaptionsPath(unittest.TestCase):
@@ -48,13 +66,12 @@ class CaptionsPath(unittest.TestCase):
                  "-c:v", "libx264", "-pix_fmt", "yuv420p", str(raw)],
                 check=True)
             out = root / "Demo, it's 2.mp4"
-            self.assertIn("captions.ass", ass_filter())
-            self.assertNotIn(str(work), ass_filter())
-            src = (HERE / "build.py").read_text()
-            self.assertIn("{ass_filter()}", src)
-            self.assertIn("cwd=work.resolve()", src)
-            self.assertNotIn("ass=filename={work", src)
-            burn_captions(work, raw, out)
+            graph = with_captions("[0:v]")
+            self.assertIn("captions.ass", graph)
+            self.assertNotIn(str(work), graph)
+            mux(work, ["ffmpeg", "-y", "-v", "error", "-i", str(raw.resolve()),
+                       "-filter_complex", graph, "-map", "[vout]",
+                       "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out.resolve())])
             self.assertTrue(out.is_file())
             self.assertGreater(out.stat().st_size, 0)
 
@@ -133,6 +150,59 @@ ensure_kokoro_venv
 """
             subprocess.run(["bash", "-c", script], check=True, env=env)
             self.assertNotIn("venv", log.read_text())
+
+
+def _fn(name):
+    text = (HERE.parent / "setup.sh").read_text()
+    start = text.find(name + "()")
+    end = text.find("\n}\n", start)
+    assert start > -1, name + " is missing"
+    return text[start:end + 3]
+
+
+class Platform(unittest.TestCase):
+    def test_other_os_exits(self):
+        fn = _fn("require_linux")
+        bad = subprocess.run(["bash", "-c", f"{fn}\nrequire_linux Darwin"], capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("Linux (Debian or Ubuntu) only", bad.stderr)
+        ok = subprocess.run(["bash", "-c", f"{fn}\nrequire_linux Linux"], capture_output=True, text=True)
+        self.assertEqual(ok.returncode, 0)
+
+    def test_node_18_is_rejected(self):
+        fn = _fn("require_node")
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            node = root / "node"
+            node.write_text("#!/bin/sh\nif [ \"$1\" = -v ]; then echo v18.20.8; exit 0; fi\nif [ \"$1\" = -p ]; then echo 18; exit 0; fi\nexit 0\n")
+            node.chmod(node.stat().st_mode | stat.S_IEXEC)
+            bad = subprocess.run(["bash", "-c", f"{fn}\nrequire_node {node}"], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("Node.js 20", bad.stderr)
+            good = root / "node20"
+            good.write_text("#!/bin/sh\nif [ \"$1\" = -v ]; then echo v22.0.0; exit 0; fi\nif [ \"$1\" = -p ]; then echo 22; exit 0; fi\nexit 0\n")
+            good.chmod(good.stat().st_mode | stat.S_IEXEC)
+            ok = subprocess.run(["bash", "-c", f"{fn}\nrequire_node {good}"], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+
+
+class OutputName(unittest.TestCase):
+    def test_rejects_a_dash_and_a_missing_extension(self):
+        script = HERE / "make_video.sh"
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            precious = root / "my.work" / "precious.txt"
+            precious.parent.mkdir()
+            precious.write_text("keep")
+            scenes = root / "scenes.json"
+            scenes.write_text("{}")
+            missing = subprocess.run(["bash", str(script), str(scenes), str(root / "my.dir" / "demo")], capture_output=True, text=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertTrue(precious.is_file())
+            self.assertIn(".mp4", missing.stderr)
+            dashed = subprocess.run(["bash", str(script), str(scenes), "-out.mp4"], capture_output=True, text=True)
+            self.assertNotEqual(dashed.returncode, 0)
+            self.assertIn("dash", dashed.stderr.lower())
 
 
 if __name__ == "__main__":

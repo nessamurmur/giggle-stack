@@ -72,7 +72,7 @@
   {
    "id": "digest-on",
    "chapter": "Turn on the digest",
-   "say": "In Settings, turn on the weekly digest email.",
+   "say": "In Settings, turn on the weekly digest email. The weekly digest is on.",
    "actions": [
     {
      "click": {

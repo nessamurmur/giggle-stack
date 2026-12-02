@@ -5,7 +5,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export MVV_HOME="${MVV_HOME:-$HOME/.cache/make-verification-video}"
-SCRIPT="$(realpath "$1")"; OUT="$(realpath -m "$2")"; SHA="${3:-}"
+case "${2:-}" in
+  -*) echo "The output name must not start with a dash." >&2; exit 1 ;;
+  *.mp4) ;;
+  *) echo "The output name must end in .mp4." >&2; exit 1 ;;
+esac
+SCRIPT="$(realpath -- "$1")"; OUT="$(realpath -m -- "$2")"; SHA="${3:-}"
 WORK="${OUT%.*}.work"; BASE="${OUT%.*}"
 [ -x "$MVV_HOME/venv/bin/python" ] && [ -f "$MVV_HOME/models/kokoro-v1.0.onnx" ] || { echo "Run setup.sh first (one time)." >&2; exit 2; }
 rm -rf "$WORK"; mkdir -p "$WORK" "$(dirname "$OUT")"
