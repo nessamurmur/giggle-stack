@@ -135,12 +135,16 @@ def main():
         raw = frame(t, f"crop={W}:{band}:0:{H - band},format=gray", "gray")
         a = np.frombuffer(raw, np.uint8).reshape(band, W).astype(int)
         dark = a < 90
-        def longest_run(r):
-            best = cur = 0
-            for v in r:
-                cur = cur + 1 if v else 0; best = max(best, cur)
-            return best
-        cand = [longest_run(r) >= 80 for r in dark]          # the box is a solid run; text strokes and underlines are not tall
+        def box_run(r):                                     # the box is a solid run touching neither edge; sidebars and footers reach the frame edge
+            x = 0
+            while x < W:
+                if not r[x]:
+                    x += 1; continue
+                x0 = x
+                while x < W and r[x]: x += 1
+                if x - x0 >= 80 and 0 < x0 and x < W: return True
+            return False
+        cand = [box_run(r) for r in dark]
         ys = [y for y, c in enumerate(cand) if c]
         clusters = []                                          # rows through the letters break the run, so join rows less than 40 apart
         for y in ys:
@@ -149,9 +153,16 @@ def main():
         clusters = [c for c in clusters if len(c) >= 8]
         if not clusters: return ""
         best = max(clusters, key=len); y0, y1 = best[0], best[-1]
-        cols = dark[y0:y1 + 1].mean(0) > 0.6
-        if not cols.any(): return ""
-        x0, x1 = np.where(cols)[0][[0, -1]]
+        cols = dark[y0:y1 + 1].mean(0) > 0.25                  # letters lighten a column; the box is still dark in most rows
+        best = None; x = 0                                     # widest interior run of qualifying columns: an edge-touching column is chrome, not the box
+        while x < W:
+            if not cols[x]:
+                x += 1; continue
+            a0 = x
+            while x < W and cols[x]: x += 1
+            if 0 < a0 and x < W and (best is None or x - a0 > best[1] - best[0]): best = (a0, x)
+        if not best: return ""
+        x0, x1 = best[0], best[1] - 1
         box = a[y0:y1 + 1, x0:x1 + 1]
         img = np.where(box > 150, 0, 255).astype(np.uint8)
         img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
@@ -159,6 +170,32 @@ def main():
             f = f"{d}/c.pgm"
             open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
             return sh("tesseract", f, "-", "--psm", "6").stdout
+
+    def badge_ocr(t):
+        import numpy as np
+        raw = frame(t, f"crop={W}:200:0:0,format=gray", "gray")
+        a = np.frombuffer(raw, np.uint8).reshape(200, W).astype(int)
+        dark = a < 90
+        def box_run(r):                                     # the badge is a solid dark run in the right half, touching neither edge
+            x = 0
+            while x < W:
+                if not r[x]:
+                    x += 1; continue
+                x0 = x
+                while x < W and r[x]: x += 1
+                if x - x0 >= 80 and W // 2 < x0 and x < W: return (x0, x)
+            return None
+        rows = [box_run(r) for r in dark]
+        if not any(rows): return ""
+        y0 = next(y for y, r in enumerate(rows) if r); y1 = max(y for y, r in enumerate(rows) if r)
+        x0 = min(r[0] for r in rows if r); x1 = max(r[1] for r in rows if r) - 1
+        box = a[y0:y1 + 1, x0:x1 + 1]
+        img = np.where(box > 160, 0, 255).astype(np.uint8)  # the badge's white text reads once it is black on white
+        img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
+        with tempfile.TemporaryDirectory() as d:
+            f = f"{d}/b.pgm"
+            open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
+            return sh("tesseract", f, "-", "--psm", "7").stdout
 
     @section
     def transitions():
@@ -212,7 +249,7 @@ def main():
                 if not w["sped"]: continue
                 t = (w["start"] + w["end"]) / 2
                 check(f"sped-up wait @{t:.1f}s was over {T['speedup_min_wait']} s", w["raw_seconds"] > T["speedup_min_wait"], f"{w['raw_seconds']} s raw")
-                check(f"sped-up wait @{t:.1f}s carries a speed badge", f"{tl['speedup']}x speed" in ocr(t, f"{W}:200:{W}:0").lower().replace(" x", "x"), "")
+                check(f"sped-up wait @{t:.1f}s carries a speed badge", f"{tl['speedup']}xspeed" in re.sub(r"\s+", "", badge_ocr(t).lower()), "")
                 if w.get("wait_text"):
                     check(f"sped-up wait @{t:.1f}s shows '{w['wait_text']}'", norm(w["wait_text"]) in norm(ocr(t, f"{W*2}:{int(H*2*0.86)}:0:0")), "")
 
