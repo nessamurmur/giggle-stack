@@ -1,0 +1,218 @@
+{
+ "title": "Acme Reports: full tour (chapter test, over 60 seconds)",
+ "synthetic": true,
+ "serve": "app",
+ "scenes": [
+  {
+   "id": "reports",
+   "chapter": "Reports page",
+   "open": "/",
+   "ready": {
+    "role": "button",
+    "name": "Generate report"
+   },
+   "say": "This is the Reports page for the Example Team. Nothing has been generated yet this month.",
+   "actions": [
+    {
+     "hover": {
+      "role": "button",
+      "name": "Generate report"
+     }
+    }
+   ],
+   "expect": [
+    "Monthly summary"
+   ],
+   "absent": [
+    "Report ready"
+   ]
+  },
+  {
+   "id": "generate",
+   "chapter": "Generate a report",
+   "say": "Press Generate report. Building takes a few seconds, so the wait is sped up.",
+   "actions": [
+    {
+     "click": {
+      "role": "button",
+      "name": "Generate report"
+     }
+    },
+    {
+     "wait_for": {
+      "testid": "done"
+     },
+     "wait_text": "Building report"
+    }
+   ],
+   "expect": [
+    "Report ready"
+   ],
+   "absent": [
+    "Building report"
+   ]
+  },
+  {
+   "id": "rows",
+   "chapter": "Read the result",
+   "say": "The report lists widgets, gadgets, and gizmos, with a total for each.",
+   "actions": [
+    {
+     "hover": {
+      "text": "Gizmos"
+     }
+    }
+   ],
+   "expect": [
+    "Widgets",
+    "Gadgets",
+    "Gizmos"
+   ]
+  },
+  {
+   "id": "digest-on",
+   "chapter": "Turn on the digest",
+   "say": "In Settings, turn on the weekly digest email. The weekly digest is on.",
+   "actions": [
+    {
+     "click": {
+      "role": "link",
+      "name": "Settings"
+     },
+     "url": "/settings/"
+    },
+    {
+     "click": {
+      "role": "switch",
+      "name": "Weekly digest email"
+     }
+    }
+   ],
+   "expect": [
+    "The weekly digest is on"
+   ]
+  },
+  {
+   "id": "digest-off",
+   "chapter": "Turn it off again",
+   "say": "Press it again to turn the digest off. The change saves each time.",
+   "actions": [
+    {
+     "click": {
+      "role": "switch",
+      "name": "Weekly digest email"
+     }
+    }
+   ],
+   "expect": [
+    "The weekly digest is off"
+   ]
+  },
+  {
+   "id": "search",
+   "chapter": "Search items",
+   "say": "Search filters the items as you type. Type gad, and only gadgets are left.",
+   "actions": [
+    {
+     "click": {
+      "role": "link",
+      "name": "Search"
+     },
+     "url": "/search/"
+    },
+    {
+     "click": {
+      "role": "searchbox"
+     }
+    },
+    {
+     "type": "gad",
+     "into": {
+      "role": "searchbox"
+     }
+    }
+   ],
+   "expect": [
+    "Gadgets",
+    "1 match"
+   ],
+   "absent": [
+    "Widgets"
+   ]
+  },
+  {
+   "id": "search-again",
+   "chapter": "Search again",
+   "say": "Clear the box and type wid. Now only widgets match.",
+   "actions": [
+    {
+     "click": {
+      "role": "searchbox"
+     }
+    },
+    {
+     "press": "Control+A"
+    },
+    {
+     "press": "Backspace"
+    },
+    {
+     "type": "wid",
+     "into": {
+      "role": "searchbox"
+     }
+    }
+   ],
+   "expect": [
+    "Widgets",
+    "1 match"
+   ],
+   "absent": [
+    "Gadgets"
+   ]
+  },
+  {
+   "id": "back",
+   "chapter": "Back to Reports",
+   "say": "Back on Reports, the page is ready for the next run.",
+   "actions": [
+    {
+     "click": {
+      "role": "link",
+      "name": "Reports"
+     },
+     "url": "/"
+    }
+   ],
+   "expect": [
+    "Generate report"
+   ]
+  },
+  {
+   "id": "again",
+   "chapter": "Generate again",
+   "say": "Generate the report once more. It lists the same three items.",
+   "actions": [
+    {
+     "click": {
+      "role": "button",
+      "name": "Generate report"
+     }
+    },
+    {
+     "wait_for": {
+      "testid": "done"
+     },
+     "wait_text": "Building report"
+    }
+   ],
+   "expect": [
+    "Report ready",
+    "Gizmos"
+   ],
+   "absent": [
+    "Building report"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports (synthetic fixture)</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><b>Acme Reports</b><a href="/" aria-current=page>Reports</a><a href="/settings/" >Settings</a><a href="/search/" >Search</a></header>
+<main><h1>Reports</h1><p class="sub">Monthly summary for the Example Team (sample data).</p>
+<button id="generate">Generate report</button><div id="status" role="status" aria-live="polite"></div></main>
+<script>
+const btn=document.getElementById('generate'),st=document.getElementById('status');
+btn.addEventListener('click',()=>{btn.disabled=true;st.innerHTML='<p><span class="spin"></span>Building report…</p>';
+ setTimeout(()=>{btn.disabled=false;st.innerHTML='<div class="ok" data-testid="done">Report ready</div><table><tr><th>Item</th><th>Total</th></tr><tr><td>Widgets</td><td>120</td></tr><tr><td>Gadgets</td><td>85</td></tr><tr><td>Gizmos</td><td>42</td></tr></table>';},5000);});
+</script></body></html>
