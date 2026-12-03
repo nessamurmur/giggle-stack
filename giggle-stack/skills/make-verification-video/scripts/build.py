@@ -7,6 +7,24 @@ import json, pathlib, re, subprocess, sys, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 T = json.load(open(HERE / "timing.json"))
+# Where the burned-in caption and the speed badge are drawn. verify.py reads this same dict from timeline.json.
+OVERLAY = {
+    "caption": {"margin_l": 180, "margin_r": 180, "margin_v": 40, "font_size": 26, "box_pad": 9},
+    "badge": {"margin_right": 36, "y": 36, "font_size": 26, "box_pad": 12},
+}
+
+def caption_header(width, height):
+    c = OVERLAY["caption"]
+    return ("[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyle: 0\n\n[V4+ Styles]\n" % (width, height) +
+            "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
+            "Style: Default,DejaVu Sans,%d,&H00FFFFFF,&H00FFFFFF,&H20000000,&H00000000,1,0,0,0,100,100,0,0,3,%d,0,2,%d,%d,%d,1\n\n" % (
+                c["font_size"], c["box_pad"], c["margin_l"], c["margin_r"], c["margin_v"]) +
+            "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n")
+
+def badge_drawtext(font, speed):
+    b = OVERLAY["badge"]
+    return (f"drawtext=fontfile={font}:text='{speed}x speed':fontsize={b['font_size']}:fontcolor=white:"
+            f"box=1:boxcolor=0x000000a0:boxborderw={b['box_pad']}:x=w-tw-{b['margin_right']}:y={b['y']}")
 
 def public_base(url):
     parts = urllib.parse.urlsplit(url or "")
@@ -83,7 +101,7 @@ def main():
     source = "synthetic fixture" if S.get("synthetic") else public_base(M.get("base", ""))
     chapters = total > T["chapters_over"]
     tl = {"title": S["title"], "sha": sha, "source": source, "total": total, "chapters": chapters, "fps": FPS, "speedup": SP,
-          "viewport": [W, H], "timing": T, "scenes": scenes}
+          "viewport": [W, H], "overlay": OVERLAY, "timing": T, "scenes": scenes}
 
     # 2. Dip colour per boundary: the mean colour of the frames on both sides, so the dip never flashes black or white.
     dips = []
@@ -99,10 +117,7 @@ def main():
         c["cue_end"] = round(min(c["end"] + 0.15, nxt["start"] - 0.05) if nxt else c["end"] + 0.15, 3)
     def ts(s): return "%d:%02d:%05.2f" % (int(s // 3600), int(s % 3600 // 60), s % 60)
     def sts(s): return "%02d:%02d:%02d,%03d" % (int(s // 3600), int(s % 3600 // 60), int(s % 60), round(s % 1 * 1000) % 1000)
-    ass = ("[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyle: 0\n\n[V4+ Styles]\n" % (W, H) +
-           "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
-           "Style: Default,DejaVu Sans,26,&H00FFFFFF,&H00FFFFFF,&H20000000,&H00000000,1,0,0,0,100,100,0,0,3,9,0,2,180,180,40,1\n\n"
-           "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n")
+    ass = caption_header(W, H)
     ass += "".join(f"Dialogue: 0,{ts(c['start'])},{ts(c['cue_end'])},Default,,0,0,0,,{c['text']}\n" for c in cues)
     (work / "captions.ass").write_text(ass)
     out.with_suffix(".srt").write_text("".join(f"{i}\n{sts(c['start'])} --> {sts(c['cue_end'])}\n{c['text']}\n\n" for i, c in enumerate(cues, 1)))
@@ -131,8 +146,7 @@ def main():
     for k, (si, a, b, f) in enumerate(segs):
         chain = f"[r{k}]trim={a:.4f}:{b:.4f},setpts=(PTS-STARTPTS)/{f}"
         if f != 1:
-            chain += (f",fps={FPS},drawtext=fontfile={font}:text='{f}x speed':fontsize=26:fontcolor=white:"
-                      "box=1:boxcolor=0x000000a0:boxborderw=12:x=w-tw-36:y=36")
+            chain += f",fps={FPS},{badge_drawtext(font, f)}"
         g.append(chain + f",format=yuv420p,setsar=1[g{k}]")
     for si, s in enumerate(scenes):
         ks = [k for k, x in enumerate(segs) if x[0] == si]

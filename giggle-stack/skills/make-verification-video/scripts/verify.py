@@ -24,8 +24,78 @@ def match_text(haystack, needle):
         raise ValueError(f"{needle!r} is empty after normalising")
     return want in norm(haystack)
 
+def _numpy():
+    import numpy as np  # optional: test_fixes imports this module without the OCR stack
+    return np
+
+def _box_mean(img, k):
+    np = _numpy()
+    r = k // 2
+    padded = np.pad(img.astype(np.int32), r, mode="reflect")
+    integral = np.pad(np.cumsum(np.cumsum(padded, 0), 1), ((1, 0), (1, 0)))
+    total = integral[k:, k:] - integral[:-k, k:] - integral[k:, :-k] + integral[:-k, :-k]
+    return total / (k * k)
+
+def _ink(crop):
+    # Letters are the pixels brighter than the local background.
+    np = _numpy()
+    k = 15 if min(crop.shape) >= 15 else 3
+    background = _box_mean(crop, k)
+    return np.where(crop.astype(np.float32) > background + 40, 0, 255).astype(np.uint8)
+
+def _ocr_img(img, psm):
+    np = _numpy()
+    img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
+    with tempfile.TemporaryDirectory() as d:
+        f = f"{d}/o.pgm"
+        with open(f, "wb") as out:
+            out.write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
+        return subprocess.run(["tesseract", f, "-", "--psm", str(psm)], capture_output=True, text=True).stdout
+
+def _gray(raw, width, height):
+    np = _numpy()
+    buf = np.frombuffer(raw, np.uint8)
+    if buf.size != width * height:
+        return None
+    return buf.reshape(height, width)
+
+def _crop(img, rect):
+    x0, y0, x1, y1 = rect
+    if img is None or y1 <= y0 or x1 <= x0:
+        return None
+    return img[y0:y1, x0:x1]
+
+def _caption_rect(width, height, box):
+    # Two lines: a wrap grows one font size upward from the same bottom margin.
+    y1 = height - box["margin_v"] + box["box_pad"]
+    y0 = y1 - (box["font_size"] * 2 + 2 * box["box_pad"])
+    x0 = box["margin_l"] - box["box_pad"]
+    x1 = width - box["margin_r"] + box["box_pad"]
+    return max(0, x0), max(0, y0), min(width, x1), min(height, y1)
+
+def _badge_rect(width, height, box):
+    y0 = box["y"] - box["box_pad"]
+    y1 = box["y"] + box["font_size"] + box["box_pad"]
+    span = box["box_pad"] * 2 + box["font_size"] * 8  # wide enough for a short label such as "5x speed"
+    x0 = width - box["margin_right"] - span
+    return max(0, x0), max(0, y0), width, min(height, y1)
+
+def caption_ocr(gray, width, height, box):
+    crop = _crop(_gray(gray, width, height), _caption_rect(width, height, box))
+    if crop is None:
+        return ""
+    return _ocr_img(_ink(crop), 6)
+
+def badge_ocr(gray, width, height, box):
+    crop = _crop(_gray(gray, width, height), _badge_rect(width, height, box))
+    if crop is None:
+        return ""
+    return _ocr_img(_ink(crop), 6)
+
+def badge_failure_detail(text):
+    return "read '%s' in the top-right band" % " ".join(text.split())
+
 def main():
-    import numpy as np          # the OCR helpers need numpy; the module must still import without it for test_fixes.py
     video, work = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     tl = json.load(open(work / "timeline.json")); T = tl["timing"]; W, H = tl["viewport"]
     results, facts = [], {}
@@ -130,75 +200,6 @@ def main():
             sh("ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1", "-vf", f"scale={W*2}:{H*2}:flags=lanczos,crop={crop},format=gray", f)
             return sh("tesseract", f, "-", "--psm", "4").stdout
 
-    def dark_of(a):
-        return a < min(110, a.mean() * 0.7)             # caption and badge boxes are near-black on any page colour
-
-    def max_run(r):
-        best = cur = 0
-        for v in r:
-            cur = cur + 1 if v else 0; best = max(best, cur)
-        return best
-
-    def ocr_img(img, psm):
-        img = np.pad(img, 20, constant_values=255).repeat(2, 0).repeat(2, 1)
-        with tempfile.TemporaryDirectory() as d:
-            f = f"{d}/o.pgm"
-            open(f, "wb").write(b"P5 %d %d 255\n" % (img.shape[1], img.shape[0]) + img.tobytes())
-            return sh("tesseract", f, "-", "--psm", str(psm)).stdout
-
-    def caption_ocr(t):
-        band = 200
-        raw = frame(t, f"crop={W}:{band}:0:{H - band},format=gray", "gray")
-        a = np.frombuffer(raw, np.uint8).reshape(band, W).astype(int)
-        dark = dark_of(a)
-        thick = dark.copy()                                  # letters punch holes in a row; close gaps up to ~6 px
-        for _ in range(3):
-            thick[:, 1:] |= dark[:, :-1]; thick[:, :-1] |= dark[:, 1:]
-        center = W // 2
-        def box_run(r):                                      # the centred caption box always straddles the middle column
-            if not r[center]: return False
-            x0 = center
-            while x0 > 0 and r[x0 - 1]: x0 -= 1
-            x = center
-            while x < W and r[x]: x += 1
-            return x - x0 >= 80
-        cand = [box_run(r) for r in thick]
-        ys = [y for y, c in enumerate(cand) if c]
-        clusters = []                                          # rows through the letters break the run, so join rows less than 40 apart
-        for y in ys:
-            if clusters and y - clusters[-1][-1] < 40: clusters[-1].append(y)
-            else: clusters.append([y])
-        clusters = [c for c in clusters if len(c) >= 8 and c[-1] < band - 1]  # reaching the last row is a footer, not a caption
-        if not clusters: return ""
-        best = max(clusters, key=len); y0, y1 = best[0], best[-1]
-        chrome = dark.mean(0) > 0.9                          # a column dark through the whole band is chrome, e.g. a sidebar
-        cols = (dark[y0:y1 + 1].mean(0) > 0.25) & ~chrome    # letters lighten a column; the box is still dark in most rows
-        cx = center
-        if not cols[cx]:                                     # a dense letter can sit on the middle column; start from the nearest box column
-            near = [x for x in range(max(0, cx - 60), min(W, cx + 60)) if cols[x]]
-            if not near: return ""
-            cx = min(near, key=lambda x: abs(x - cx))
-        x1 = x0 = cx
-        while x1 + 1 < W and cols[x1 + 1]: x1 += 1
-        while x0 > 0 and cols[x0 - 1]: x0 -= 1
-        if x1 - x0 < 40: return ""
-        box = a[y0:y1 + 1, x0:x1 + 1]
-        return ocr_img(np.where(box > 150, 0, 255).astype(np.uint8), 6)
-
-    def badge_ocr(t):
-        band = 160
-        raw = frame(t, f"crop={W}:{band}:0:0,format=gray", "gray")
-        a = np.frombuffer(raw, np.uint8).reshape(band, W).astype(int)
-        zone = a[:, W // 2:]                                 # the badge is drawn in the top-right corner
-        dark = dark_of(zone)
-        rows = [y for y, r in enumerate(dark) if max_run(r) >= 40]
-        if not rows: return ""
-        y0, y1 = rows[0], rows[-1]
-        xs = np.where(dark[y0:y1 + 1].mean(0) > 0.25)[0]
-        if not len(xs): return ""
-        box = zone[y0:y1 + 1, xs[0]:xs[-1] + 1]
-        return ocr_img(np.where(box > 150, 0, 255).astype(np.uint8), 6)
-
     @section
     def transitions():
         dips = []
@@ -226,7 +227,8 @@ def main():
                 except ValueError as err: ok, detail = False, str(err)
                 check(f"'{sc['id']}' @{t:.1f}s does not show '{e}'", ok, detail)
         for c in cues_tl:
-            t = (c["start"] + c["end"]) / 2; got = norm(caption_ocr(t)).split(); want = norm(c["text"]).split()
+            t = (c["start"] + c["end"]) / 2
+            got = norm(caption_ocr(frame(t, "format=gray", "gray"), W, H, tl["overlay"]["caption"])).split(); want = norm(c["text"]).split()
             hit = sum(w in got for w in want) / len(want)
             check(f"burned-in caption @{t:.1f}s matches its line", hit >= 0.8, f"{hit:.0%} of words read")
 
@@ -251,7 +253,9 @@ def main():
                 if not w["sped"]: continue
                 t = (w["start"] + w["end"]) / 2
                 check(f"sped-up wait @{t:.1f}s was over {T['speedup_min_wait']} s", w["raw_seconds"] > T["speedup_min_wait"], f"{w['raw_seconds']} s raw")
-                check(f"sped-up wait @{t:.1f}s carries a speed badge", f"{tl['speedup']}xspeed" in re.sub(r"\s+", "", badge_ocr(t).lower()), "")
+                read = badge_ocr(frame(t, "format=gray", "gray"), W, H, tl["overlay"]["badge"])
+                ok = f"{tl['speedup']}xspeed" in re.sub(r"\s+", "", read.lower())
+                check(f"sped-up wait @{t:.1f}s carries a speed badge", ok, "" if ok else badge_failure_detail(read))
                 if w.get("wait_text"):
                     check(f"sped-up wait @{t:.1f}s shows '{w['wait_text']}'", norm(w["wait_text"]) in norm(ocr(t, f"{W*2}:{int(H*2*0.86)}:0:0")), "")
 

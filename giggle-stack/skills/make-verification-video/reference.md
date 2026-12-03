@@ -76,7 +76,7 @@ Actions:
 
 **Record at the viewport size.** Playwright scales a recording down but never up, so the video matches the script's viewport. The default is 1280x720. `verify.py` checks the picture against that viewport.
 
-**Speed up only real waits.** A wait plays fast only when it lasted more than 2 seconds. `verify.py` then checks that the badge is on screen and that the page shows the `wait_text`. A short wait plays at normal speed, because a speed-up there reads as a jump.
+**Speed up only real waits.** A wait plays fast only when it lasted more than 2 seconds. `verify.py` then checks that the badge is on screen and that the page shows the `wait_text`. The speed badge is expected in the top-right corner. A short wait plays at normal speed, because a speed-up there reads as a jump.
 
 **Loudness.** The voice track is normalised in two passes to -16 LUFS integrated with a -1.5 dBTP ceiling. That level is the common target for web and podcast audio, so the voice sounds about as loud as other videos in the same player.
 
