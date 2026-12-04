@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds two principles, Usefulness and Properties at the Boundary. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/property-based-testing` writes the laws for a pure core's public boundary. `/pr-description` sets the body of every pull request, and a hook checks it.
 
 Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -38,7 +38,7 @@ In chat:
 /giggle-mode
 ```
 
-The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Subagents and cloud agents it launches are told to work in `/giggle-mode`.
+The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. It adds Properties at the Boundary under Verification, after "Test Behavior, Not Implementation". Subagents and cloud agents it launches are told to work in `/giggle-mode`.
 
 ```text
 /go-deep
@@ -46,6 +46,12 @@ Explain how this feature works.
 ```
 
 `/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right.
+
+```text
+/property-based-testing
+```
+
+`/property-based-testing` checks a pure core with a few laws. It generates valid inputs and pins the seed. The evidence is a shrunk counterexample from a bug injected on purpose. It covers TypeScript with fast-check and Gleam with qcheck.
 
 ### Verification videos
 
@@ -56,6 +62,10 @@ Explain how this feature works.
 Build a skateboard, then a bicycle, then a car. The first slice is something a user can use on prod that day. Thicken what people touch. Cut what they never reach.
 
 A chat app's first thread is one hardcoded room, no auth, and a posted message visible on prod. Plan tickets as threads, not layers. Each day's work, PR, or stack is one thread, and it is finished before a new layer starts.
+
+## Properties at the boundary
+
+State each law at a pure core's public boundary, in that module's own words. Do not name a private type. The kinds are round-trip, idempotence, invariant, model or oracle, and metamorphic. Skip UI, glue, config, prototypes, and private helpers. The procedure is [property-based-testing](giggle-stack/skills/property-based-testing/SKILL.md). The leaf is [principle-properties-at-the-boundary](giggle-stack/skills/principle-properties-at-the-boundary/SKILL.md).
 
 ## PR descriptions
 
@@ -130,7 +140,11 @@ giggle-stack/skills/make-verification-video/scripts/verify.py
 giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
+giggle-stack/skills/principle-properties-at-the-boundary/SKILL.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+giggle-stack/skills/property-based-testing/SKILL.md
+giggle-stack/skills/property-based-testing/references/gleam-qcheck.md
+giggle-stack/skills/property-based-testing/references/typescript-fast-check.md
 tests/test_check_pr_body.py
 ```
 

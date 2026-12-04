@@ -2,8 +2,8 @@
 name: giggle-mode
 description: >-
   NJ's agent style on top of pstack. /giggle-mode follows poteto-mode in
-  full and adds Usefulness: thin vertical slices usable on prod, thickened
-  from use. Use for /giggle-mode or requests to work in this style.
+  full, adds Usefulness under Core, and adds Properties at the Boundary
+  under Verification. Use for /giggle-mode or requests to work in this style.
 disable-model-invocation: true
 mode: true
 icon: lightbulb
@@ -17,13 +17,19 @@ Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode
 
 **Requires** `pstack` and `cursor-team-kit`. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`. Before a commit, `unslop` (from `pstack`) runs on the prose and `deslop` runs on the diff.
 
-## Principle added
+## Principles added
 
-Poteto-mode's principle set, plus **Usefulness** under **Core**, immediately after **Experience First**:
+Poteto-mode's principle set, plus:
+
+**Core**, immediately after **Experience First**:
 
 - **Usefulness.** Planning a product, feature, or repo, or slicing tickets and PRs. Build thin vertical slices a user can use on prod today, then thicken what usage proves.
 
-Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file). Load the leaf when you apply it. Cite it the way poteto-mode cites a principle: the name and the choice it changed, and only after you have read the leaf this session.
+**Verification**, after **Test Behavior, Not Implementation**:
+
+- **Properties at the Boundary.** State properties at a pure core's public boundary, in the module's domain words, and do not name private types.
+
+Load the leaf when you apply it. Cite it the way poteto-mode cites a principle. Name the principle and the choice it changed. Cite a principle only after you have read its leaf this session. `principle-usefulness` is `../principle-usefulness/SKILL.md` from this file. `principle-properties-at-the-boundary` is `../principle-properties-at-the-boundary/SKILL.md` from this file.
 
 ## Gate
 
