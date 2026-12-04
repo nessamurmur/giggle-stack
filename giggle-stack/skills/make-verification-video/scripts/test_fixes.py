@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-import json, os, pathlib, stat, subprocess, sys, tempfile, textwrap, unittest
+import json, os, pathlib, re, shutil, stat, subprocess, sys, tempfile, textwrap, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from build import mux, public_base, with_captions
-from verify import hold_frame_crop, match_text
+from build import OVERLAY, badge_drawtext, caption_header, caption_line_count, mux, public_base, with_captions
+from verify import badge_failure_detail, badge_ocr, caption_ocr, hold_frame_crop, match_text, norm
 
 
 class PublicBase(unittest.TestCase):
@@ -228,6 +228,124 @@ class SampleBuild(unittest.TestCase):
             self.assertGreater(report["total"], 0)
             self.assertEqual(report["passed"], report["total"])
             self.assertTrue(all(item["ok"] for item in report["results"]))
+
+
+LONG = "The report lists widgets, gadgets, and gizmos, with a total for each."
+
+
+def _hit(got, line):
+    want = norm(line).split()
+    have = norm(got).split()
+    return sum(word in have for word in want) / len(want)
+
+
+class BurnedInText(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        missing = [cmd for cmd in ("ffmpeg", "tesseract", "fc-match") if shutil.which(cmd) is None]
+        if missing:
+            raise unittest.SkipTest("toolchain is absent (%s)." % ", ".join(missing))
+        cls.font = subprocess.check_output(["fc-match", "-f", "%{file}", "DejaVu Sans:bold"], text=True).strip()
+        cls.w, cls.h = 1280, 720
+
+    def _encode(self, filters, color):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            mp4 = root / "f.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c={color}:s={self.w}x{self.h}:d=0.3",
+                 "-vf", ",".join(filters), "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-pix_fmt", "yuv420p", str(mp4)],
+                check=True, cwd=root)
+            raw = subprocess.run(
+                ["ffmpeg", "-v", "error", "-ss", "0.15", "-i", str(mp4), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                capture_output=True, check=True).stdout
+        self.assertEqual(len(raw), self.w * self.h)
+        return raw
+
+    def _with_caption(self, filters, color, text=LONG):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "cap.ass").write_text(
+                caption_header(self.w, self.h) +
+                f"Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,{text}\n")
+            raw = self._encode([*filters, f"ass={root / 'cap.ass'}"], color)
+        return raw
+
+    def _assert_caption(self, raw, text=LONG):
+        got = caption_ocr(raw, self.w, self.h, OVERLAY["caption"])
+        self.assertGreaterEqual(_hit(got, text), 0.8, got)
+
+    def test_overlay_is_the_draw_rectangle(self):
+        self.assertEqual(OVERLAY["caption"]["margin_v"], 40)
+        badge = badge_drawtext(self.font, 5)
+        self.assertIn("x=w-tw-%d" % OVERLAY["badge"]["margin_right"], badge)
+        self.assertIn(":y=%d" % OVERLAY["badge"]["y"], badge)
+        self.assertEqual(OVERLAY["badge"]["y"], 36)
+        self.assertEqual(OVERLAY["badge"]["margin_right"], 36)
+
+    def test_caption_on_a_light_sidebar(self):
+        raw = self._with_caption([
+            f"drawbox=x=0:y=0:w=236:h={self.h}:color=0xf8fafc:t=fill",
+            f"drawtext=fontfile={self.font}:text='Settings':fontsize=19:fontcolor=0x1c2330:x=28:y={self.h - 70}",
+        ], "0xeef1f7")
+        self._assert_caption(raw)
+
+    def test_caption_on_a_near_black_page(self):
+        raw = self._with_caption([
+            f"drawbox=x=0:y=0:w=236:h={self.h}:color=0x030712:t=fill",
+            f"drawtext=fontfile={self.font}:text='Example Team':fontsize=15:fontcolor=0xe8eef9:x=28:y={self.h - 52}",
+        ], "0x030712")
+        self._assert_caption(raw)
+
+    def test_caption_over_a_dark_footer(self):
+        raw = self._with_caption([
+            f"drawbox=x=0:y={self.h - 64}:w={self.w}:h=64:color=0x111827:t=fill",
+        ], "0xeef1f7")
+        self._assert_caption(raw)
+
+    def test_badge_on_a_light_page(self):
+        raw = self._encode([
+            badge_drawtext(self.font, 5),
+            "drawbox=x=980:y=96:w=260:h=48:color=0x111827:t=fill",
+            f"drawtext=fontfile={self.font}:text='OFFLINE':fontsize=26:fontcolor=white:x=1020:y=104",
+        ], "white")
+        got = badge_ocr(raw, self.w, self.h, OVERLAY["badge"])
+        self.assertIn("5xspeed", re.sub(r"\s+", "", got.lower()), got)
+        self.assertNotIn("offline", norm(got))
+
+    def test_badge_over_a_dark_header(self):
+        raw = self._encode([
+            f"drawbox=x=0:y=0:w={self.w}:h=88:color=0x0f172a:t=fill",
+            f"drawtext=fontfile={self.font}:text='Notifications':fontsize=26:fontcolor=white:x=700:y=36",
+            badge_drawtext(self.font, 5),
+        ], "0xeef1f7")
+        got = badge_ocr(raw, self.w, self.h, OVERLAY["badge"])
+        self.assertIn("5xspeed", re.sub(r"\s+", "", got.lower()), got)
+        self.assertNotIn("notification", norm(got))
+
+    def test_wrapped_caption_keeps_the_first_line(self):
+        # The same sentence the wrap check uses. 30 words is three lines and 45 is four.
+        base = ("On the Reports page press Generate report and wait for the build to finish "
+                "then read the three items in the table and check that the totals match the "
+                "numbers in the cards above it before you move on to the next step of the demo "
+                "here and then open Settings to turn on the weekly digest").split()
+        for n, lines in ((30, 3), (45, 4)):
+            text = " ".join(base[:n])
+            self.assertEqual(caption_line_count(text, self.w, self.h), lines, text)
+            raw = self._with_caption([], "0xf6f7f9", text)
+            box = dict(OVERLAY["caption"], lines=lines)
+            got = caption_ocr(raw, self.w, self.h, box)
+            self.assertGreaterEqual(_hit(got, text), 0.8, "%d words read %r" % (n, got))
+
+    def test_missing_badge_names_what_was_read(self):
+        raw = self._encode([
+            f"drawbox=x=0:y=0:w={self.w}:h=88:color=0x0f172a:t=fill",
+            f"drawtext=fontfile={self.font}:text='Reports':fontsize=28:fontcolor=white:x=48:y=28",
+            f"drawtext=fontfile={self.font}:text='Alerts':fontsize=26:fontcolor=white:x=700:y=36",
+        ], "0xeef1f7")
+        got = badge_ocr(raw, self.w, self.h, OVERLAY["badge"])
+        self.assertNotIn("5xspeed", re.sub(r"\s+", "", got.lower()))
+        self.assertEqual(badge_failure_detail(got), "read '' in the top-right band")
 
 
 if __name__ == "__main__":
