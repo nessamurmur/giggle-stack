@@ -43,7 +43,7 @@ In fast-check, pass `seed` and `numRuns` to `fc.assert`. Leave `endOnFailure` un
 fc.assert(property, { seed: VERIFY_SEED, numRuns });
 ```
 
-`verify/check.ts` in the importer always sets `endOnFailure: true`. That stops on the first failure and does not shrink. Use that helper to replay a path you already have. The seed there is `20261125`.
+`verify/check.ts` in [nessamurmur/daggerheart-demiplane-importer](https://github.com/nessamurmur/daggerheart-demiplane-importer) always sets `endOnFailure: true`. That stops on the first failure and does not shrink. Replay a known path with that helper. The seed there is `20261125`.
 
 In qcheck, `qcheck.given` uses the default config. That config does not pin a seed. Call `qcheck.run` instead.
 
@@ -57,7 +57,7 @@ use value <- qcheck.run(config, generator)
 
 qcheck panics on failure. It does not print a replay line. Put the seed and the test count in the panic message. The replay command is that same `qcheck.run` call.
 
-Choose a count you can wait for. The importer's match properties use 40 and 50. Use 100 runs for a parser round-trip. Record the count you ran.
+Choose a count you can wait for. Match properties in that repository use 40 and 50. Use 100 runs for a parser round-trip. Record the count you ran.
 
 ## 4. Inject one bug
 

@@ -1,6 +1,6 @@
 # Gleam and qcheck
 
-The round-trip is `generated_rows_round_trip_test` in `test/readings_csv_test.gleam` on branch `cursor/nes-154-csv-upload-b8b2` of [nessamurmur/grow_assist](https://github.com/nessamurmur/grow_assist). `gleam.toml` on that branch depends on `qcheck` `>= 1.0.0 and < 2.0.0`. The calls below match qcheck 1.0.
+The round-trip is [`generated_rows_round_trip_test`](https://github.com/nessamurmur/grow_assist/blob/17a79aa59cc914c836f80078bcbc4e3ee0e11ac2/test/readings_csv_test.gleam#L275) in `test/readings_csv_test.gleam` on `main` of [nessamurmur/grow_assist](https://github.com/nessamurmur/grow_assist). [`gleam.toml`](https://github.com/nessamurmur/grow_assist/blob/17a79aa59cc914c836f80078bcbc4e3ee0e11ac2/gleam.toml) on that commit depends on `qcheck` `>= 1.0.0 and < 2.0.0`. The calls below match qcheck 1.0.
 
 ## The law
 
