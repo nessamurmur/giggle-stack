@@ -29,6 +29,8 @@ Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file)
 
 Plan each day's work, PR, or stack as one usable thread, and finish that thread in as few changes as possible. Before opening a PR or ending the day's work, answer: can the user do the thread's outcome on prod now? If not, the next change finishes the thread rather than starting a new layer.
 
+Show the answer, don't assert it. For a UI or CLI change, the proof is a video from `make-verification-video` (`../make-verification-video/SKILL.md` from this file) of a user doing the thread's outcome, attached to the PR's Evidence section. Record it against prod or the closest environment you can reach, and name which one. If you cannot make the video, say so and say what proves the outcome instead.
+
 ## Subagents and cloud agents
 
 Follow poteto-mode for how you spawn and kick off agents. Every subagent or cloud agent kickoff says to work in `/giggle-mode`. If the receiving agent may not have giggle-stack installed (any cloud agent), paste the full body of `principle-usefulness` into the kickoff so it applies the principle anyway.
