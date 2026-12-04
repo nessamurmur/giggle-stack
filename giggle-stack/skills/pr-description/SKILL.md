@@ -53,7 +53,7 @@ Pick the smallest picture that makes the key point, and use at most two. Put eac
 
 Show the real artifact, not a stand-in for it.
 
-- For a UI or CLI change a user can see, make the video with the `make-verification-video` skill and attach its `change.mp4` and `change.srt`. Put the commit SHA and the skill's note on what the video does and does not prove next to it. If the skill cannot run here, attach screenshots and say why there is no video.
+- For a UI or CLI change a user can see, make the video with the `make-verification-video` skill and put the MP4 in this section. `--body-file` sends only text, so upload the MP4 through the GitHub or GitLab web editor, or link it from a place reviewers can open. Browser recordings have their captions burned in. Link the `.srt` too only where the host accepts it. A terminal recording has no captions. Put the commit SHA and the skill's note on what the video does and does not prove next to it. If the video cannot be made or published here, attach screenshots and say why there is no video.
 - For anything else, show the exact command and its output, before and after. For a test, name the test that fails before and passes after, in pseudocode.
 - If you ran nothing, write "Not verified" and say what is missing. A reviewer must not mistake a missing check for a passing one.
 
