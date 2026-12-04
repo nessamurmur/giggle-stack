@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Block a PR or MR body that skips the PR body template.
+"""Block a PR or MR body that skips the pr-description template.
 
 One script for Claude Code, Codex, and Cursor. It reads the hook JSON on stdin,
 finds the body of a `gh pr create|edit`, `glab mr create|update`, or a GitHub or
@@ -786,8 +786,9 @@ def main():
                    "## Summary, ## Evidence, ## Risk), and keep any sections the repo "
                    "template requires." % (", ".join(missing) if missing != list(HEADINGS)
                                            else "all four"))
-    msg = ("The pr-description hook blocked `%s`. %s Fix the body, then run the command "
-           "again. Do not set PR_DESCRIPTION_HOOK=off to get past this." % (what, problem))
+    msg = ("The body for `%s` does not follow the pr-description skill. %s Load the "
+           "pr-description skill, fix the body, then run the command again. Do not set "
+           "PR_DESCRIPTION_HOOK=off to get past this." % (what, problem))
     if cursor:
         print(json.dumps({"permission": "deny", "user_message": msg, "agent_message": msg}))
         return 0

@@ -4,13 +4,13 @@
     "name": "NJ"
   },
   "metadata": {
-    "description": "NJ's agent tools: /go-deep, a hook that checks PR bodies, and make-verification-video."
+    "description": "NJ's agent style on top of pstack. Requires the official pstack plugin."
   },
   "plugins": [
     {
       "name": "giggle-stack",
       "source": "./giggle-stack",
-      "description": "/go-deep, a hook that checks PR bodies, and make-verification-video."
+      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /go-deep, /pr-description with a hook for PR bodies, and make-verification-video."
     }
   ]
 }

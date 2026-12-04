@@ -1,5 +1,5 @@
 {
-  "description": "Block a PR or MR body that skips the PR body template. Claude Code and Codex.",
+  "description": "Block a PR or MR body that skips the pr-description skill. Claude Code and Codex.",
   "hooks": {
     "PreToolUse": [
       {
