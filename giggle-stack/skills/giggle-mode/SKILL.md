@@ -15,7 +15,7 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode`.
 
-**Requires** `pstack` and `cursor-team-kit`. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`. Before a commit, `unslop` (from `pstack`) runs on the prose and `deslop` runs on the diff.
+**Requires** `pstack` and `cursor-team-kit`. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
 
 ## Principle added
 
@@ -23,7 +23,7 @@ Poteto-mode's principle set, plus **Usefulness** under **Core**, immediately aft
 
 - **Usefulness.** Planning a product, feature, or repo, or slicing tickets and PRs. Build thin vertical slices a user can use on prod today, then thicken what usage proves.
 
-Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file). Load the leaf when you apply it. Cite it the way poteto-mode cites a principle: the name and the choice it changed, and only after you have read the leaf this session.
+Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file). Load it when you apply it.
 
 ## Gate
 

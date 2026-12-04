@@ -1,0 +1,92 @@
+{
+ "pass": 2,
+ "task": "t2",
+ "model": [
+  "claude-fable-5-2"
+ ],
+ "map": {
+  "R1": "2d1218",
+  "R2": "392a87",
+  "R3": "5be613",
+  "R4": "c20619",
+  "R5": "5e339e",
+  "R6": "7d5f2e",
+  "R7": "4f9dd7",
+  "R8": "4fe4e4",
+  "R9": "c5fb5d"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small, well-shaped change that keeps pipelines whole and resolves stdin from a `<` file, heredoc or plain `cat`, with one dense test and a PR.md showing real before/after output."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Very thorough and correct, with precise heredoc matching and strong tests, but it reworks heredoc tagging and several unrelated redirect-parsing paths, far more than the task needs."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Robust stdin resolution (including `bash -c` outer stdin) with thorough tests, but a sprawling refactor plus README and version-bump edits; PR.md has no picture or output block, and it reports the one failing test accurately but its 'already failing on main' claim is unverified."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact change that reuses the existing word iterator and is candid about the `|&` limit, but PR.md still contains unfilled `<sha>` placeholders in Evidence."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with good edge-case tests, but adds a README edit and a scanner rewrite; PR.md has no Summary picture or before/after output, and it reports the one failing test accurately but calls it pre-existing without proof."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Most exhaustive handling and tests, but the largest diff, with many unrelated splitter fixes and a version bump; PR.md is a long bullet list with no picture, and it reports the one failing test accurately but calls it pre-existing without proof."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Solid stage-based stdin resolution with good tests and a clear PR.md that admits the `2<file` limitation, though the context dict and heredoc counter add some machinery."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Keeps the statement splitter's shape by adding a piped flag and handles the main forms correctly, but adds a sizeable custom redirect scanner; PR.md is clear and honest about the changed heredoc edge case."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Smallest change and covers the two requested forms, but its token-level stdin detection is fragile (a quoted `<` or `2<` is misread, the single-heredoc rule is kept, `cat a b` is not joined) and its one test pins fewer edge cases."
+  }
+ }
+}

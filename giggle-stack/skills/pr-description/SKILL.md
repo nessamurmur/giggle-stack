@@ -68,7 +68,3 @@ Answer "Can we undo it?" with one of three phrases, then one sentence on why.
 Destructive actions and hard-to-reverse decisions are never "easy to undo".
 
 Then say what it affects. Name who or what could break: users, other code, data, layout, mobile. Name every case you can think of.
-
-## The hook
-
-A giggle-stack hook checks the body when an agent runs `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that opens or edits a pull request. It blocks a body that lacks the H2 headings (## Why, ## Summary, ## Evidence, ## Risk). If it blocks you, rewrite the body with this template and run the command again. Do not turn the hook off.
