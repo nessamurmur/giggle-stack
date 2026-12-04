@@ -207,7 +207,9 @@ class Undo(Base):
     def test_phrases(self):
         for risk in ("Easy to undo. Revert it.", "**Can we undo it?** Hard to undo. Backfill.",
                      "Can't undo. The column is dropped.", "Can\u2019t undo. Dropped.",
-                     "### Rollback\neasy to undo."):
+                     "### Rollback\neasy to undo.",
+                     "- Revert the commit. Easy\n  to undo.",
+                     "<!-- pick one --> Hard to undo. Backfill."):
             with self.subTest(risk):
                 self.each("gh pr create -t t -F - <<'EOF'\n%s## Risk\n%s\nEOF" % (self.HEAD, risk), True)
 
@@ -216,7 +218,11 @@ class Undo(Base):
                      self.HEAD + "## Risk\n",
                      "## Why\nEasy to undo.\n\n## Summary\ns\n\n## Evidence\ne\n\n## Risk\nLow.\n",
                      self.HEAD + "## Risk\nLow.\n\n## Notes\nEasy to undo.\n",
-                     self.HEAD + "## Risk\n```text\nEasy to undo.\n```\n"):
+                     self.HEAD + "## Risk\n```text\nEasy to undo.\n```\n",
+                     self.HEAD + "## Risk\nLow.\n\n# Appendix\nThe docs change was easy to undo.\n",
+                     self.HEAD + "## Risk\n<!-- Easy to undo, Hard to undo, or Can't undo? -->\nLow.\n",
+                     self.HEAD + "## Risk\n<!--\nEasy to undo\n-->\nLow.\n",
+                     self.HEAD + "## Risk\n````markdown\n```\nEasy to undo.\n```\n````\n"):
             with self.subTest(body):
                 self.each("gh pr create -t t -F - <<'EOF'\n%sEOF" % body, False)
         code, _, err = run(claude("gh pr create -t t -b '%s## Risk\nLow.\n'" % self.HEAD))

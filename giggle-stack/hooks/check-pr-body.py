@@ -32,7 +32,7 @@ SUBCOMMANDS = {"gh": ("pr", {"create", "new", "edit"}),
 HEREDOC = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?)^[ \t]*\3[ \t]*$",
                      re.S | re.M)
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-H2 = re.compile(r"^[ \t]{0,3}##[ \t]+(.*)$")
+HEADING = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.*)$")
 
 
 class Undeterminable(Exception):
@@ -682,23 +682,31 @@ def statement_bodies(stmt, cwd, heredocs, writes):
             note("allowed %s: %s" % (what, e))
 
 
-def missing_headings(body):
-    """H2 headings outside fenced code, matched in full and case-insensitively."""
-    found, fence = set(), None
+def prose_lines(body):
+    """Yield (heading level or 0, heading text or line) for lines outside fenced
+    code. A fence closes only on the same character, at least as long, with
+    nothing after it."""
+    fence = None
     for line in body.splitlines():
         marker = FENCE.match(line)
         if fence:
-            if marker and marker.group(1)[0] == fence:
+            m = marker and marker.group(1)
+            if m and m[0] == fence[0] and len(m) >= len(fence) and not line[marker.end():].strip():
                 fence = None
             continue
         if marker:
-            fence = marker.group(1)[0]
+            fence = marker.group(1)
             continue
-        hit = H2.match(line)
-        if not hit:
-            continue
-        text = re.sub(r"\s+#+\s*$", "", hit.group(1).strip()).strip()
-        found.add(text.casefold())
+        hit = HEADING.match(line)
+        if hit:
+            yield len(hit.group(1)), re.sub(r"\s+#+\s*$", "", hit.group(2).strip()).strip()
+        else:
+            yield 0, line
+
+
+def missing_headings(body):
+    """H2 headings outside fenced code, matched in full and case-insensitively."""
+    found = {text.casefold() for level, text in prose_lines(body) if level == 2}
     return [h for h in HEADINGS if h.casefold() not in found]
 
 
@@ -706,25 +714,16 @@ UNDO = ("easy to undo", "hard to undo", "can't undo")
 
 
 def risk_answers_undo(body):
-    """True when the ## Risk section, outside fenced code, says one of UNDO."""
-    inside, fence, text = False, None, []
-    for line in body.splitlines():
-        marker = FENCE.match(line)
-        if fence:
-            if marker and marker.group(1)[0] == fence:
-                fence = None
-            continue
-        if marker:
-            fence = marker.group(1)[0]
-            continue
-        hit = H2.match(line)
-        if hit:
-            name = re.sub(r"\s+#+\s*$", "", hit.group(1).strip()).strip()
-            inside = name.casefold() == "risk"
-            continue
-        if inside:
+    """True when the visible text of the ## Risk section says one of UNDO. The
+    section ends at the next H1 or H2. Fenced code and HTML comments don't count."""
+    inside, text = False, []
+    for level, line in prose_lines(body):
+        if level in (1, 2):
+            inside = level == 2 and line.casefold() == "risk"
+        elif inside:
             text.append(line)
-    joined = " ".join(text).replace("\u2019", "'").casefold()
+    visible = re.sub(r"<!--.*?(-->|$)", " ", "\n".join(text), flags=re.S)
+    joined = " ".join(visible.split()).replace("\u2019", "'").casefold()
     return any(p in joined for p in UNDO)
 
 
