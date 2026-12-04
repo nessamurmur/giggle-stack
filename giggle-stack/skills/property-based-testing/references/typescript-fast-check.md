@@ -4,7 +4,7 @@ The pinned seed is in [nessamurmur/daggerheart-demiplane-importer](https://githu
 
 ## Pinned seed
 
-`verify/check.ts` fixes the seed and turns on `endOnFailure`. With `endOnFailure: true`, fast-check stops on the first failure and does not shrink. A failure still prints `seed` and `path`. Use this helper to replay a path you already have. For a new law, run once with the seed and the run count, and leave `endOnFailure` unset, so the counterexample shrinks. Then replay the printed path with `endOnFailure: true`.
+`verify/check.ts` fixes the seed and turns on `endOnFailure`. With `endOnFailure: true`, fast-check stops on the first failure and does not shrink. A failure still prints `seed` and `path`. The helper takes no path, so it cannot select one shrunk case. For a new law, run once with the seed and the run count, and leave `endOnFailure` unset, so the counterexample shrinks. Then replay the printed path with the `fc.assert` call below.
 
 ```ts
 import fc from "fast-check";
