@@ -702,6 +702,32 @@ def missing_headings(body):
     return [h for h in HEADINGS if h.casefold() not in found]
 
 
+UNDO = ("easy to undo", "hard to undo", "can't undo")
+
+
+def risk_answers_undo(body):
+    """True when the ## Risk section, outside fenced code, says one of UNDO."""
+    inside, fence, text = False, None, []
+    for line in body.splitlines():
+        marker = FENCE.match(line)
+        if fence:
+            if marker and marker.group(1)[0] == fence:
+                fence = None
+            continue
+        if marker:
+            fence = marker.group(1)[0]
+            continue
+        hit = H2.match(line)
+        if hit:
+            name = re.sub(r"\s+#+\s*$", "", hit.group(1).strip()).strip()
+            inside = name.casefold() == "risk"
+            continue
+        if inside:
+            text.append(line)
+    joined = " ".join(text).replace("\u2019", "'").casefold()
+    return any(p in joined for p in UNDO)
+
+
 def mcp_body(name, args):
     """Return (what, body or None), or None when the tool is not a PR tool."""
     short = re.split(r"__|:", name)[-1].lower()
@@ -737,6 +763,8 @@ def check(data):
         missing = missing_headings(body)
         if missing:
             failures.append((what, missing))
+        elif not risk_answers_undo(body):
+            failures.append((what, "undo"))
     return failures
 
 
@@ -751,11 +779,17 @@ def main():
             print(json.dumps({"permission": "allow"}))
         return 0
     what, missing = failures[0]
-    msg = ("The body for `%s` does not follow the pr-description skill. Missing "
-           "headings: %s. Load the pr-description skill, write the body with the "
-           "H2 headings (## Why, ## Summary, ## Evidence, ## Risk). Keep any "
-           "sections the repo template requires, then run the command again."
-           % (what, ", ".join(missing) if missing != list(HEADINGS) else "all four"))
+    if missing == "undo":
+        problem = ("The ## Risk section must answer \"Can we undo it?\" with Easy to undo, "
+                   "Hard to undo, or Can't undo, then say why in one sentence.")
+    else:
+        problem = ("Missing headings: %s. Write the body with the H2 headings (## Why, "
+                   "## Summary, ## Evidence, ## Risk), and keep any sections the repo "
+                   "template requires." % (", ".join(missing) if missing != list(HEADINGS)
+                                           else "all four"))
+    msg = ("The body for `%s` does not follow the pr-description skill. %s Load the "
+           "pr-description skill, fix the body, then run the command again. Do not set "
+           "PR_DESCRIPTION_HOOK=off to get past this." % (what, problem))
     if cursor:
         print(json.dumps({"permission": "deny", "user_message": msg, "agent_message": msg}))
         return 0

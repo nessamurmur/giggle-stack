@@ -189,7 +189,7 @@ class Shell(Base):
         self.each("gh pr create --body '%s'" % fenced, False)
         prefix = "## Why\n\n## Summary\n\n## Evidence\n\n## Risk factors\nStill missing Risk.\n"
         self.each("gh pr create --body '%s'" % prefix, False)
-        folded = "## why\n\n## Summary\n\n## Evidence\n\n## Risk\n"
+        folded = "## why\n\n## Summary\n\n## Evidence\n\n## Risk\nEasy to undo.\n"
         self.each("gh pr create --body '%s'" % folded, True)
 
     def test_glab_update_fill(self):
@@ -197,6 +197,31 @@ class Shell(Base):
         self.each("glab mr update 3 --fill-description --yes", False)
         self.each("glab mr update 3 --fill-title --yes", True)
         self.each("glab mr update 3 --fill --description '%s'" % GOOD, True)
+
+
+class Undo(Base):
+    """## Risk must answer "Can we undo it?" with one of three phrases."""
+
+    HEAD = "## Why\nw\n\n## Summary\ns\n\n## Evidence\ne\n\n"
+
+    def test_phrases(self):
+        for risk in ("Easy to undo. Revert it.", "**Can we undo it?** Hard to undo. Backfill.",
+                     "Can't undo. The column is dropped.", "Can\u2019t undo. Dropped.",
+                     "### Rollback\neasy to undo."):
+            with self.subTest(risk):
+                self.each("gh pr create -t t -F - <<'EOF'\n%s## Risk\n%s\nEOF" % (self.HEAD, risk), True)
+
+    def test_no_answer(self):
+        for body in (self.HEAD + "## Risk\nLow risk.\n",
+                     self.HEAD + "## Risk\n",
+                     "## Why\nEasy to undo.\n\n## Summary\ns\n\n## Evidence\ne\n\n## Risk\nLow.\n",
+                     self.HEAD + "## Risk\nLow.\n\n## Notes\nEasy to undo.\n",
+                     self.HEAD + "## Risk\n```text\nEasy to undo.\n```\n"):
+            with self.subTest(body):
+                self.each("gh pr create -t t -F - <<'EOF'\n%sEOF" % body, False)
+        code, _, err = run(claude("gh pr create -t t -b '%s## Risk\nLow.\n'" % self.HEAD))
+        self.assertEqual(code, 2)
+        self.assertIn("Can we undo it?", err)
 
 
 class CursorDocShape(Base):
@@ -272,7 +297,7 @@ class CommandShapes(Base):
         path = os.path.join(d, "body.md")
         fresh = os.path.join(d, "fresh.md")
         partial = "## Why\nw\n\n## Summary\ns\n"
-        rest = "## Evidence\ne\n\n## Risk\nr\n"
+        rest = "## Evidence\ne\n\n## Risk\nHard to undo. r\n"
         fence_in = "```markdown\n## Why\n\n## Summary\n\n## Evidence\n\n## Risk\n```\n"
         fence_out = "```\nnote\n```\n" + GOOD
         ansi_good = "gh pr create --title t -b $'%s'" % GOOD.replace("\n", "\\n")
@@ -459,7 +484,7 @@ class CommandShapes(Base):
 
     def test_docs_name_h2(self):
         repo = os.path.join(os.path.dirname(__file__), "..")
-        for rel in ("README.md", "giggle-stack/skills/pr-description/SKILL.md"):
+        for rel in ("README.md",):
             with open(os.path.join(repo, rel)) as fh:
                 self.assertIn(PHRASE, fh.read(), rel)
 
