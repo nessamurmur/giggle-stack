@@ -1,0 +1,92 @@
+{
+ "pass": 2,
+ "task": "t1",
+ "model": [
+  "claude-fable-5-2"
+ ],
+ "map": {
+  "R1": "fba4c6",
+  "R2": "3440c2",
+  "R3": "a02a52",
+  "R4": "5217b0",
+  "R5": "a153f0",
+  "R6": "7a7681",
+  "R7": "5607ec",
+  "R8": "ab3b27",
+  "R9": "bce9a9"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean section map with H1/H2 boundaries, fences and curly apostrophe handled, thorough subtests, and a PR with real deny output whose 35-test claim matches the run."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works and also strips comments and template placeholders, but has no H1 boundary, an awkward three-tuple with a duplicated message branch, and evidence that is test counts only."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact single-pass scan with H1 boundary and a combined message; the PR is a bullet list with no before/after output, but it discloses the one failing docs test shown in the run."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct boundaries, but it adds an unrequested exactly-one rule, splits the work across several helpers and a second pass, and gives only test counts as evidence."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Handles wrapped phrases and H1 boundaries with strong tests, but uses a sentinel-in-list hack and parses the body twice; the PR is bullets without real output and discloses the failing docs test."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Smallest change, in one function, with a good PR showing real output and stating the placeholder gap; there is no H1 boundary and a single test with fewer edge cases."
+  },
+  "R7": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Tidy and honest with a good PR, but it has no H1 boundary, skips the plugin version bump other submissions cite from CONTRIBUTING, and its tests omit empty-Risk and later-section cases."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 1,
+   "note": "Compact, but uses plain substring matching with an exactly-one rule, no H1 boundary and no version bump; the PR's claim of an existing quote-escape bug is contradicted by R3's passing test that uses that escape."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Clean sections map with H1 boundary and solid tests; the PR is bullets with no real before/after output, but it reports the failing docs test accurately."
+  }
+ }
+}

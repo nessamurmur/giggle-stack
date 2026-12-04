@@ -61,22 +61,6 @@ If none fits, say so and send screenshots instead.
 
 8. Confirm that it plays with sound. Play it in the user's player, or ask the user to play it. Your message that shares the video must say one of two things: that you played it with sound, and in which player, or that you could not confirm playback. In the second case, give the measured loudness from `verify.json`.
 
-## What the checks hold you to
-
-`scripts/verify.py` measures the finished MP4 itself, not the numbers the build wrote. It fails the video when any of these is false:
-
-- The file is H.264 at the script's viewport, 1280x720 by default, with an AAC 48 kHz stereo track and fast start.
-- Integrated loudness is -16 LUFS, plus or minus 1. True peak is at or below -1.0 dBTP.
-- Speech sits under every caption and nowhere else. Each caption starts within 0.25 seconds of its speech.
-- Each scene lasts at least 4 seconds. The narration for a scene ends before its cut. The final state stays on screen for at least 2 seconds after the action and the narration end.
-- Each transition is a 0.7 second dip through a plain frame, never a double image of two pages.
-- The video ends on a held final state, 2.0 to 3.6 seconds after the last action or word. No silence lasts more than 5 seconds.
-- Each English `expect` text is on screen during its scene's hold, and each English `absent` text is not. An `absent` check on non-English text, or on text that is only a symbol, passes even when that text is on screen, because the OCR cannot read it. Each burned-in caption reads back by OCR.
-- A click ripple shows at every click.
-- A sped-up wait was longer than 2 seconds, carries a speed badge, and shows its `wait_text`.
-- Chapters are embedded only when the video is longer than 60 seconds.
-- No black frames. No still picture longer than 1 second outside narration, a planned hold, or the cursor moving to a click.
-
 ## Voices
 
 The default voice is Kokoro `af_heart`. It runs on the CPU, needs no key, and has Apache-2.0 weights. To use another Kokoro voice, set `voice` in the scene script. Paid voices, such as OpenAI or ElevenLabs, need their own API key and a change to `scripts/tts.py`. This skill ships no code for them.
