@@ -118,7 +118,7 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), name)
                 self.assertTrue(fm.get("description"))
                 hidden = fm.get("disable-model-invocation") == "true"
-                if name.startswith("principle-") or name == "giggle-mode":
+                if name.startswith("principle-"):
                     self.assertTrue(hidden, "%s must set disable-model-invocation: true" % name)
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)
@@ -133,7 +133,7 @@ class Skills(unittest.TestCase):
                 with open(os.path.join(folder, fn)) as f:
                     text = f.read()
                 for target in re.findall(r"\]\(([^)#\s]+\.md)", text) + re.findall(r"`(\.\./[\w-]+/SKILL\.md)`", text):
-                    if target.startswith("http") or "poteto-mode" in target:
+                    if target.startswith("http") :
                         continue
                     with self.subTest(file="%s/%s" % (name, fn), link=target):
                         self.assertTrue(os.path.exists(os.path.normpath(os.path.join(folder, target))))

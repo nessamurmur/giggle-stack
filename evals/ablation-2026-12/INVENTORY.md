@@ -2,6 +2,8 @@
 
 Snapshot: main `a6fc5db` (plugin 0.3.5). The property-based testing skill is out of scope, and it is not in this repo.
 
+After the eval, the prune rule deleted `giggle-mode`, `principle-usefulness` and `pr-description` as whole skills (see [RESULTS.md](RESULTS.md)). The rows below record the claim-level audit done before that, and the checks it produced, which stay.
+
 Classes:
 
 - **code**: restates something that code structure or a type should carry. Delete.

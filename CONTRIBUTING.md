@@ -1,6 +1,6 @@
 # Contributing
 
-Keep changes small. Match pstack skill layout and frontmatter. Do not copy pstack playbooks or principle bodies into this repo.
+Keep changes small. Each skill is `giggle-stack/skills/<name>/SKILL.md`. Add agent text only when a check cannot enforce the rule.
 
 ## Ready to merge
 
