@@ -43,7 +43,7 @@ In fast-check, pass `seed` and `numRuns` to `fc.assert`. Leave `endOnFailure` un
 fc.assert(property, { seed: VERIFY_SEED, numRuns });
 ```
 
-`verify/check.ts` in [nessamurmur/daggerheart-demiplane-importer](https://github.com/nessamurmur/daggerheart-demiplane-importer) always sets `endOnFailure: true`. That stops on the first failure and does not shrink. Replay a known path with that helper. The seed there is `20261125`.
+`verify/check.ts` in [nessamurmur/daggerheart-demiplane-importer](https://github.com/nessamurmur/daggerheart-demiplane-importer) always sets `endOnFailure: true`. That stops on the first failure and does not shrink. The helper takes no path. Replay with the `fc.assert` call above. The seed there is `20261125`.
 
 In qcheck, `qcheck.given` uses the default config. That config does not pin a seed. Call `qcheck.run` instead.
 

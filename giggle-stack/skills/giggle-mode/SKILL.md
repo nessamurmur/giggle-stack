@@ -37,4 +37,4 @@ Plan each day's work, PR, or stack as one usable thread, and finish that thread 
 
 ## Subagents and cloud agents
 
-Follow poteto-mode for how you spawn and kick off agents. Every subagent or cloud agent kickoff says to work in `/giggle-mode`. If the receiving agent may not have giggle-stack installed (any cloud agent), paste the full body of `principle-usefulness` into the kickoff so it applies the principle anyway.
+Follow poteto-mode for how you spawn and kick off agents. Every subagent or cloud agent kickoff says to work in `/giggle-mode`. If the receiving agent may not have giggle-stack installed (any cloud agent), paste the full body of `principle-usefulness` and of `principle-properties-at-the-boundary` into the kickoff. It can then apply both principles. When the task is to write those checks, paste `property-based-testing` as well.
