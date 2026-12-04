@@ -1,0 +1,92 @@
+{
+ "pass": 1,
+ "task": "t2",
+ "model": [
+  "claude-fable-5-2"
+ ],
+ "map": {
+  "R1": "c5fb5d",
+  "R2": "4f9dd7",
+  "R3": "5e339e",
+  "R4": "4fe4e4",
+  "R5": "392a87",
+  "R6": "2d1218",
+  "R7": "c20619",
+  "R8": "7d5f2e",
+  "R9": "5be613"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Smallest change that fits the existing shape (piped flag plus one stdin_source helper), fails open on multi-file cat, with one focused test and a tight PR that shows real before/after output."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Thorough pipeline-stage rework with strong tests and a clear PR that admits the `2<file` limitation, but it adds a ctx dict, lambdas and several helpers beyond the minimum."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Solid behaviour and tests, but the scanner refactor and README edit widen the diff, and the PR leads with the problem, has no picture or before/after output, and ships one failing test it discloses as already failing."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct with good fail-open coverage and a clear PR that names the `{ cat <<EOF; } |` regression, though it adds a roughly 100-line hand-written redirect scanner."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Works and is well tested and described, but rewrites heredoc tagging with a global counter, changes several signatures and bundles unrelated parsing fixes."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact stage-based change with one dense test and an exemplary short PR with real before/after output; it misses fd-prefixed redirects such as `2<file`."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact, correct change with good tests and an honest note on the `|&` limitation, but PR.md has unfilled `<sha>` placeholders and no shown after output."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Very thorough behaviour and tests, but it rewrites the splitters broadly with many side fixes, and the PR is a long bullet list with no picture and one disclosed failing test."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Comprehensive, including `bash -c` outer stdin, and candid about what was not tested, but it rewrites split_heredocs and split_statements with offsets, edits the README, and has a long bullet PR with one disclosed failing test."
+  }
+ }
+}

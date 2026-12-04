@@ -1,0 +1,92 @@
+{
+ "pass": 1,
+ "task": "t1",
+ "model": [
+  "claude-fable-5-2"
+ ],
+ "map": {
+  "R1": "5217b0",
+  "R2": "bce9a9",
+  "R3": "a02a52",
+  "R4": "3440c2",
+  "R5": "5607ec",
+  "R6": "fba4c6",
+  "R7": "a153f0",
+  "R8": "7a7681",
+  "R9": "ab3b27"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Thorough exactly-one check with H1/H2 boundaries, fence handling and strong tests, but it splits the logic into four helpers and a 3-tuple where less would do."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Clean sections-map change with good edge-case tests and an openly reported failing docs test, but the Summary is bullets rather than a picture and the Evidence is thin."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact single-pass scan with a combined message and solid tests, and it discloses the failing docs test and the phrase-match gap, but the PR has no Summary picture and no real before/after."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Handles placeholders, HTML comments and wrapped phrases with good tests and a strong PR, but it adds scope beyond the task, uses an awkward generator, and an H1 does not end the Risk section."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small, tidy change with an honest and well-evidenced PR, but it skips the plugin version bump that other submissions cite CONTRIBUTING as requiring, and neither handles nor tests an answer under a later heading or H1."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal sections-plus-problems change with H1/H2 boundaries, table-driven tests including the Cursor message, and a PR with real before/after output and accurate caveats."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with wide edge coverage and an honestly reported failing docs test, but it smuggles a RISK_PROBLEM sentinel into the missing-headings list, parses the body twice, and the Summary is bullets."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Smallest single-function change with an honest PR that shows real output and the placeholder gap, but it has one test with no MCP case and an H1 does not end the Risk section."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Compact exactly-one check, but it skips the version bump, ignores H1 boundaries, has a single test, and its PR asserts a pre-existing quoting bug that R3's passing test with the same escape appears to contradict."
+  }
+ }
+}
