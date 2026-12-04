@@ -34,6 +34,8 @@ Deterministic scores hit the ceiling. Every run passed every hidden probe (18 of
 
 Both gaps are smaller than the spread within an arm, so by the pre-registered wording they are inconclusive. The rule still applies.
 
+**Decision (NJ, 2026-12-04):** keep all three skills and merge only the checks and prose trims. Both gaps were inside the spread between runs, and the deterministic half hit the ceiling. The deletion was reverted on the PR branch before merging.
+
 ## Where extra text helped or hurt
 
 Each of these effects held in at least 5 of 6 runs.
