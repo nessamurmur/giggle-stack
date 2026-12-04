@@ -31,7 +31,7 @@ Bound each part to a range a real caller can produce. A quantity generator picks
 
 Build one generator. Run one property on it. Do not nest `fc.assert` calls, and do not nest `qcheck.given` or `qcheck.run`. Nested runs multiply the case count.
 
-fast-check builds records with `fc.record`, `fc.integer`, and `fc.constantFrom`. qcheck builds them with `tuple`, `bounded_int`, `option_from`, and `then`. Copy the shape from the reference for the language you are in. Do not invent a third language's API here.
+fast-check builds records with `fc.record`, `fc.integer`, and `fc.constantFrom`. qcheck builds them with `tuple2` through `tuple6`, `bounded_int`, `option_from`, and `then`. Copy the shape from the reference for the language you are in. Do not invent a third language's API here.
 
 ## 3. Pin the seed and the run count
 

@@ -39,4 +39,4 @@ use samples <- qcheck.run(config, samples)
 
 `qcheck.run` panics when an `assert` fails. It shrinks the sample, and it does not print a replay command. Put the seed and `100` in the panic message. Replay by running this same `qcheck.run` call.
 
-Do not nest `qcheck.given` or `qcheck.run` to add another column. Extend `sample_generator` with another `tuple` field instead. Nested runs multiply the case count.
+Do not nest `qcheck.given` or `qcheck.run` to add another column. qcheck stops at `tuple6`. For a seventh field, put a `tuple2` inside the `tuple6`, or chain `qcheck.then`. Keep one generator and one `qcheck.run`.
