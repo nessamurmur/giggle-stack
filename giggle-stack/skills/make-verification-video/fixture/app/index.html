@@ -1,9 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports (synthetic fixture)</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><b>Acme Reports</b><a href="/" aria-current=page>Reports</a><a href="/settings/" >Settings</a><a href="/search/" >Search</a></header>
-<main><h1>Reports</h1><p class="sub">Monthly summary for the Example Team (sample data).</p>
-<button id="generate">Generate report</button><div id="status" role="status" aria-live="polite"></div></main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports · Acme (synthetic fixture)</title><link rel="stylesheet" href="/style.css"></head><body>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="mark"></span>Acme</div>
+  <nav>
+    <a href="/" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="4" height="6" fill="currentColor" stroke="none"/><rect x="13" y="8" width="4" height="10" fill="currentColor" stroke="none"/><rect x="19" y="5" width="0" height="0"/></svg>Reports</a>
+    <a href="/search/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Search</a>
+    <a href="/settings/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>Settings</a>
+  </nav>
+  <div class="foot"><div class="team">Example Team ▾</div>v0.3.1 · fixture</div>
+</aside>
+<main>
+  <div class="crumbs"><h1>Reports</h1></div>
+  <p class="sub">Monthly summary for the Example Team (sample data).</p>
+  <div class="kpis">
+    <div class="kpi"><div class="num">247</div><div class="lbl">Items tracked</div><div class="bar"><i style="width:82%"></i></div></div>
+    <div class="kpi"><div class="num">12</div><div class="lbl">Reports run this month</div><div class="bar"><i style="width:40%"></i></div></div>
+    <div class="kpi"><div class="num">Mar</div><div class="lbl">Current cycle</div><div class="bar"><i style="width:25%"></i></div></div>
+  </div>
+  <section class="card">
+    <h2>March report</h2>
+    <p class="hint">Builds the item totals for this cycle. Takes a few seconds.</p>
+    <button id="generate">Generate report</button>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+</main>
+</div>
 <script>
 const btn=document.getElementById('generate'),st=document.getElementById('status');
-btn.addEventListener('click',()=>{btn.disabled=true;st.innerHTML='<p><span class="spin"></span>Building report…</p>';
- setTimeout(()=>{btn.disabled=false;st.innerHTML='<div class="ok" data-testid="done">Report ready</div><table><tr><th>Item</th><th>Total</th></tr><tr><td>Widgets</td><td>120</td></tr><tr><td>Gadgets</td><td>85</td></tr><tr><td>Gizmos</td><td>42</td></tr></table>';},5000);});
+btn.addEventListener('click',()=>{btn.disabled=true;st.innerHTML='<div class="building"><span class="spin"></span>Building report…<div class="progress"><i></i></div></div>';
+ setTimeout(()=>{btn.disabled=false;st.innerHTML='<div class="ok" data-testid="done">Report ready</div><table><thead><tr><th>Item</th><th class="num">Total</th></tr></thead><tbody><tr><td>Widgets</td><td class="num">120</td></tr><tr><td>Gadgets</td><td class="num">85</td></tr><tr><td>Gizmos</td><td class="num">42</td></tr></tbody></table>';},5000);});
 </script></body></html>
