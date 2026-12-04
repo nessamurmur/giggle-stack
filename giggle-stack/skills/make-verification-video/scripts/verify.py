@@ -66,9 +66,9 @@ def _crop(img, rect):
     return img[y0:y1, x0:x1]
 
 def _caption_rect(width, height, box):
-    # Two lines: a wrap grows one font size upward from the same bottom margin.
+    # The box grows one font size upward per wrapped line, from the same bottom margin.
     y1 = height - box["margin_v"] + box["box_pad"]
-    y0 = y1 - (box["font_size"] * 2 + 2 * box["box_pad"])
+    y0 = y1 - (box["font_size"] * box["lines"] + 2 * box["box_pad"])
     x0 = box["margin_l"] - box["box_pad"]
     x1 = width - box["margin_r"] + box["box_pad"]
     return max(0, x0), max(0, y0), min(width, x1), min(height, y1)
@@ -228,7 +228,8 @@ def main():
                 check(f"'{sc['id']}' @{t:.1f}s does not show '{e}'", ok, detail)
         for c in cues_tl:
             t = (c["start"] + c["end"]) / 2
-            got = norm(caption_ocr(frame(t, "format=gray", "gray"), W, H, tl["overlay"]["caption"])).split(); want = norm(c["text"]).split()
+            box = dict(tl["overlay"]["caption"]); box["lines"] = c["line_count"]
+            got = norm(caption_ocr(frame(t, "format=gray", "gray"), W, H, box)).split(); want = norm(c["text"]).split()
             hit = sum(w in got for w in want) / len(want)
             check(f"burned-in caption @{t:.1f}s matches its line", hit >= 0.8, f"{hit:.0%} of words read")
 

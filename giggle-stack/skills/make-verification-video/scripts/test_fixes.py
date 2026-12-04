@@ -4,7 +4,7 @@ import json, os, pathlib, re, shutil, stat, subprocess, sys, tempfile, textwrap,
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from build import OVERLAY, badge_drawtext, caption_header, mux, public_base, with_captions
+from build import OVERLAY, badge_drawtext, caption_header, caption_line_count, mux, public_base, with_captions
 from verify import badge_failure_detail, badge_ocr, caption_ocr, hold_frame_crop, match_text, norm
 
 
@@ -322,6 +322,20 @@ class BurnedInText(unittest.TestCase):
         got = badge_ocr(raw, self.w, self.h, OVERLAY["badge"])
         self.assertIn("5xspeed", re.sub(r"\s+", "", got.lower()), got)
         self.assertNotIn("notification", norm(got))
+
+    def test_wrapped_caption_keeps_the_first_line(self):
+        # The same sentence the wrap check uses. 30 words is three lines and 45 is four.
+        base = ("On the Reports page press Generate report and wait for the build to finish "
+                "then read the three items in the table and check that the totals match the "
+                "numbers in the cards above it before you move on to the next step of the demo "
+                "here and then open Settings to turn on the weekly digest").split()
+        for n, lines in ((30, 3), (45, 4)):
+            text = " ".join(base[:n])
+            self.assertEqual(caption_line_count(text, self.w, self.h), lines, text)
+            raw = self._with_caption([], "0xf6f7f9", text)
+            box = dict(OVERLAY["caption"], lines=lines)
+            got = caption_ocr(raw, self.w, self.h, box)
+            self.assertGreaterEqual(_hit(got, text), 0.8, "%d words read %r" % (n, got))
 
     def test_missing_badge_names_what_was_read(self):
         raw = self._encode([

@@ -30,7 +30,7 @@ Scene fields:
 | `say` | yes | The narration. Each sentence becomes one caption. |
 | `actions` | no | Steps in order. See the next table. |
 | `expect` | no | Text that must be on screen while the scene holds its final state. OCR reads only the recorded viewport, so anything below the fold fails. |
-| `absent` | no | English text that must not be on screen then. Non-English or symbol-only text passes this check even when it is on screen. |
+| `absent` | no | English text that must not be on screen then. OCR reads only the recorded viewport, the same as `expect`, so text below the fold passes. Non-English or symbol-only text passes even when it is on screen. |
 
 A target is one of `{"role": "button", "name": "Save"}`, `{"text": "Save"}`, `{"label": "Email"}`, `{"placeholder": "Search"}`, `{"testid": "done"}`, or `{"css": "header a[href='/search/']"}`. Add `"nth": 1` to pick a later match. A plain string is a text target.
 

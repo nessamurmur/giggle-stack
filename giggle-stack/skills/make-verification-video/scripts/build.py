@@ -3,13 +3,14 @@
 Reads <workdir>/raw.webm, marks.json and vo/ (from record.mjs and tts.py). Writes <workdir>/timeline.json,
 <out>.srt and <out>.jpg. Every cut point comes from the recorder's marks and the measured narration lengths,
 so a rerun on the same inputs gives the same video."""
-import json, pathlib, re, subprocess, sys, urllib.parse
+import json, pathlib, re, subprocess, sys, tempfile, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 T = json.load(open(HERE / "timing.json"))
 # Where the burned-in caption and the speed badge are drawn. verify.py reads this same dict from timeline.json.
 OVERLAY = {
-    "caption": {"margin_l": 180, "margin_r": 180, "margin_v": 40, "font_size": 26, "box_pad": 9},
+    # A 45-word sentence wraps to four lines at this size. Each cue carries its own line_count.
+    "caption": {"margin_l": 180, "margin_r": 180, "margin_v": 40, "font_size": 26, "box_pad": 9, "lines": 4},
     "badge": {"margin_right": 36, "y": 36, "font_size": 26, "box_pad": 12},
 }
 
@@ -20,6 +21,23 @@ def caption_header(width, height):
             "Style: Default,DejaVu Sans,%d,&H00FFFFFF,&H00FFFFFF,&H20000000,&H00000000,1,0,0,0,100,100,0,0,3,%d,0,2,%d,%d,%d,1\n\n" % (
                 c["font_size"], c["box_pad"], c["margin_l"], c["margin_r"], c["margin_v"]) +
             "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n")
+
+def caption_line_count(text, width, height):
+    # Ask libass, the same renderer that burns the caption, how many lines this sentence wraps to.
+    c = OVERLAY["caption"]
+    with tempfile.TemporaryDirectory() as d:
+        ass = pathlib.Path(d) / "c.ass"
+        ass.write_text(caption_header(width, height) +
+                       "Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,%s\n" % text)
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=white:s=%dx%d" % (width, height),
+             "-vf", "ass=filename=%s" % ass, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+            capture_output=True, check=True).stdout
+    dark = [y for y in range(height) if raw[y * width:(y + 1) * width] and min(raw[y * width:(y + 1) * width]) < 80]
+    if len(raw) != width * height or not dark:
+        return 1
+    box_h = dark[-1] - dark[0] + 1
+    return max(1, round((box_h - 2 * c["box_pad"]) / c["font_size"]))
 
 def badge_drawtext(font, speed):
     b = OVERLAY["badge"]
@@ -83,7 +101,8 @@ def main():
         lead = T["lead_first"] if i == 0 else T["lead"]
         lines, t = [], t_out + lead
         for k, (text, d) in enumerate(zip(sent[sc["id"]], dur[sc["id"]])):
-            lines.append({"wav": f"{sc['id']}-{k}.wav", "text": text, "start": round(t, 3), "end": round(t + d, 3)}); t += d + T["gap"]
+            lines.append({"wav": f"{sc['id']}-{k}.wav", "text": text, "start": round(t, 3), "end": round(t + d, 3),
+                          "line_count": caption_line_count(text, W, H)}); t += d + T["gap"]
         fade_in, fade_out = (FADE if i > 0 else 0), (FADE if i < n - 1 else 0)
         act_end = to_out(ms["act_end"])
         scenes.append({
@@ -100,8 +119,10 @@ def main():
     total = round(t_out, 3)
     source = "synthetic fixture" if S.get("synthetic") else public_base(M.get("base", ""))
     chapters = total > T["chapters_over"]
+    caption = dict(OVERLAY["caption"])
+    caption["lines"] = max(line["line_count"] for s in scenes for line in s["lines"])
     tl = {"title": S["title"], "sha": sha, "source": source, "total": total, "chapters": chapters, "fps": FPS, "speedup": SP,
-          "viewport": [W, H], "overlay": OVERLAY, "timing": T, "scenes": scenes}
+          "viewport": [W, H], "overlay": {"caption": caption, "badge": dict(OVERLAY["badge"])}, "timing": T, "scenes": scenes}
 
     # 2. Dip colour per boundary: the mean colour of the frames on both sides, so the dip never flashes black or white.
     dips = []
