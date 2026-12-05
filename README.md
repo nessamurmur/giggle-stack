@@ -61,7 +61,7 @@ A chat app's first thread is one hardcoded room, no auth, and a posted message v
 
 `/pr-description` sets the body of a pull request or merge request to four sections: Why, Summary, Evidence, and Risk. It adapts Matt Pocock's `pr` skill. [CREDITS.md](giggle-stack/skills/pr-description/CREDITS.md) has the credits and licences.
 
-A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that creates or edits a pull request. It checks the body for the H2 headings (## Why, ## Summary, ## Evidence, ## Risk). If one is missing, the hook blocks the call and tells the agent to load the skill and try again. If the hook cannot read the body, for example because the body comes from a variable, it allows the call. A crash also allows the call. The script is `giggle-stack/hooks/check-pr-body.py`. It needs `python3` and nothing else.
+A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edit`, `glab mr create`, `glab mr update`, or a GitHub or GitLab tool that creates or edits a pull request. It checks the body for the H2 headings (## Why, ## Summary, ## Evidence, ## Risk). It also checks that the ## Risk section answers "Can we undo it?" with Easy to undo, Hard to undo, or Can't undo. If one is missing, the hook blocks the call and tells the agent to load the skill and try again. If the hook cannot read the body, for example because the body comes from a variable, it allows the call. A crash also allows the call. The script is `giggle-stack/hooks/check-pr-body.py`. It needs `python3` and nothing else.
 
 | Tool | Skill | Hook |
 | --- | --- | --- |
@@ -70,11 +70,11 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
-Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
+Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
-The hook does not check `gh api` calls. It checks that the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) exist, not that the content is good.
+The hook does not check `gh api` calls. It checks that the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) and the undo answer exist, not that the content is good.
 
 ### When the hook is not available
 
@@ -131,8 +131,12 @@ giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+evals/ablation-2026-12/
 tests/test_check_pr_body.py
+tests/test_repo_rules.py
 ```
+
+`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md), results (RESULTS.md) and an inventory of the text under test (INVENTORY.md).
 
 Same split as [cursor/plugins](https://github.com/cursor/plugins): marketplace manifest at the repo root, plugin manifest inside the plugin directory, skills at `skills/<name>/SKILL.md`.
 
