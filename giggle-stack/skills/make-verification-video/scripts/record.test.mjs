@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside, firstFrameLead, shiftMarksByFirstFrame } from './record.mjs';
+import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside, sentinelEndTime, sentinelSpan, shiftMarksBySentinel } from './record.mjs';
 
 function playwrightEntry() {
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
@@ -130,7 +130,7 @@ function ffmpegFrame(video, t, vf) {
   });
 }
 
-async function recordPage(pageName) {
+async function recordPage(pageName, options) {
   const app = path.resolve(new URL('../fixture/app/', import.meta.url).pathname);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-rec-'));
   const script = path.join(dir, 'scenes.json');
@@ -141,9 +141,14 @@ async function recordPage(pageName) {
     title: 'CSP', synthetic: true, serve: app,
     scenes: [{ id: 'shot', open: '/' + pageName, say: 'Save.', actions: [{ click: { role: 'button', name: 'Save' } }] }],
   }));
-  await main(script, work);
+  try {
+    await main(script, work, options);
+  } catch (e) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
   const marks = JSON.parse(fs.readFileSync(path.join(work, 'marks.json'), 'utf8'));
-  return { dir, video: path.join(work, 'raw.webm'), click: marks.scenes[0].clicks[0] };
+  return { dir, video: path.join(work, 'raw.webm'), click: marks.scenes[0].clicks[0], marks };
 }
 
 test('csp page still shows a click ripple', async () => {
@@ -176,13 +181,41 @@ function typeEndingMarks() {
   };
 }
 
-function webmWithLead(lead, seconds) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-lead-')), 'raw.webm');
-  const args = ['-y', '-v', 'error', '-f', 'lavfi', '-i', `color=c=black:s=160x120:d=${seconds}`];
-  if (lead) args.push('-output_ts_offset', String(lead));
-  args.push('-c:v', 'libvpx-vp9', '-an', file);
-  execFileSync('ffmpeg', args);
+function webmWithSentinel(markerSeconds, totalSeconds) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-sent-')), 'raw.webm');
+  const rest = Math.max(0.2, totalSeconds - markerSeconds);
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'lavfi', '-i', `color=c=0x0000ff:s=80x120:d=${markerSeconds}:r=30`,
+    '-f', 'lavfi', '-i', `color=c=0xff00ff:s=80x120:d=${markerSeconds}:r=30`,
+    '-f', 'lavfi', '-i', `color=c=black:s=160x120:d=${rest}:r=30`,
+    '-filter_complex', '[0:v][1:v]hstack=inputs=2[s];[s][2:v]concat=n=2:v=1:a=0',
+    '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
+  ]);
   return file;
+}
+
+function webmBlack(seconds) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-black-')), 'raw.webm');
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', `color=c=black:s=160x120:d=${seconds}:r=30`, '-c:v', 'libvpx-vp9', '-an', file]);
+  return file;
+}
+
+function firstRipple(video, click) {
+  const fps = 30;
+  const x = Math.max(0, Math.min(1280 - 140, Math.round(click.x) - 70));
+  const y = Math.max(0, Math.min(720 - 140, Math.round(click.y) - 70));
+  const raw = execFileSync('ffmpeg', [
+    '-v', 'error', '-i', video, '-vf', `fps=${fps},crop=140:140:${x}:${y}`,
+    '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+  ], { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 });
+  const frame = 140 * 140 * 3;
+  for (let i = 0, n = 0; i + frame <= raw.length; i += frame, n++) {
+    if (countWhere(raw.subarray(i, i + frame), (r, g, b) => r > 190 && g < 150 && b > 80 && r - g > 80) >= 40) {
+      return Math.round((n / fps) * 1000) / 1000;
+    }
+  }
+  return null;
 }
 
 function fileDuration(video) {
@@ -198,69 +231,161 @@ function assertEarlierBy(before, after, lead) {
   assert.equal(b.waits[0].end, moved(a.waits[0].end));
 }
 
-test('a scene that ends in type shifts earlier by the first frame, even when the file is longer', () => {
-  const video = webmWithLead(0.08, 10);
-  const duration = fileDuration(video);
+function webmBlueThenSplash() {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-splash-')), 'raw.webm');
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=80x120:d=0.4:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0xff00ff:s=80x120:d=0.4:r=30',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=0.3:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=1:r=30',
+    '-filter_complex', '[0:v][1:v]hstack=inputs=2[s];[s][2:v][3:v]concat=n=3:v=1:a=0',
+    '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
+  ]);
+  return file;
+}
+
+function webmLateBlue() {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-late-')), 'raw.webm');
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=1:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=1.5:r=30',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=0.5:r=30',
+    '-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1:a=0',
+    '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
+  ]);
+  return file;
+}
+
+test('a later blue splash is not the sync frame', () => {
+  const videoT = sentinelEndTime(webmBlueThenSplash());
+  assert.ok(videoT != null && Math.abs(videoT - 0.4) <= 0.05, `sentinel end ${videoT}`);
+});
+
+test('a blue splash that starts late does not move the marks', () => {
+  const before = typeEndingMarks();
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksBySentinel(webmLateBlue(), marks, 8.3), false);
+  assert.equal(marks.scenes[0].clicks[0].t, before.scenes[0].clicks[0].t);
+});
+
+test('a sentinel end shifts marks by the clock gap, even when the file is longer', () => {
+  const video = webmWithSentinel(0.4, 10);
+  const videoT = sentinelEndTime(video);
+  assert.ok(videoT != null && Math.abs(videoT - 0.4) <= 0.05, `sentinel end ${videoT}`);
   const before = typeEndingMarks();
   assert.equal(before.scenes[0].actions.at(-1).type, 'giz');
-  assert.ok(duration > before.scenes[0].end);
+  assert.ok(fileDuration(video) > before.scenes[0].end);
   const marks = structuredClone(before);
-  assert.equal(shiftMarksByFirstFrame(video, marks), true);
-  assertEarlierBy(before, marks, 0.08);
+  const wall = Math.round((videoT + 0.6) * 1000) / 1000;
+  assert.equal(shiftMarksBySentinel(video, marks, wall), true);
+  assertEarlierBy(before, marks, 0.6);
 });
 
-test('a late first frame shifts every mark earlier by that lead', () => {
-  const video = webmWithLead(1.398, 10);
-  const before = typeEndingMarks();
-  const marks = structuredClone(before);
-  assert.equal(shiftMarksByFirstFrame(video, marks), true);
-  assertEarlierBy(before, marks, 1.398);
-});
-
-test('a rebased file shifts earlier by the start the encoder removed', () => {
-  const video = webmWithLead(0, 4);
-  const duration = fileDuration(video);
-  assert.equal(firstFrameLead(video), 0);
-  const before = typeEndingMarks();
-  const end = Math.round((duration + 1.2) * 1000) / 1000;
-  const scene = before.scenes[0];
-  scene.start = Math.round((end - 4) * 1000) / 1000;
-  scene.act_start = Math.round((end - 3) * 1000) / 1000;
-  scene.act_end = Math.round((end - 1.5) * 1000) / 1000;
-  scene.end = end;
-  scene.clicks[0].t = Math.round((end - 2.5) * 1000) / 1000;
-  scene.waits[0].start = Math.round((end - 2) * 1000) / 1000;
-  scene.waits[0].end = Math.round((end - 1.6) * 1000) / 1000;
-  const marks = structuredClone(before);
-  assert.equal(shiftMarksByFirstFrame(video, marks), true);
-  assertEarlierBy(before, marks, 1.2);
-});
-
-test('a rebased file that runs past the last scene does not shift marks later', () => {
-  const video = webmWithLead(0, 8);
-  const duration = fileDuration(video);
-  assert.equal(firstFrameLead(video), 0);
-  const before = typeEndingMarks();
-  before.scenes[0].end = Math.round((duration - 1.1) * 1000) / 1000;
-  assert.ok(duration > before.scenes[0].end);
-  const marks = structuredClone(before);
-  assert.equal(shiftMarksByFirstFrame(video, marks), true);
-  assert.deepEqual(marks, before);
-});
-
-test('a missing video leaves marks unshifted', () => {
+test('a video with no sentinel leaves marks unshifted', () => {
   const marks = typeEndingMarks();
   const before = structuredClone(marks);
   const errors = [];
   const write = console.error;
   console.error = (...args) => errors.push(args.join(' '));
   try {
-    assert.equal(shiftMarksByFirstFrame('/no/such/raw.webm', marks), false);
+    assert.equal(shiftMarksBySentinel(webmBlack(2), marks, 1), false);
+    assert.equal(shiftMarksBySentinel('/no/such/raw.webm', marks, 1), false);
   } finally {
     console.error = write;
   }
   assert.deepEqual(marks, before);
   assert.match(errors.join('\n'), /marks were not shifted/);
+});
+
+test('a take with no blue frame retries and then fails', async () => {
+  const lines = [];
+  await assert.rejects(
+    () => recordPage('csp.html', { paintSentinel: false, warn: msg => lines.push(msg) }),
+    /could not find the sentinel frame/,
+  );
+  assert.match(lines.join('\n'), /no sync frame in recording, retrying \(2\/3\)/);
+  assert.match(lines.join('\n'), /no sync frame in recording, retrying \(3\/3\)/);
+  assert.equal(lines.length, 2);
+});
+
+test('click mark meets the ripple when the file runs past the last scene', async () => {
+  // aheadMs starts the clock early and holds the page open for the same time after the last scene.
+  // The file is then long enough that a duration comparison hides the offset.
+  const rec = await recordPage('csp.html', { aheadMs: 800 });
+  try {
+    const ripple = firstRipple(rec.video, rec.click);
+    assert.ok(ripple != null, 'no ripple in the recording');
+    assert.ok(Math.abs(rec.click.t - ripple) <= 0.12, `click ${rec.click.t} ripple ${ripple}`);
+    const duration = fileDuration(rec.video);
+    const end = rec.marks.scenes[0].end;
+    assert.ok(duration - end >= 0.5, `duration ${duration} scene end ${end}`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('the sync frame is in the file before the cover comes off', async () => {
+  const rec = await recordPage('csp.html');
+  try {
+    const span = sentinelSpan(rec.video);
+    assert.ok(span != null, 'no sync frame in the finished file');
+    assert.ok(span.start <= 0.5, `sync frame starts at ${span.start}`);
+    assert.ok(span.end < rec.click.t - 0.3, `sentinel ${span.end} click ${rec.click.t}`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('a dialog on the app cannot hide the sync frame', async () => {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dialog</title>
+<style>dialog{position:fixed;inset:0;width:100%;height:100%;border:0;background:#111}dialog::backdrop{background:#111}</style>
+</head><body>
+<dialog id="hi"><p>Start here.</p><button id="go">Continue</button></dialog>
+<button id="save">Save</button>
+<script>
+document.getElementById('hi').showModal();
+document.getElementById('go').addEventListener('click', () => document.getElementById('hi').close());
+</script></body></html>`;
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const port = server.address().port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-dialog-'));
+  const work = path.join(dir, 'work');
+  fs.mkdirSync(path.join(work, 'vo'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'vo', 'durations.json'), JSON.stringify({ shot: [0.4] }));
+  const script = path.join(dir, 'scenes.json');
+  fs.writeFileSync(script, JSON.stringify({
+    title: 'Dialog', synthetic: true, base_url: `http://127.0.0.1:${port}/`,
+    scenes: [{ id: 'shot', open: '/', say: 'Continue.', actions: [{ click: { role: 'button', name: 'Continue' } }] }],
+  }));
+  try {
+    await main(script, work);
+    const marks = JSON.parse(fs.readFileSync(path.join(work, 'marks.json'), 'utf8'));
+    const span = sentinelSpan(path.join(work, 'raw.webm'));
+    assert.ok(span != null && span.start <= 0.5, `sync frame ${JSON.stringify(span)}`);
+    assert.ok(span.end < marks.scenes[0].clicks[0].t - 0.3, `sentinel ${span.end} click ${marks.scenes[0].clicks[0].t}`);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a blue page does not take the sync frame', async () => {
+  const rec = await recordPage('blue.html');
+  try {
+    const end = sentinelEndTime(rec.video);
+    assert.ok(end != null && end < rec.click.t - 0.3, `sentinel ${end} click ${rec.click.t}`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
 });
 
 test('an inline handler stays blocked under script-src self', async () => {
