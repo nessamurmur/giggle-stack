@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside, sentinelEndTime, shiftMarksBySentinel } from './record.mjs';
+import { PREVIEW_HOST, aimAt, createPreviewServer, listenPreview, main, resolveInside, sentinelEndTime, sentinelSpan, shiftMarksBySentinel } from './record.mjs';
 
 function playwrightEntry() {
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
@@ -181,14 +181,15 @@ function typeEndingMarks() {
   };
 }
 
-function webmWithSentinel(blueSeconds, totalSeconds) {
+function webmWithSentinel(markerSeconds, totalSeconds) {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-sent-')), 'raw.webm');
-  const rest = Math.max(0.2, totalSeconds - blueSeconds);
+  const rest = Math.max(0.2, totalSeconds - markerSeconds);
   execFileSync('ffmpeg', [
     '-y', '-v', 'error',
-    '-f', 'lavfi', '-i', `color=c=0x0000ff:s=160x120:d=${blueSeconds}:r=30`,
+    '-f', 'lavfi', '-i', `color=c=0x0000ff:s=80x120:d=${markerSeconds}:r=30`,
+    '-f', 'lavfi', '-i', `color=c=0xff00ff:s=80x120:d=${markerSeconds}:r=30`,
     '-f', 'lavfi', '-i', `color=c=black:s=160x120:d=${rest}:r=30`,
-    '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0',
+    '-filter_complex', '[0:v][1:v]hstack=inputs=2[s];[s][2:v]concat=n=2:v=1:a=0',
     '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
   ]);
   return file;
@@ -234,9 +235,23 @@ function webmBlueThenSplash() {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-splash-')), 'raw.webm');
   execFileSync('ffmpeg', [
     '-y', '-v', 'error',
-    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=0.4:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=80x120:d=0.4:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0xff00ff:s=80x120:d=0.4:r=30',
     '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=0.3:r=30',
     '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=1:r=30',
+    '-filter_complex', '[0:v][1:v]hstack=inputs=2[s];[s][2:v][3:v]concat=n=3:v=1:a=0',
+    '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
+  ]);
+  return file;
+}
+
+function webmLateBlue() {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-late-')), 'raw.webm');
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=1:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=1.5:r=30',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=0.5:r=30',
     '-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1:a=0',
     '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
   ]);
@@ -246,6 +261,13 @@ function webmBlueThenSplash() {
 test('a later blue splash is not the sync frame', () => {
   const videoT = sentinelEndTime(webmBlueThenSplash());
   assert.ok(videoT != null && Math.abs(videoT - 0.4) <= 0.05, `sentinel end ${videoT}`);
+});
+
+test('a blue splash that starts late does not move the marks', () => {
+  const before = typeEndingMarks();
+  const marks = structuredClone(before);
+  assert.equal(shiftMarksBySentinel(webmLateBlue(), marks, 8.3), false);
+  assert.equal(marks.scenes[0].clicks[0].t, before.scenes[0].clicks[0].t);
 });
 
 test('a sentinel end shifts marks by the clock gap, even when the file is longer', () => {
@@ -301,6 +323,58 @@ test('click mark meets the ripple when the file runs past the last scene', async
     assert.ok(duration - end >= 0.5, `duration ${duration} scene end ${end}`);
   } finally {
     fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('the sync frame is in the file before the cover comes off', async () => {
+  const rec = await recordPage('csp.html');
+  try {
+    const span = sentinelSpan(rec.video);
+    assert.ok(span != null, 'no sync frame in the finished file');
+    assert.ok(span.start <= 0.5, `sync frame starts at ${span.start}`);
+    assert.ok(span.end < rec.click.t - 0.3, `sentinel ${span.end} click ${rec.click.t}`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('a dialog on the app cannot hide the sync frame', async () => {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dialog</title>
+<style>dialog{position:fixed;inset:0;width:100%;height:100%;border:0;background:#111}dialog::backdrop{background:#111}</style>
+</head><body>
+<dialog id="hi"><p>Start here.</p><button id="go">Continue</button></dialog>
+<button id="save">Save</button>
+<script>
+document.getElementById('hi').showModal();
+document.getElementById('go').addEventListener('click', () => document.getElementById('hi').close());
+</script></body></html>`;
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const port = server.address().port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-dialog-'));
+  const work = path.join(dir, 'work');
+  fs.mkdirSync(path.join(work, 'vo'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'vo', 'durations.json'), JSON.stringify({ shot: [0.4] }));
+  const script = path.join(dir, 'scenes.json');
+  fs.writeFileSync(script, JSON.stringify({
+    title: 'Dialog', synthetic: true, base_url: `http://127.0.0.1:${port}/`,
+    scenes: [{ id: 'shot', open: '/', say: 'Continue.', actions: [{ click: { role: 'button', name: 'Continue' } }] }],
+  }));
+  try {
+    await main(script, work);
+    const marks = JSON.parse(fs.readFileSync(path.join(work, 'marks.json'), 'utf8'));
+    const span = sentinelSpan(path.join(work, 'raw.webm'));
+    assert.ok(span != null && span.start <= 0.5, `sync frame ${JSON.stringify(span)}`);
+    assert.ok(span.end < marks.scenes[0].clicks[0].t - 0.3, `sentinel ${span.end} click ${marks.scenes[0].clicks[0].t}`);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

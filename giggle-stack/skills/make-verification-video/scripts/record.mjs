@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const T = JSON.parse(fs.readFileSync(new URL('./timing.json', import.meta.url)));
@@ -155,27 +155,42 @@ const SENTINEL_CATCH_MS = 8000;
 const SENTINEL_TAKES = 3;
 const SENTINEL_FPS = 30;
 const SENTINEL_PX = 16;
+const SENTINEL_MAX_START = 0.5;
+const SENTINEL_BLANK = '/__mvv_blank';
 
-function isSentinelPixel(r, g, b) {
+function isBluePixel(r, g, b) {
   return r < 80 && g < 80 && b > 170;
 }
 
-function frameIsSentinel(buf) {
-  let blue = 0;
-  for (let p = 0; p < buf.length; p += 3) {
-    if (isSentinelPixel(buf[p], buf[p + 1], buf[p + 2])) blue += 1;
-  }
-  return blue >= 200;
+function isMagentaPixel(r, g, b) {
+  return r > 170 && g < 80 && b > 170;
 }
 
-function readSentinelFrames(video, fps) {
+// Left half blue, right half magenta. A plain blue page matches only the left half.
+function frameIsSentinel(buf) {
+  let left = 0;
+  let right = 0;
+  const w = SENTINEL_PX;
+  for (let y = 0; y < w; y++) {
+    for (let x = 0; x < w / 2; x++) {
+      const p = (y * w + x) * 3;
+      if (isBluePixel(buf[p], buf[p + 1], buf[p + 2])) left += 1;
+    }
+    for (let x = w / 2; x < w; x++) {
+      const p = (y * w + x) * 3;
+      if (isMagentaPixel(buf[p], buf[p + 1], buf[p + 2])) right += 1;
+    }
+  }
+  return left >= 100 && right >= 100;
+}
+
+function readSentinelFrames(video, fps, maxSeconds) {
   let raw;
+  const args = ['-v', 'error', '-i', video];
+  if (maxSeconds) args.push('-t', String(maxSeconds));
+  args.push('-vf', `fps=${fps},scale=${SENTINEL_PX}:${SENTINEL_PX}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-');
   try {
-    raw = execFileSync('ffmpeg', [
-      '-v', 'error', '-i', video,
-      '-vf', `fps=${fps},scale=${SENTINEL_PX}:${SENTINEL_PX}:flags=area`,
-      '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
-    ], { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] });
+    raw = execFileSync('ffmpeg', args, { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024, timeout: maxSeconds ? 3000 : 8000, stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     raw = e.stdout;
   }
@@ -183,16 +198,29 @@ function readSentinelFrames(video, fps) {
 }
 
 // The clock starts before Playwright's first frame, and that frame's timestamp is 0.
-// The end of a full blue frame is the offset. File duration is not: recording continues after the last scene.
-export function sentinelEndTime(video) {
+// The end of the marker is the offset. File duration is not: recording continues after the last scene.
+// A run that starts late is an app splash, not the cover, so it is not a sync frame.
+export function sentinelSpan(video) {
   const raw = readSentinelFrames(video, SENTINEL_FPS);
   const frame = SENTINEL_PX * SENTINEL_PX * 3;
-  let seen = false;
+  let start = null;
   for (let i = 0, n = 0; i + frame <= raw.length; i += frame, n++) {
-    if (frameIsSentinel(raw.subarray(i, i + frame))) seen = true;
-    else if (seen) return Math.round((n / SENTINEL_FPS) * 1000) / 1000;
+    const hit = frameIsSentinel(raw.subarray(i, i + frame));
+    if (start == null) {
+      if (!hit) continue;
+      const t = n / SENTINEL_FPS;
+      if (t > SENTINEL_MAX_START) return null;
+      start = t;
+    } else if (!hit) {
+      return { start: Math.round(start * 1000) / 1000, end: Math.round((n / SENTINEL_FPS) * 1000) / 1000 };
+    }
   }
   return null;
+}
+
+export function sentinelEndTime(video) {
+  const span = sentinelSpan(video);
+  return span ? span.end : null;
 }
 
 function growingWebmHasSentinel(dir) {
@@ -203,7 +231,7 @@ function growingWebmHasSentinel(dir) {
     if (!name.endsWith('.webm') || name === 'raw.webm') continue;
     const file = path.join(dir, name);
     try { if (fs.statSync(file).size < 1024) continue; } catch { continue; }
-    const raw = readSentinelFrames(file, 10);
+    const raw = readSentinelFrames(file, 10, 1);
     for (let i = 0; i + frame <= raw.length; i += frame) {
       if (frameIsSentinel(raw.subarray(i, i + frame))) return true;
     }
@@ -258,7 +286,6 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
   const context = await browser.newContext({
     viewport: { width: W, height: H }, deviceScaleFactor: 1,
-    recordVideo: { dir: work, size: { width: W, height: H } },   // record at viewport size: Playwright never upscales
   });
   const blocked = S.block ?? ['googletagmanager.com', 'google-analytics.com', 'plausible.io', 'segment.io', 'hotjar.com'];
   await context.route(u => blocked.some(h => u.hostname.endsWith(h)), r => r.abort());
@@ -266,6 +293,34 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
 
   const t0 = Date.now() - ahead;
   const page = await context.newPage();
+  // Playwright's own webm stays empty until the recording closes, so the cover gate cannot see it.
+  // This file is flushed while the page is still open.
+  const liveWebm = path.join(work, 'live.webm');
+  const ff = spawn('ffmpeg', [
+    '-loglevel', 'error', '-y',
+    '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', '20', '-i', 'pipe:0',
+    '-an', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-lag-in-frames', '0',
+    '-b:v', '2M', '-g', '1', '-flush_packets', '1',
+    '-f', 'webm', '-cluster_time_limit', '100', liveWebm,
+  ], { stdio: ['pipe', 'ignore', 'pipe'] });
+  let ffError = '';
+  ff.stderr.on('data', chunk => { ffError += chunk.toString(); });
+  const cdp = await context.newCDPSession(page);
+  let latestFrame = null;
+  cdp.on('Page.screencastFrame', event => {
+    latestFrame = Buffer.from(event.data, 'base64');
+    cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {});
+  });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+  const pump = setInterval(() => {
+    if (latestFrame && ff.stdin.writable) ff.stdin.write(latestFrame);
+  }, 50);
+  const stopVideo = async () => {
+    clearInterval(pump);
+    await cdp.send('Page.stopScreencast').catch(() => {});
+    if (ff.stdin.writable) ff.stdin.end();
+    await new Promise(resolve => ff.once('close', resolve));
+  };
   const now = () => (Date.now() - t0) / 1000;
   async function frames(ms) {
     const end = Date.now() + ms;
@@ -350,15 +405,30 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   async function showSentinel() {
     if (options.paintSentinel === false) return { wall: now(), saw: false };
     // Adopted stylesheet, same as the cursor, so a page that blocks inline styles still shows the frame.
+    // The halves repaint on every animation frame. A static cover never reaches the file.
     await page.evaluate(() => {
       const sheet = new CSSStyleSheet();
-      sheet.replaceSync('#__mvv_sentinel{position:fixed;inset:0;z-index:2147483647;background:#0000ff}');
+      sheet.replaceSync('#__mvv_sentinel{position:fixed;inset:0;z-index:2147483647;display:flex}#__mvv_sentinel_l,#__mvv_sentinel_r{flex:1 1 50%}');
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       const el = document.createElement('div');
       el.id = '__mvv_sentinel';
+      const left = document.createElement('div');
+      left.id = '__mvv_sentinel_l';
+      const right = document.createElement('div');
+      right.id = '__mvv_sentinel_r';
+      el.append(left, right);
       document.documentElement.appendChild(el);
+      let flip = false;
+      const tick = () => {
+        if (!el.isConnected) return;
+        flip = !flip;
+        left.style.background = flip ? '#0000ff' : '#0000fe';
+        right.style.background = flip ? '#ff00ff' : '#fe00ff';
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     });
-    // Keep the cover up until a saved frame shows it. The file often stays empty until the recording closes, so 8 seconds is the cap.
+    // Remove the cover only after a decoded frame shows it. 8 seconds is the cap.
     const deadline = Date.now() + SENTINEL_CATCH_MS;
     let saw = false;
     while (Date.now() < deadline) {
@@ -366,10 +436,11 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
       await frames(200);
     }
     if (!saw) saw = growingWebmHasSentinel(work);
+    if (!saw) return { wall: now(), saw: false };
     await page.evaluate(() => { document.getElementById('__mvv_sentinel')?.remove(); });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const wall = now();
-    // White frames after the blue, so a blue page later is a new run.
+    // White frames after the marker, so the run has an end before the app.
     await frames(300);
     return { wall, saw: true };
   }
@@ -377,8 +448,13 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   let recordError;
   let sentinelWall = null;
   try {
-    // A page this recorder serves, before the app. A dialog or a blue splash on the app cannot cover the marker. A miss here retries without an app click. A miss after the app has run does not.
-    await page.goto(url('/blank.html'), { waitUntil: 'domcontentloaded' });
+    // The recorder answers this path. The app's own /blank.html is never loaded, so a dialog on the app cannot cover the marker.
+    await page.route(u => u.pathname === SENTINEL_BLANK, route => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: '<!doctype html><html><head><meta charset="utf-8"><title>Blank</title></head><body style="margin:0;background:#fff"></body></html>',
+    }));
+    await page.goto(url(SENTINEL_BLANK), { waitUntil: 'domcontentloaded' });
     const sentinel = await showSentinel();
     sentinelWall = sentinel.wall;
     if (!sentinel.saw) {
@@ -415,15 +491,12 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
     if (ahead) {
       try { await frames(ahead); } catch { /* the page may already be gone */ }
     }
-    const video = page.video();
+    await stopVideo();
     await context.close();
-    if (video) {
-      const saved = path.join(work, 'raw.webm');
-      await fs.promises.rename(await video.path(), saved);
-      if (!recordError && !shiftMarksBySentinel(saved, marks, sentinelWall)) {
-        recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
-      }
-    } else if (!recordError) {
+    const saved = path.join(work, 'raw.webm');
+    if (fs.existsSync(liveWebm)) await fs.promises.rename(liveWebm, saved);
+    if (!recordError && ffError.trim()) recordError = new Error(`make-verification-video: ffmpeg failed (${ffError.trim()})`);
+    if (!recordError && (!fs.existsSync(saved) || !shiftMarksBySentinel(saved, marks, sentinelWall))) {
       recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
     }
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));

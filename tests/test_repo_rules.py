@@ -72,6 +72,12 @@ class Manifests(unittest.TestCase):
         self.assertEqual(load(MANIFESTS["cursor plugin"])["version"],
                          load(MANIFESTS["codex plugin"])["version"])
 
+    def test_changelog_heading_matches_version(self):
+        version = load(MANIFESTS["cursor plugin"])["version"]
+        with open(os.path.join(ROOT, "CHANGELOG.md")) as f:
+            text = f.read()
+        self.assertIn("## %s" % version, text)
+
     def test_every_skill_is_described(self):
         """Adding or removing a skill means updating every description."""
         public = [s for s in skill_names() if not s.startswith("principle-")]
