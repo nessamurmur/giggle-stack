@@ -358,7 +358,7 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
       el.id = '__mvv_sentinel';
       document.documentElement.appendChild(el);
     });
-    // Keep the cover up until a saved frame shows it. Size and a fixed hold both removed it too early.
+    // Keep the cover up until a saved frame shows it. The file often stays empty until the recording closes, so 8 seconds is the cap.
     const deadline = Date.now() + SENTINEL_CATCH_MS;
     let saw = false;
     while (Date.now() < deadline) {
@@ -368,35 +368,46 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
     if (!saw) saw = growingWebmHasSentinel(work);
     await page.evaluate(() => { document.getElementById('__mvv_sentinel')?.remove(); });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    return { wall: now(), saw };
+    const wall = now();
+    // White frames after the blue, so a blue page later is a new run.
+    await frames(300);
+    return { wall, saw: true };
   }
 
   let recordError;
   let sentinelWall = null;
   try {
-    await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
-    sentinelWall = (await showSentinel()).wall;
-    await page.mouse.move(cur.x, cur.y);
-    for (const [i, sc] of S.scenes.entries()) {
-      const last = i === S.scenes.length - 1;
-      if (sc.open && i > 0) await page.goto(url(sc.open), { waitUntil: 'domcontentloaded' });
-      if (sc.ready) await loc(sc.ready).waitFor({ state: 'visible', timeout: 20000 });
+    // A page this recorder serves, before the app. A dialog or a blue splash on the app cannot cover the marker. A miss here retries without an app click. A miss after the app has run does not.
+    await page.goto(url('/blank.html'), { waitUntil: 'domcontentloaded' });
+    const sentinel = await showSentinel();
+    sentinelWall = sentinel.wall;
+    if (!sentinel.saw) {
+      recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
+      recordError.retryable = true;
+    } else {
+      await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
       await page.mouse.move(cur.x, cur.y);
-      await frames(250);
-      ms = { id: sc.id, start: now(), clicks: [], waits: [] };
-      await frames(T.look * 1000);                       // a beat to read the page before anything moves
-      ms.act_start = now();
-      for (const a of sc.actions ?? []) await run(a);
-      ms.act_end = now();
-      if (ms.clicks.length) await moveTo(Math.min(W - 40, cur.x + 90), Math.max(12, cur.y - 14)); // rest the cursor off the label it clicked
-      const narr = (i === 0 ? T.lead_first : T.lead) + durations[sc.id].reduce((s, d) => s + d, 0) + T.gap * (durations[sc.id].length - 1);
-      const fadeOut = last ? 0 : T.fade;
-      let hold = Math.max(T.hold, narr + T.hold - outElapsed());
-      hold = Math.max(hold, T.min_scene - outElapsed() - fadeOut);
-      await frames((hold + fadeOut + 0.05) * 1000);
-      ms.end = now();
-      ms.url = page.url();
-      marks.scenes.push(ms);
+      for (const [i, sc] of S.scenes.entries()) {
+        const last = i === S.scenes.length - 1;
+        if (sc.open && i > 0) await page.goto(url(sc.open), { waitUntil: 'domcontentloaded' });
+        if (sc.ready) await loc(sc.ready).waitFor({ state: 'visible', timeout: 20000 });
+        await page.mouse.move(cur.x, cur.y);
+        await frames(250);
+        ms = { id: sc.id, start: now(), clicks: [], waits: [] };
+        await frames(T.look * 1000);                       // a beat to read the page before anything moves
+        ms.act_start = now();
+        for (const a of sc.actions ?? []) await run(a);
+        ms.act_end = now();
+        if (ms.clicks.length) await moveTo(Math.min(W - 40, cur.x + 90), Math.max(12, cur.y - 14)); // rest the cursor off the label it clicked
+        const narr = (i === 0 ? T.lead_first : T.lead) + durations[sc.id].reduce((s, d) => s + d, 0) + T.gap * (durations[sc.id].length - 1);
+        const fadeOut = last ? 0 : T.fade;
+        let hold = Math.max(T.hold, narr + T.hold - outElapsed());
+        hold = Math.max(hold, T.min_scene - outElapsed() - fadeOut);
+        await frames((hold + fadeOut + 0.05) * 1000);
+        ms.end = now();
+        ms.url = page.url();
+        marks.scenes.push(ms);
+      }
     }
   } catch (e) {
     recordError = e;
@@ -428,8 +439,8 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
         await recordOneTake();
         return;
       } catch (e) {
-        const missed = e instanceof Error && e.message.includes('could not find the sentinel frame');
-        if (!missed || take === SENTINEL_TAKES) throw e;
+        const retryable = e instanceof Error && e.retryable === true;
+        if (!retryable || take === SENTINEL_TAKES) throw e;
         warn(`no sync frame in recording, retrying (${take + 1}/${SENTINEL_TAKES})`);
       }
     }

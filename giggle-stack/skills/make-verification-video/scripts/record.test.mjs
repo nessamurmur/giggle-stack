@@ -230,6 +230,24 @@ function assertEarlierBy(before, after, lead) {
   assert.equal(b.waits[0].end, moved(a.waits[0].end));
 }
 
+function webmBlueThenSplash() {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-splash-')), 'raw.webm');
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=0.4:r=30',
+    '-f', 'lavfi', '-i', 'color=c=white:s=160x120:d=0.3:r=30',
+    '-f', 'lavfi', '-i', 'color=c=0x0000ff:s=160x120:d=1:r=30',
+    '-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1:a=0',
+    '-c:v', 'libvpx-vp9', '-b:v', '1M', '-an', file,
+  ]);
+  return file;
+}
+
+test('a later blue splash is not the sync frame', () => {
+  const videoT = sentinelEndTime(webmBlueThenSplash());
+  assert.ok(videoT != null && Math.abs(videoT - 0.4) <= 0.05, `sentinel end ${videoT}`);
+});
+
 test('a sentinel end shifts marks by the clock gap, even when the file is longer', () => {
   const video = webmWithSentinel(0.4, 10);
   const videoT = sentinelEndTime(video);
@@ -281,6 +299,16 @@ test('click mark meets the ripple when the file runs past the last scene', async
     const duration = fileDuration(rec.video);
     const end = rec.marks.scenes[0].end;
     assert.ok(duration - end >= 0.5, `duration ${duration} scene end ${end}`);
+  } finally {
+    fs.rmSync(rec.dir, { recursive: true, force: true });
+  }
+});
+
+test('a blue page does not take the sync frame', async () => {
+  const rec = await recordPage('blue.html');
+  try {
+    const end = sentinelEndTime(rec.video);
+    assert.ok(end != null && end < rec.click.t - 0.3, `sentinel ${end} click ${rec.click.t}`);
   } finally {
     fs.rmSync(rec.dir, { recursive: true, force: true });
   }
