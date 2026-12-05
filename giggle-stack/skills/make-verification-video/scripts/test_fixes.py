@@ -213,9 +213,7 @@ class SampleBuild(unittest.TestCase):
             if subprocess.run(["bash", "-lc", f"command -v {cmd}"], capture_output=True).returncode != 0:
                 missing.append(cmd)
         if missing:
-            reason = "toolchain is absent (%s). Run setup.sh." % ", ".join(missing)
-            print(reason)
-            self.skipTest(reason)
+            self.fail("toolchain is absent (%s). Run setup.sh." % ", ".join(missing))
         skill = HERE.parent
         with tempfile.TemporaryDirectory() as d:
             out = pathlib.Path(d) / "sample.mp4"

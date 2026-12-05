@@ -104,6 +104,7 @@ Under Risk, answer "Can we undo it?" with easy to undo, hard to undo, or can't u
 ## Layout
 
 ```text
+CHANGELOG.md
 .cursor-plugin/marketplace.json
 .claude-plugin/marketplace.json
 giggle-stack/.cursor-plugin/plugin.json

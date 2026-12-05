@@ -151,42 +151,68 @@ export async function aimAt(page, locator, viewportH, anchor = null) {
   return { x, y };
 }
 
-function probe(args) {
+const SENTINEL_MS = 1000;
+const SENTINEL_CATCH_MS = 8000;
+const SENTINEL_FPS = 30;
+const SENTINEL_PX = 16;
+
+function isSentinelPixel(r, g, b) {
+  return r < 80 && g < 80 && b > 170;
+}
+
+function frameIsSentinel(buf) {
+  let blue = 0;
+  for (let p = 0; p < buf.length; p += 3) {
+    if (isSentinelPixel(buf[p], buf[p + 1], buf[p + 2])) blue += 1;
+  }
+  return blue >= 200;
+}
+
+function readSentinelFrames(video, fps) {
+  let raw;
   try {
-    return execFileSync('ffprobe', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch { return null; }
+    raw = execFileSync('ffmpeg', [
+      '-v', 'error', '-i', video,
+      '-vf', `fps=${fps},scale=${SENTINEL_PX}:${SENTINEL_PX}:flags=area`,
+      '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+    ], { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    raw = e.stdout;
+  }
+  return Buffer.isBuffer(raw) ? raw : Buffer.alloc(0);
 }
 
-export function firstFrameLead(video) {
-  const out = probe(['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-read_intervals', '%+#1', '-of', 'csv=p=0', video]);
-  if (out == null) return null;
-  const lead = parseFloat(String(out).trim().split('\n')[0]);
-  return Number.isFinite(lead) ? lead : null;
+// The clock starts before Playwright's first frame, and that frame's timestamp is 0.
+// The end of a full blue frame is the offset. File duration is not: recording continues after the last scene.
+export function sentinelEndTime(video) {
+  const raw = readSentinelFrames(video, SENTINEL_FPS);
+  const frame = SENTINEL_PX * SENTINEL_PX * 3;
+  let seen = false;
+  for (let i = 0, n = 0; i + frame <= raw.length; i += frame, n++) {
+    if (frameIsSentinel(raw.subarray(i, i + frame))) seen = true;
+    else if (seen) return Math.round((n / SENTINEL_FPS) * 1000) / 1000;
+  }
+  return null;
 }
 
-function timelineGap(video, marks) {
-  const out = probe(['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]);
-  const duration = out == null ? NaN : parseFloat(String(out).trim());
-  const wallEnd = marks.scenes.at(-1)?.end;
-  if (!Number.isFinite(duration) || wallEnd == null) return null;
-  return Math.round((wallEnd - duration) * 1000) / 1000;
+function webmBytes(dir) {
+  let names;
+  try { names = fs.readdirSync(dir); } catch { return 0; }
+  let total = 0;
+  for (const name of names) {
+    if (!name.endsWith('.webm')) continue;
+    try { total += fs.statSync(path.join(dir, name)).size; } catch { /* gone between readdir and stat */ }
+  }
+  return total;
 }
 
-export function shiftMarksByFirstFrame(video, marks) {
-  const stamped = firstFrameLead(video);
-  if (stamped == null || stamped < 0) {
-    console.error('make-verification-video: could not read the first frame time; marks were not shifted');
+export function shiftMarksBySentinel(video, marks, sentinelWall) {
+  const videoT = sentinelEndTime(video);
+  if (videoT == null || !Number.isFinite(sentinelWall)) {
+    console.error('make-verification-video: could not find the sentinel frame; marks were not shifted');
     return false;
   }
-  let lead = stamped;
-  if (lead === 0) {
-    const gap = timelineGap(video, marks);
-    if (gap == null) {
-      console.error('make-verification-video: could not read the first frame time; marks were not shifted');
-      return false;
-    }
-    lead = Math.max(0, gap);
-  }
+  const lead = Math.round((sentinelWall - videoT) * 1000) / 1000;
   const shift = t => Math.max(0, Math.round((t - lead) * 1000) / 1000);
   for (const sc of marks.scenes) {
     sc.start = shift(sc.start);
@@ -199,9 +225,10 @@ export function shiftMarksByFirstFrame(video, marks) {
   return true;
 }
 
-export async function main(scriptPath = process.argv[2], work = process.argv[3]) {
+export async function main(scriptPath = process.argv[2], work = process.argv[3], options = {}) {
   scriptPath = path.resolve(scriptPath);
   work = path.resolve(work);
+  const ahead = Number.isFinite(options.aheadMs) && options.aheadMs > 0 ? options.aheadMs : 0;
   const S = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
   const durations = JSON.parse(fs.readFileSync(path.join(work, 'vo', 'durations.json'), 'utf8'));
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
@@ -227,7 +254,7 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
   await context.route(u => blocked.some(h => u.hostname.endsWith(h)), r => r.abort());
   await context.addInitScript(installCursor);
 
-  const t0 = Date.now();
+  const t0 = Date.now() - ahead;
   const page = await context.newPage();
   const now = () => (Date.now() - t0) / 1000;
   async function frames(ms) {
@@ -310,8 +337,31 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
     return t;
   };
 
+  async function showSentinel() {
+    // Adopted stylesheet, same as the cursor, so a page that blocks inline styles still shows the frame.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('#__mvv_sentinel{position:fixed;inset:0;z-index:2147483647;background:#0000ff}');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      const el = document.createElement('div');
+      el.id = '__mvv_sentinel';
+      document.documentElement.appendChild(el);
+    });
+    // A partial webm can decode as blue before any blue frame was saved.
+    // Wait until the file has a chunk of real bytes, then hold the blue while those frames are still being written.
+    const deadline = Date.now() + SENTINEL_CATCH_MS;
+    while (Date.now() < deadline && webmBytes(work) < 256 * 1024) await frames(200);
+    await frames(SENTINEL_MS);
+    await page.evaluate(() => { document.getElementById('__mvv_sentinel')?.remove(); });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return now();
+  }
+
+  let recordError;
+  let sentinelWall = null;
   try {
     await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
+    sentinelWall = await showSentinel();
     await page.mouse.move(cur.x, cur.y);
     for (const [i, sc] of S.scenes.entries()) {
       const last = i === S.scenes.length - 1;
@@ -334,18 +384,26 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3])
       ms.url = page.url();
       marks.scenes.push(ms);
     }
+  } catch (e) {
+    recordError = e;
   } finally {
+    if (ahead) {
+      try { await frames(ahead); } catch { /* the page may already be gone */ }
+    }
     const video = page.video();
     await context.close();
     if (video) {
       const saved = path.join(work, 'raw.webm');
       await fs.promises.rename(await video.path(), saved);
-      shiftMarksByFirstFrame(saved, marks);
+      if (!recordError && !shiftMarksBySentinel(saved, marks, sentinelWall)) {
+        recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
+      }
     }
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
     await browser.close();
     server?.close();
   }
+  if (recordError) throw recordError;
   console.log(`recorded ${marks.scenes.length} scenes, ${now().toFixed(1)} s raw`);
 }
 
