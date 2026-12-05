@@ -151,8 +151,8 @@ export async function aimAt(page, locator, viewportH, anchor = null) {
   return { x, y };
 }
 
-const SENTINEL_MS = 1000;
 const SENTINEL_CATCH_MS = 8000;
+const SENTINEL_TAKES = 3;
 const SENTINEL_FPS = 30;
 const SENTINEL_PX = 16;
 
@@ -195,15 +195,20 @@ export function sentinelEndTime(video) {
   return null;
 }
 
-function webmBytes(dir) {
+function growingWebmHasSentinel(dir) {
   let names;
-  try { names = fs.readdirSync(dir); } catch { return 0; }
-  let total = 0;
+  try { names = fs.readdirSync(dir); } catch { return false; }
+  const frame = SENTINEL_PX * SENTINEL_PX * 3;
   for (const name of names) {
-    if (!name.endsWith('.webm')) continue;
-    try { total += fs.statSync(path.join(dir, name)).size; } catch { /* gone between readdir and stat */ }
+    if (!name.endsWith('.webm') || name === 'raw.webm') continue;
+    const file = path.join(dir, name);
+    try { if (fs.statSync(file).size < 1024) continue; } catch { continue; }
+    const raw = readSentinelFrames(file, 10);
+    for (let i = 0; i + frame <= raw.length; i += frame) {
+      if (frameIsSentinel(raw.subarray(i, i + frame))) return true;
+    }
   }
-  return total;
+  return false;
 }
 
 export function shiftMarksBySentinel(video, marks, sentinelWall) {
@@ -244,7 +249,12 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   }
   if (!base) throw new Error('script needs "serve" (a local directory) or "base_url"');
   const url = p => new URL(p, base.endsWith('/') ? base : base + '/').toString();
+  const warn = typeof options.warn === 'function' ? options.warn : msg => console.error(msg);
 
+  async function recordOneTake() {
+  for (const name of fs.readdirSync(work)) {
+    if (name.endsWith('.webm')) fs.rmSync(path.join(work, name), { force: true });
+  }
   const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
   const context = await browser.newContext({
     viewport: { width: W, height: H }, deviceScaleFactor: 1,
@@ -338,6 +348,7 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   };
 
   async function showSentinel() {
+    if (options.paintSentinel === false) return { wall: now(), saw: false };
     // Adopted stylesheet, same as the cursor, so a page that blocks inline styles still shows the frame.
     await page.evaluate(() => {
       const sheet = new CSSStyleSheet();
@@ -347,21 +358,24 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
       el.id = '__mvv_sentinel';
       document.documentElement.appendChild(el);
     });
-    // A partial webm can decode as blue before any blue frame was saved.
-    // Wait until the file has a chunk of real bytes, then hold the blue while those frames are still being written.
+    // Keep the cover up until a saved frame shows it. Size and a fixed hold both removed it too early.
     const deadline = Date.now() + SENTINEL_CATCH_MS;
-    while (Date.now() < deadline && webmBytes(work) < 256 * 1024) await frames(200);
-    await frames(SENTINEL_MS);
+    let saw = false;
+    while (Date.now() < deadline) {
+      if (growingWebmHasSentinel(work)) { saw = true; break; }
+      await frames(200);
+    }
+    if (!saw) saw = growingWebmHasSentinel(work);
     await page.evaluate(() => { document.getElementById('__mvv_sentinel')?.remove(); });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    return now();
+    return { wall: now(), saw };
   }
 
   let recordError;
   let sentinelWall = null;
   try {
     await page.goto(url(S.scenes[0].open ?? '/'), { waitUntil: 'domcontentloaded' });
-    sentinelWall = await showSentinel();
+    sentinelWall = (await showSentinel()).wall;
     await page.mouse.move(cur.x, cur.y);
     for (const [i, sc] of S.scenes.entries()) {
       const last = i === S.scenes.length - 1;
@@ -398,13 +412,30 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
       if (!recordError && !shiftMarksBySentinel(saved, marks, sentinelWall)) {
         recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
       }
+    } else if (!recordError) {
+      recordError = new Error('make-verification-video: could not find the sentinel frame; marks were not shifted');
     }
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(marks, null, 2));
     await browser.close();
-    server?.close();
   }
   if (recordError) throw recordError;
   console.log(`recorded ${marks.scenes.length} scenes, ${now().toFixed(1)} s raw`);
+  }
+
+  try {
+    for (let take = 1; take <= SENTINEL_TAKES; take++) {
+      try {
+        await recordOneTake();
+        return;
+      } catch (e) {
+        const missed = e instanceof Error && e.message.includes('could not find the sentinel frame');
+        if (!missed || take === SENTINEL_TAKES) throw e;
+        warn(`no sync frame in recording, retrying (${take + 1}/${SENTINEL_TAKES})`);
+      }
+    }
+  } finally {
+    server?.close();
+  }
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

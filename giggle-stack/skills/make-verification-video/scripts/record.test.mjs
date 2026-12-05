@@ -141,7 +141,12 @@ async function recordPage(pageName, options) {
     title: 'CSP', synthetic: true, serve: app,
     scenes: [{ id: 'shot', open: '/' + pageName, say: 'Save.', actions: [{ click: { role: 'button', name: 'Save' } }] }],
   }));
-  await main(script, work, options);
+  try {
+    await main(script, work, options);
+  } catch (e) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
   const marks = JSON.parse(fs.readFileSync(path.join(work, 'marks.json'), 'utf8'));
   return { dir, video: path.join(work, 'raw.webm'), click: marks.scenes[0].clicks[0], marks };
 }
@@ -252,6 +257,17 @@ test('a video with no sentinel leaves marks unshifted', () => {
   }
   assert.deepEqual(marks, before);
   assert.match(errors.join('\n'), /marks were not shifted/);
+});
+
+test('a take with no blue frame retries and then fails', async () => {
+  const lines = [];
+  await assert.rejects(
+    () => recordPage('csp.html', { paintSentinel: false, warn: msg => lines.push(msg) }),
+    /could not find the sentinel frame/,
+  );
+  assert.match(lines.join('\n'), /no sync frame in recording, retrying \(2\/3\)/);
+  assert.match(lines.join('\n'), /no sync frame in recording, retrying \(3\/3\)/);
+  assert.equal(lines.length, 2);
 });
 
 test('click mark meets the ripple when the file runs past the last scene', async () => {
