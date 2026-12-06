@@ -734,8 +734,8 @@ def mcp_body(name, args):
     short = re.split(r"__|:", low)[-1]
     if short not in MCP_TOOLS:
         short = next((t for t in MCP_TOOLS if low.startswith("mcp_") and low.endswith("_" + t)), None)
-        if not short:
-            return None
+    if not short:
+        return None
     if isinstance(args, str):
         args = json.loads(args)
     value = next((args[k] for k in ("body", "description") if k in args), None)
@@ -746,27 +746,26 @@ def mcp_body(name, args):
 
 def check(data):
     """Return the names of the bodies that fail, as (what, missing headings)."""
-    tool_call = data.get("toolCall") if isinstance(data.get("toolCall"), dict) else None
-    wrapped_mcp = False
-    if tool_call is not None:
-        name = tool_call.get("name") or ""
-        args = tool_call.get("args") or {}
-        if name == "call_mcp_tool" and isinstance(args, dict):
-            wrapped_mcp = True
-            name = args.get("ToolName") or args.get("toolName") or ""
-            args = args.get("Arguments") if "Arguments" in args else (args.get("arguments") or {})
-    else:
-        name = data.get("tool_name") or ""
-        args = data.get("tool_input") or {}
     cwd = data.get("cwd") or os.getcwd()
-    shell_cmd = (args.get("CommandLine") if "CommandLine" in args else args.get("command")) if isinstance(args, dict) else None
-    if shell_cmd is not None and not wrapped_mcp and not name.startswith(("mcp", "MCP")):
-        bodies = shell_bodies(shell_cmd, cwd)
-    elif data.get("command") and not name:  # Cursor beforeShellExecution
-        bodies = shell_bodies(data["command"], cwd)
+    tc = data.get("toolCall")
+    if isinstance(tc, dict):
+        name, args = tc.get("name") or "", tc.get("args") or {}
+        if name == "run_command" and isinstance(args, dict) and "CommandLine" in args:
+            bodies = shell_bodies(args["CommandLine"], cwd)
+        else:
+            if name == "call_mcp_tool" and isinstance(args, dict):
+                name, args = args.get("ToolName") or "", args.get("Arguments") or {}
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     else:
-        found = mcp_body(name, args) if name else None
-        bodies = [found] if found else []
+        name, args = data.get("tool_name") or "", data.get("tool_input") or {}
+        if isinstance(args, dict) and "command" in args and not name.startswith(("mcp", "MCP")):
+            bodies = shell_bodies(args["command"], cwd)
+        elif data.get("command") and not name:  # Cursor beforeShellExecution
+            bodies = shell_bodies(data["command"], cwd)
+        else:
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     failures = []
     for what, body in bodies:
         if body is None:
@@ -785,9 +784,9 @@ def check(data):
 def main():
     data = json.load(sys.stdin)
     agy = isinstance(data.get("toolCall"), dict) or "hookEventName" in data
-    cursor = not agy and ("cursor_version" in data or "workspace_roots" in data
-                          or (data.get("hook_event_name") or "P")[:1].islower()
-                          or ("command" in data and "tool_name" not in data))
+    cursor = ("cursor_version" in data or "workspace_roots" in data
+              or (data.get("hook_event_name") or "P")[:1].islower()
+              or ("command" in data and "tool_name" not in data))
     failures = [] if os.environ.get("PR_DESCRIPTION_HOOK") == "off" else check(data)
     if not failures:
         if agy:

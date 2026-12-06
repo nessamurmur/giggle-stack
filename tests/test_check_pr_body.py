@@ -43,9 +43,13 @@ def cursor_pre(command, cwd="/tmp"):
                  "tool_input": {"command": command, "working_directory": cwd}}, **CURSOR_EXTRA)
 
 
-def antigravity(command, cwd="/tmp"):
+def agy_tool(name, args, cwd="/tmp"):
     return {"hookEventName": "PreToolUse", "cwd": cwd, "stepIdx": 1,
-            "toolCall": {"id": "toolu_01", "name": "run_command", "args": {"CommandLine": command}}}
+            "toolCall": {"id": "toolu_01", "name": name, "args": args}}
+
+
+def antigravity(command, cwd="/tmp"):
+    return agy_tool("run_command", {"CommandLine": command}, cwd)
 
 
 class Base(unittest.TestCase):
@@ -258,12 +262,9 @@ class Mcp(Base):
         if harness == "cursor_pre":
             return dict(cursor_pre(""), tool_name="MCP:" + tool, tool_input=args)
         if harness == "antigravity":
-            return {"hookEventName": "PreToolUse", "cwd": "/tmp", "stepIdx": 1,
-                    "toolCall": {"id": "toolu_01", "name": "mcp_github_" + tool, "args": args}}
+            return agy_tool("mcp_github_" + tool, args)
         if harness == "antigravity_lazy":
-            return {"hookEventName": "PreToolUse", "cwd": "/tmp", "stepIdx": 1,
-                    "toolCall": {"id": "toolu_01", "name": "call_mcp_tool",
-                                 "args": {"ServerName": "github", "ToolName": tool, "Arguments": args}}}
+            return agy_tool("call_mcp_tool", {"ServerName": "github", "ToolName": tool, "Arguments": args})
         return dict({"hook_event_name": "beforeMCPExecution", "tool_name": tool, "mcp_server_name": "github",
                      "tool_input": json.dumps(args)}, **CURSOR_EXTRA)
 
