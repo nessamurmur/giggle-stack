@@ -96,9 +96,9 @@ class Manifests(unittest.TestCase):
     def test_layout_matches_tree(self):
         with open(os.path.join(ROOT, "README.md")) as f:
             block = f.read().split("## Layout", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
-        entries = block.split()
-        tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.split()
+        entries = [line.strip() for line in block.splitlines() if line.strip()]
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split("\0")[:-1]
         for entry in entries:
             if not os.path.exists(os.path.join(ROOT, entry)):
                 with self.subTest(entry=entry):
