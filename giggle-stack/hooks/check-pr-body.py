@@ -747,15 +747,20 @@ def mcp_body(name, args):
 def check(data):
     """Return the names of the bodies that fail, as (what, missing headings)."""
     tool_call = data.get("toolCall") if isinstance(data.get("toolCall"), dict) else None
+    wrapped_mcp = False
     if tool_call is not None:
         name = tool_call.get("name") or ""
         args = tool_call.get("args") or {}
+        if name == "call_mcp_tool" and isinstance(args, dict):
+            wrapped_mcp = True
+            name = args.get("ToolName") or args.get("toolName") or ""
+            args = args.get("Arguments") if "Arguments" in args else (args.get("arguments") or {})
     else:
         name = data.get("tool_name") or ""
         args = data.get("tool_input") or {}
     cwd = data.get("cwd") or os.getcwd()
     shell_cmd = (args.get("CommandLine") if "CommandLine" in args else args.get("command")) if isinstance(args, dict) else None
-    if shell_cmd is not None and not name.startswith(("mcp", "MCP")):
+    if shell_cmd is not None and not wrapped_mcp and not name.startswith(("mcp", "MCP")):
         bodies = shell_bodies(shell_cmd, cwd)
     elif data.get("command") and not name:  # Cursor beforeShellExecution
         bodies = shell_bodies(data["command"], cwd)

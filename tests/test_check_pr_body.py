@@ -260,11 +260,15 @@ class Mcp(Base):
         if harness == "antigravity":
             return {"hookEventName": "PreToolUse", "cwd": "/tmp", "stepIdx": 1,
                     "toolCall": {"id": "toolu_01", "name": "mcp_github_" + tool, "args": args}}
+        if harness == "antigravity_lazy":
+            return {"hookEventName": "PreToolUse", "cwd": "/tmp", "stepIdx": 1,
+                    "toolCall": {"id": "toolu_01", "name": "call_mcp_tool",
+                                 "args": {"ServerName": "github", "ToolName": tool, "Arguments": args}}}
         return dict({"hook_event_name": "beforeMCPExecution", "tool_name": tool, "mcp_server_name": "github",
                      "tool_input": json.dumps(args)}, **CURSOR_EXTRA)
 
     def each(self, tool, args, good):
-        for h in ("claude", "codex", "cursor_pre", "cursor_mcp", "antigravity"):
+        for h in ("claude", "codex", "cursor_pre", "cursor_mcp", "antigravity", "antigravity_lazy"):
             (self.allowed if good else self.blocked)(self.call(h, tool, args))
 
     def test_create(self):
@@ -281,6 +285,7 @@ class Mcp(Base):
     def test_other_tools(self):
         self.each("create_pull_request_review", {"body": "LGTM"}, True)
         self.each("list_pull_requests", {}, True)
+        self.allowed(self.call("antigravity_lazy", "run_sql", {"command": "gh pr create -b bad"}))
 
 
 class Matchers(unittest.TestCase):
@@ -308,7 +313,7 @@ class Matchers(unittest.TestCase):
             agy_hooks = json.load(fh)
         pat = agy_hooks["pr-description"]["PreToolUse"][0]["matcher"]
         rx = re.compile(pat)
-        for sample in ("run_command", "mcp_github_create_pull_request", "mcp__gitlab__update_merge_request"):
+        for sample in ("run_command", "call_mcp_tool", "mcp_github_create_pull_request", "mcp__gitlab__update_merge_request"):
             self.assertRegex(sample, rx, sample)
         for skip in ("read_file", "edit_file"):
             self.assertNotRegex(skip, rx, skip)
