@@ -8,6 +8,7 @@
   harness.py report    scorecard from data/
 
 A later step adds an arm to ARMS (for example a pinned pstack or giggle-stack's own worker) and reruns.
+ONLY=G,W prepares only those arms, in a fresh DATA folder, so a new arm is judged on one scale with G.
 Runs as root: `unshare -m` needs it, and the candidate's auth comes from this container's environment.
 """
 import json, os, random, re, shutil, statistics, subprocess, sys, tempfile
@@ -20,6 +21,7 @@ DATA = os.environ.get("DATA", os.path.join(HERE, "data"))
 UPSTREAM = os.environ.get("PSTACK_REPO", os.path.join(REPO, ".pstack"))
 BASE = "85e88f7"            # the giggle-stack snapshot candidates work on
 GIGGLE = "9402a87"          # the giggle-stack plugin under test (main on 2026-12-06)
+WORKER = "5966226"          # step 3: giggle-stack's own worker (0.4.0); after the squash merge, fetch refs/pull/<n>/head
 UPSTREAM_REF = "ab87fbc"    # cursor/plugins: pstack 0.15.51 and cursor-team-kit
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
 REPS = 3
@@ -28,8 +30,11 @@ TOOLS = "Bash Edit Write Read Glob Grep Skill Task Agent"
 TIMEOUT = 45 * 60
 ARMS = {
     "P": {"plugins": ["pstack", "cursor-team-kit"], "mode": "/poteto-mode"},
-    "G": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode"},
+    "G": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": GIGGLE},
+    "W": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": WORKER},
 }
+if os.environ.get("ONLY"):
+    ARMS = {a: ARMS[a] for a in os.environ["ONLY"].split(",")}
 ASK = ("Commit on a new branch when you're done and write the PR description to PR.md in the repo root "
        "(don't commit PR.md). I'll push and open the PR.")
 TASKS = {
@@ -58,12 +63,12 @@ def runs():
         return [dict(zip(("id", "task", "arm", "model", "rep"), l.split())) for l in f.read().splitlines()]
 
 
-def plugin(name, dest):
+def plugin(name, dest, giggle=GIGGLE):
     """Copy a plugin as Claude Code would install it, with a manifest naming it and its version."""
     if name == "giggle-stack":
         tmp = tempfile.mkdtemp()
         sh("bash", "-c", "git -C %s archive %s giggle-stack/skills giggle-stack/.codex-plugin | tar x -C %s"
-           % (REPO, GIGGLE, tmp))
+           % (REPO, giggle, tmp))
         shutil.copytree(os.path.join(tmp, "giggle-stack", "skills"), os.path.join(dest, "skills"))
         version = json.load(open(os.path.join(tmp, "giggle-stack", ".codex-plugin", "plugin.json")))["version"]
     elif name == "pstack":
@@ -102,7 +107,7 @@ def prepare():
         with open(os.path.join(home, ".gitconfig"), "w") as f:
             f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
         for name in ARMS[arm]["plugins"]:
-            plugin(name, os.path.join(home, "plugins", name))
+            plugin(name, os.path.join(home, "plugins", name), ARMS[arm].get("giggle", GIGGLE))
         shutil.copy("/root/.ccr/ca-bundle.crt", os.path.join(home, "ca.crt"))
         rows.append((rid, task, arm, model, str(rep)))
     with open(os.path.join(DATA, "runs.tsv"), "w") as f:
@@ -295,7 +300,7 @@ def judge():
 
 
 WATCH = {"giggle-mode": "giggle-mode/SKILL.md", "usefulness": "principle-usefulness/SKILL.md",
-         "poteto-mode": "poteto-mode/SKILL.md", "worker": "poteto-mode/worker.md", "playbook": "poteto-mode/playbooks/",
+         "poteto-mode": "poteto-mode/SKILL.md", "worker": "poteto-mode/worker.md", "giggle-worker": "giggle-mode/worker.md", "playbook": "poteto-mode/playbooks/",
          "pr-description": "pr-description/SKILL.md", "contributing": "CONTRIBUTING.md"}
 
 
