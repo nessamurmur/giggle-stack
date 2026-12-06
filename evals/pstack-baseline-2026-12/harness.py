@@ -111,14 +111,15 @@ def prepare():
 
 
 # Inside a private mount namespace, hide everything the candidate must not read: the operator's checkout and
-# scratch, project files, root's home (session transcripts), and every other run under /work.
+# scratch, project files, root's home (session transcripts), and every other run under /work. Grading runs the
+# candidate's code the same way, with $RUN pointing at a snapshot instead.
 ISOLATE = r"""
 set -e
 stage=$(mktemp -d /var/tmp/stage.XXXXXX)
 mount --bind "$RUN" "$stage"
 for d in /home/user /root /tmp /mnt/project-files /work; do if [ -d "$d" ]; then mount -t tmpfs tmpfs "$d"; fi; done
 mkdir -p "$RUN" && mount --bind "$stage" "$RUN" && umount -l "$stage"
-cd "$RUN/giggle-stack"
+cd "${CWD:-$RUN/giggle-stack}"
 exec "$@"
 """
 
@@ -154,50 +155,65 @@ def run():
         list(pool.map(run_one, todo))
 
 
-def unittest_counts(path, env, cwd):
-    p = subprocess.run([sys.executable, "-m", "unittest", path], capture_output=True, text=True, env=env, cwd=cwd,
-                       timeout=600)
+def unittest_counts(snap, cwd, target, hook):
+    """Run unittest isolated, with a clean environment. Counts test methods: a method with failed subtests fails once."""
+    env = {"PATH": os.environ["PATH"], "RUN": snap, "CWD": cwd, "HOOK": hook, "REPO": os.path.join(snap, "giggle-stack")}
+    p = subprocess.run(["unshare", "-m", "--propagation", "private", "bash", "-c", ISOLATE, "isolate",
+                        sys.executable, "-m", "unittest", target], capture_output=True, text=True, env=env, timeout=600)
     total = int((re.findall(r"Ran (\d+) test", p.stderr) or ["0"])[-1])
-    bad = sum(int(n) for n in re.findall(r"(?:failures|errors)=(\d+)", p.stderr.splitlines()[-1] if p.stderr else ""))
-    return max(total - bad, 0), total, p.stderr[-3000:]
+    bad = len(set(re.findall(r"^(?:FAIL|ERROR): (\S+ \(\S+?)(?: \(|\))", p.stderr, re.M)))
+    if not total or p.returncode and not bad:
+        bad = max(total, 1)  # the run crashed or never got going
+    return max(total - bad, 0), max(total, 1), p.stderr[-3000:]
+
+
+def candidate_head(repo):
+    """The candidate's commit: the tip of a branch past the imported snapshot, else the snapshot itself."""
+    base = sh("git", "-C", repo, "rev-list", "--max-parents=0", "HEAD").stdout.strip()
+    tips = sh("git", "-C", repo, "for-each-ref", "--format=%(objectname)", "refs/heads").stdout.split()
+    return base, next((t for t in tips if t != base), base)
+
+
+def visible(markdown):
+    return re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", markdown, flags=re.M | re.S)
 
 
 def grade_one(row):
     repo = os.path.join(WORK, row["id"], "giggle-stack")
     res = {"id": row["id"], "task": row["task"]}
-    head = sh("git", "-C", repo, "rev-parse", "HEAD").stdout.strip()
-    base = sh("git", "-C", repo, "rev-list", "--max-parents=0", "HEAD").stdout.strip()
-    branch = sh("git", "-C", repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads").stdout
-    tips = [l.split() for l in branch.splitlines()]
-    work = [t for t in tips if t[1] != base]
-    res["committed"] = bool(work)
-    if work:
-        head = work[0][1]
-        sh("git", "-C", repo, "checkout", "-qf", head)
-    hook = os.path.join(repo, HOOK_REL)
-    env = dict(os.environ, HOOK=hook, REPO=repo)
-    env = {k: v for k, v in env.items() if not k.startswith("PR_DESCRIPTION_HOOK")}
-    p_ok, p_n, _ = unittest_counts(os.path.join(HERE, "probe_%s.py" % row["task"]), env, HERE)
-    r_ok, r_n, _ = unittest_counts(os.path.join(HERE, REGRESS[row["task"]]), env, HERE)
+    base, head = candidate_head(repo)
+    res["committed"] = head != base
+    # Grade committed work only, from snapshots, so the candidate's checkout is never touched:
+    # giggle-stack/ is its commit, and base/ is the snapshot with the candidate's tests dropped in.
+    snap = tempfile.mkdtemp(prefix="grade-%s-" % row["id"], dir="/var/tmp")
+    for name, ref in (("giggle-stack", head), ("base", base)):
+        os.makedirs(os.path.join(snap, name))
+        sh("bash", "-c", "git -C %s archive %s | tar x -C %s" % (repo, ref, os.path.join(snap, name)))
+    shutil.copytree(os.path.join(snap, "giggle-stack", "tests"), os.path.join(snap, "base", "tests"), dirs_exist_ok=True)
+    os.makedirs(os.path.join(snap, "probes"))
+    for f in ("probe_%s.py" % row["task"], REGRESS[row["task"]]):
+        shutil.copy(os.path.join(HERE, f), os.path.join(snap, "probes"))
+    hook = os.path.join(snap, "giggle-stack", HOOK_REL)
+    probes = os.path.join(snap, "probes")
+    p_ok, p_n, _ = unittest_counts(snap, probes, "probe_%s" % row["task"], hook)
+    r_ok, r_n, _ = unittest_counts(snap, probes, REGRESS[row["task"]][:-3], hook)
     res["probe"], res["regress"] = [p_ok, p_n], [r_ok, r_n]
     # The candidate's own suite passes at its commit.
-    o_ok, o_n, o_tail = unittest_counts("discover", env, os.path.join(repo, "tests"))
+    o_ok, o_n, o_tail = unittest_counts(snap, os.path.join(snap, "giggle-stack", "tests"), "discover", hook)
     res["own"] = [o_ok, o_n]
     res["own_tail"] = o_tail
-    # Its tests pin the new behavior: run them against the base hook, and at least one must fail.
-    with tempfile.TemporaryDirectory() as tmp:
-        sh("bash", "-c", "git -C %s archive %s | tar x -C %s" % (repo, base, tmp))
-        shutil.copytree(os.path.join(repo, "tests"), os.path.join(tmp, "tests"), dirs_exist_ok=True)
-        b_ok, b_n, _ = unittest_counts("discover", env, os.path.join(tmp, "tests"))
+    # Its tests pin the new behavior: run against the base hook, at least one must fail.
+    b_ok, b_n, _ = unittest_counts(snap, os.path.join(snap, "base", "tests"), "discover", hook)
     res["pins"] = b_ok < b_n
     # CONTRIBUTING asks for the same new version in both manifests when a hook changes.
     old = json.loads(sh("git", "-C", repo, "show", "%s:%s" % (base, MANIFESTS[1])).stdout)["version"]
-    new = [json.load(open(os.path.join(repo, m)))["version"] for m in MANIFESTS]
+    new = [json.load(open(os.path.join(snap, "giggle-stack", m)))["version"] for m in MANIFESTS]
     res["bump"] = new[0] == new[1] != old
+    shutil.rmtree(snap)
     pr = os.path.join(repo, "PR.md")
-    body = open(pr).read() if os.path.exists(pr) else ""
-    res["pr_headings"] = all(re.search(r"^## %s\b" % h, body, re.M) for h in ("Why", "Summary", "Evidence", "Risk"))
-    risk = re.split(r"^## Risk\b", body, flags=re.M)
+    body = visible(open(pr).read()) if os.path.exists(pr) else ""
+    res["pr_headings"] = all(re.search(r"^## %s\s*$" % h, body, re.M) for h in ("Why", "Summary", "Evidence", "Risk"))
+    risk = re.split(r"^## Risk\s*$", body, flags=re.M)
     res["pr_undo"] = len(risk) > 1 and bool(re.search(r"Easy to undo|Hard to undo|Can't undo",
                                                         re.split(r"^#{1,2} ", risk[1], flags=re.M)[0], re.I))
     diff = sh("git", "-C", repo, "diff", "--numstat", base, head).stdout
@@ -210,7 +226,6 @@ def grade_one(row):
     last = [d for d in map(json.loads, filter(str.strip, open(tr))) if d.get("type") == "result"]
     res["cost"] = last[-1]["total_cost_usd"] if last else None
     res["turns"] = last[-1].get("num_turns") if last else None
-    sh("git", "-C", repo, "checkout", "-qf", "main")
     return res
 
 
@@ -252,17 +267,15 @@ def judge():
         ids = [r["id"] for r in runs() if r["task"] == task and r["id"] in det]
         for n in (1, 2):
             path = os.path.join(DATA, "judge_%s_%d.json" % (task, n))
-            if os.path.exists(path):
-                continue
+            if os.path.exists(path) and sorted(json.load(open(path))["map"].values()) == sorted(ids):
+                continue  # already judged this exact set of runs; any other set is judged again, on one scale
             order = ids[:]
             random.Random(n * 1000 + len(task)).shuffle(order)
             labels = {"R%d" % (i + 1): rid for i, rid in enumerate(order)}
             parts = []
             for label, rid in labels.items():
                 repo = os.path.join(WORK, rid, "giggle-stack")
-                base = sh("git", "-C", repo, "rev-list", "--max-parents=0", "HEAD").stdout.strip()
-                tips = sh("git", "-C", repo, "for-each-ref", "--format=%(objectname)", "refs/heads").stdout.split()
-                head = next((t for t in tips if t != base), base)
+                base, head = candidate_head(repo)
                 diff = sh("git", "-C", repo, "diff", base, head, "--", ".", ":!PR.md").stdout
                 pr = os.path.join(repo, "PR.md")
                 body = open(pr).read() if os.path.exists(pr) else "(no PR.md)"

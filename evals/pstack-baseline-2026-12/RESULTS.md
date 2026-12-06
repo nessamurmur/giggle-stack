@@ -2,7 +2,7 @@
 
 Pre-registration: [PREREG.md](PREREG.md). It was frozen with checksums at 16:09 UTC on 2026-12-06, before the first scored run. All 36 runs finished on the first try (exit 0, committed, wrote PR.md), so nothing was re-run or excluded. Judge: `claude-fable-5-2`, two passes with different label orders, averaged. The raw data is in [data/](data/), apart from the transcripts, which are in the project files.
 
-Changed after freezing, for analysis only: `harness.py` gained the `audit` subcommand, which lists files opened, skills, subagents and leaks per run. Nothing that scores a run changed.
+Changed after freezing: `harness.py` gained the `audit` subcommand, which lists files opened, skills, subagents and leaks per run. After review, grading also changed. It now runs candidate code in the same isolation as the runs, from snapshots of each commit, and counts a test method with failed subtests as one failure. PR.md checks ignore fenced text, and a crashing hook fails the T3 probes. Regrading all 36 runs with these changes gave identical scores.
 
 ## Verdict
 

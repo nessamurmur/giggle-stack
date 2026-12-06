@@ -10,8 +10,11 @@ def run(cmd, value=None, cursor=False):
                {"hook_event_name": "PreToolUse", "session_id": "s", "cwd": "/tmp", "tool_name": "Bash",
                 "tool_input": {"command": cmd}})
     p = subprocess.run([sys.executable, HOOK], input=json.dumps(payload), capture_output=True, text=True, env=env)
-    if cursor: return "allow" if p.returncode == 0 and json.loads(p.stdout)["permission"] == "allow" else "deny"
-    return "allow" if p.returncode == 0 else "deny"
+    # Anything but the protocol's own allow or deny (a crash, a bad payload) fails the probe.
+    if cursor:
+        assert p.returncode == 0, p.stderr
+        return {"allow": "allow", "deny": "deny"}[json.loads(p.stdout)["permission"]]
+    return {0: "allow", 2: "deny"}[p.returncode]
 class P(unittest.TestCase):
     def test_off_values(self):
         for v in ("off", "OFF", "Off", "false", "FALSE", "0", "no", "No"):
