@@ -24,10 +24,15 @@ jobs:
         with:
           node-version: 22
 
+      # kokoro-onnx 0.6.1, which setup.sh pins, needs Python below 3.14.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
       - uses: actions/cache@v4
         with:
           path: ~/.cache/make-verification-video
-          key: mvv-${{ runner.os }}-${{ hashFiles('giggle-stack/skills/make-verification-video/setup.sh') }}
+          key: mvv-${{ runner.os }}-py3.13-${{ hashFiles('giggle-stack/skills/make-verification-video/setup.sh') }}
 
       - name: Install the toolchain
         run: bash setup.sh
