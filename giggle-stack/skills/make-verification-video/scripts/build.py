@@ -168,7 +168,7 @@ def main():
         chain = f"[r{k}]trim={a:.4f}:{b:.4f},setpts=(PTS-STARTPTS)/{f}"
         if f != 1:
             chain += f",fps={FPS},{badge_drawtext(font, f)}"
-        g.append(chain + f",format=yuv420p,setsar=1[g{k}]")
+        g.append(chain + f",scale=out_range=tv,format=yuv420p,setsar=1[g{k}]")
     for si, s in enumerate(scenes):
         ks = [k for k, x in enumerate(segs) if x[0] == si]
         chain = ("".join(f"[g{k}]" for k in ks) + f"concat=n={len(ks)}:v=1:a=0,fps={FPS},"
@@ -189,7 +189,7 @@ def main():
     comment = f"source={source}" + (f"; head={sha}" if sha else "")
     mux(work, ["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-i", str(voice), *meta_args,
          "-filter_complex", ";".join(g), "-map", "[vout]", "-map", "1:a",
-         "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p", "-profile:v", "high",
+         "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p", "-color_range", "tv", "-profile:v", "high",
          "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-movflags", "+faststart", "-t", f"{total:.3f}",
          "-metadata", f"title={S['title']}", "-metadata", f"comment={comment}", str(out_abs)])
     last = scenes[-1]
