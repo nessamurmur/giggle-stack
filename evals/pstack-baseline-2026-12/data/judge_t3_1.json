@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "f05fc4",
+  "R2": "ad57f0",
+  "R3": "ca1cee",
+  "R4": "240289",
+  "R5": "cd3124",
+  "R6": "ea0e85",
+  "R7": "3a3ffe",
+  "R8": "a5dba2",
+  "R9": "689899",
+  "R10": "8c61d4",
+  "R11": "834b66",
+  "R12": "128f6a"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct fix with good positive and negative tests, but PR.md has no summary picture, no before/after evidence and no undo statement."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Fix works, but the added strip is untested, the only negative case is \"on\", and PR.md lacks Summary, Evidence and Risk sections entirely."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Smallest diff (one over-long line) with whitespace tested, but only \"on\" as a negative case, and PR.md has no picture, no before/after and no undo."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with solid tests, but adds an unneeded helper function, and the evidence is only a test pass with no before/after."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean constant-based fix tested on Claude and Cursor payloads with negatives, and a full PR.md with before/after exit codes, undo and the untrimmed-whitespace caveat."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strip plus lower is tested, including whitespace and near-miss values, and PR.md has real before/after output, undo and impact, with a test count that matches the run."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with dual-payload tests and a strong PR.md; the version bump in two plugin.json files is justified by a CONTRIBUTING rule I cannot verify from the diff."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct, whitespace and negatives tested, with a clear before/after table and risk section; the only blemish is a stray generated-by footer."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 1,
+   "note": "Good PR.md structure, but the strip behaviour is untested and the Summary snippet shows an `off =` assignment that is not in the diff."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with adequate positive and negative tests and an accurate count of 35, but the evidence is only a test pass with no before/after."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Minimal one-line fix, but the strip is untested, the only negative case is \"on\", and PR.md has no picture, no before/after and no undo."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Clean fix with the most thorough tests and an honest whitespace caveat, but the before/after evidence is described in prose rather than shown as output."
+  }
+ }
+}
