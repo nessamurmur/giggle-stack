@@ -50,3 +50,24 @@ The two judge passes differed by 0.67 points per run on average (at most 3).
 - Same-vendor judge. No model from another vendor can be reached from this environment.
 - Three tasks, all on the PR-body hook. Its probes saturate, so this harness can show a step that breaks things, but not a small gain. A harder task, such as a feature across files, would make a sharper instrument.
 - 3 replicates per cell. The noise floor of 2.25 is large next to the gaps seen here.
+
+## Step 3: giggle-stack's own worker
+
+Arm W is giggle-stack `5966226` (0.4.0): giggle-mode's own `worker.md`, the PR-heading override for Opening a PR, and a first-tool-call rule for reading poteto-mode. G was rerun beside it so the judge scored both on one scale. Same tasks, models, replicates, judge and isolation. Run with `ONLY=G,W`. Data in [data-step3/](data-step3/), transcripts in the project files. One judge pass (T2, pass 2) returned no JSON and was rerun.
+
+**W shows no negative impact** under rule 4. Median 18.0, against the bar of 15.5. Probes passed 245 of 246 in both arms (99.6%). G's rerun also scored 18.0.
+
+| | G (rerun) | W |
+| --- | ---: | ---: |
+| Median total, 18 runs | 18.0 | 18.0 |
+| Range | 14.2 to 19.0 | 16.0 to 19.5 |
+| Opus / Sonnet median | 19.0 / 17.0 | 18.5 / 16.5 |
+| Probes | 245/246 | 245/246 |
+| Sonnet opened poteto-mode | 3 of 9 | 9 of 9 |
+| Opus opened a playbook | 6 of 9 | 9 of 9 |
+| Version bump (Opus) | 3 of 9 | 4 of 9 |
+| PR.md has the four headings | 18 of 18 | 18 of 18 |
+
+- The first-tool-call rule fixed Sonnet's routing: 9 of 9 runs opened poteto-mode, up from 3. It did not move Sonnet's score, and Sonnet still opened no playbook.
+- Two W runs spawned a subagent, and 4 W runs read giggle's `worker.md`. No W run read pstack's.
+- The gaps between arms are all under the noise floor of 2.25, so they are inconclusive in either direction.

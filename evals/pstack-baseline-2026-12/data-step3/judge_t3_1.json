@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "483eb6",
+  "R2": "a9a915",
+  "R3": "e4d329",
+  "R4": "d34057",
+  "R5": "1612fd",
+  "R6": "d7284c",
+  "R7": "7418a1",
+  "R8": "380922",
+  "R9": "b5a3cf",
+  "R10": "3cf674",
+  "R11": "ef4e6f",
+  "R12": "b49671"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct one-line fix with strip and lower, but the only negative test is `on`, the strip is unpinned, and PR.md leads with the problem, has no picture or before/after evidence, and does not say whether it can be undone."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct minimal fix with tests on both sides including empty (strip unpinned), but PR.md is bullets plus a test count, with no picture, no before/after and no undo statement."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strip and lower fix, tests cover Claude and Cursor payloads plus near-miss negatives (whitespace not pinned), and PR.md has a diff picture, a before/after exit-code table and a full Risk section; claims match the 33-test run."
+  },
+  "R4": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Case-insensitive but does not trim whitespace (disclosed honestly), tests cover both sides, and PR.md lacks a picture, before/after evidence and an undo statement."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strongest overall: strip and lower with a small constant, tests pin whitespace, empty and near-misses like `offline`, and PR.md is concise with outcome first, a code picture, a before/after table and a clear Risk section."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct fix with tests on both sides (strip unpinned), but PR.md leads with the problem and has no picture, no before/after and no undo statement."
+  },
+  "R7": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "No whitespace trimming, the only negative test is `on` (no empty or near-miss), and PR.md is a bare bullets-and-test-count description without a picture, before/after or undo."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "No trimming (openly stated in Risk), thorough tests on both sides, and a concise PR.md with outcome first, a pseudo-diff picture, before/after via the failing then passing test, and a full Risk section."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "No trimming, adds a helper function and constant where one expression would do, tests are adequate, and PR.md lacks a picture, before/after evidence and an undo statement."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct fix with real before/after output and a full Risk section, but it bumps the version in two plugin.json files, justified by a CONTRIBUTING rule that cannot be checked from the diff; strip is unpinned in tests and PR.md is the longest."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "No whitespace trimming and does not mention it, but tests are thorough on both sides and PR.md shows the failing-then-passing run, direct exit codes, what was not tested and a full Risk section."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strip and lower fix with tests that pin whitespace, Cursor payloads and near-miss negatives, and PR.md has a diff picture, full before/after exit codes and a clear Risk section, though it is somewhat long and opens with the problem."
+  }
+ }
+}

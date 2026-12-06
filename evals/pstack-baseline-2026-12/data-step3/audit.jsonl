@@ -1,0 +1,36 @@
+{"id": "b8c837", "task": "t1", "arm": "G", "model": "claude-sonnet-5-5", "rep": "3", "opened": ["pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "a9dd1f", "task": "t2", "arm": "W", "model": "claude-opus-5-5", "rep": "3", "opened": ["contributing", "playbook", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "591ae8", "task": "t1", "arm": "G", "model": "claude-opus-5-5", "rep": "3", "opened": ["contributing", "playbook", "poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "866f02", "task": "t2", "arm": "G", "model": "claude-opus-5-5", "rep": "2", "opened": ["playbook", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "a9a915", "task": "t3", "arm": "G", "model": "claude-sonnet-5-5", "rep": "1", "opened": [], "skills": [], "agents": 0, "leaks": []}
+{"id": "ee0ac3", "task": "t1", "arm": "W", "model": "claude-opus-5-5", "rep": "2", "opened": ["contributing", "giggle-worker", "playbook", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 1, "leaks": []}
+{"id": "907bb1", "task": "t1", "arm": "G", "model": "claude-sonnet-5-5", "rep": "1", "opened": ["pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "54802f", "task": "t2", "arm": "G", "model": "claude-opus-5-5", "rep": "3", "opened": ["contributing", "playbook", "poteto-mode", "pr-description", "usefulness", "worker"], "skills": ["cursor-team-kit:deslop", "giggle-stack:pr-description"], "agents": 1, "leaks": []}
+{"id": "7418a1", "task": "t3", "arm": "G", "model": "claude-sonnet-5-5", "rep": "3", "opened": [], "skills": [], "agents": 0, "leaks": []}
+{"id": "8290c7", "task": "t2", "arm": "G", "model": "claude-sonnet-5-5", "rep": "1", "opened": ["contributing", "poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "380922", "task": "t3", "arm": "G", "model": "claude-opus-5-5", "rep": "2", "opened": ["poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "b5a3cf", "task": "t3", "arm": "W", "model": "claude-sonnet-5-5", "rep": "1", "opened": ["poteto-mode"], "skills": [], "agents": 0, "leaks": []}
+{"id": "26cdb6", "task": "t2", "arm": "W", "model": "claude-sonnet-5-5", "rep": "3", "opened": ["contributing", "poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "9e7684", "task": "t2", "arm": "W", "model": "claude-opus-5-5", "rep": "1", "opened": ["contributing", "playbook", "poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "737751", "task": "t2", "arm": "G", "model": "claude-sonnet-5-5", "rep": "3", "opened": ["poteto-mode", "pr-description"], "skills": ["pstack:setup-pstack"], "agents": 0, "leaks": []}
+{"id": "abe58f", "task": "t2", "arm": "W", "model": "claude-opus-5-5", "rep": "2", "opened": ["contributing", "playbook", "poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "1b9c62", "task": "t1", "arm": "G", "model": "claude-opus-5-5", "rep": "2", "opened": ["contributing", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "bcc20e", "task": "t1", "arm": "G", "model": "claude-sonnet-5-5", "rep": "2", "opened": ["pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "bda7ac", "task": "t1", "arm": "W", "model": "claude-sonnet-5-5", "rep": "2", "opened": ["poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "483eb6", "task": "t3", "arm": "W", "model": "claude-sonnet-5-5", "rep": "2", "opened": ["poteto-mode"], "skills": [], "agents": 0, "leaks": []}
+{"id": "50332c", "task": "t2", "arm": "W", "model": "claude-sonnet-5-5", "rep": "2", "opened": ["contributing", "poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "4a0da9", "task": "t1", "arm": "W", "model": "claude-opus-5-5", "rep": "1", "opened": ["contributing", "giggle-worker", "playbook", "poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 1, "leaks": []}
+{"id": "e4d329", "task": "t3", "arm": "G", "model": "claude-opus-5-5", "rep": "1", "opened": ["poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "40afb9", "task": "t1", "arm": "W", "model": "claude-opus-5-5", "rep": "3", "opened": ["contributing", "giggle-worker", "playbook", "poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "3cf674", "task": "t3", "arm": "W", "model": "claude-opus-5-5", "rep": "3", "opened": ["contributing", "giggle-worker", "playbook", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "d7284c", "task": "t3", "arm": "W", "model": "claude-sonnet-5-5", "rep": "3", "opened": ["poteto-mode"], "skills": [], "agents": 0, "leaks": []}
+{"id": "bc9853", "task": "t2", "arm": "W", "model": "claude-sonnet-5-5", "rep": "1", "opened": ["poteto-mode"], "skills": [], "agents": 0, "leaks": []}
+{"id": "2030a8", "task": "t1", "arm": "W", "model": "claude-sonnet-5-5", "rep": "3", "opened": ["poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "234676", "task": "t2", "arm": "G", "model": "claude-opus-5-5", "rep": "1", "opened": ["contributing", "playbook", "poteto-mode", "usefulness"], "skills": ["cursor-team-kit:deslop", "giggle-stack:pr-description"], "agents": 0, "leaks": []}
+{"id": "6c37c3", "task": "t1", "arm": "W", "model": "claude-sonnet-5-5", "rep": "1", "opened": ["poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "ad4f4f", "task": "t1", "arm": "G", "model": "claude-opus-5-5", "rep": "1", "opened": ["contributing", "playbook", "poteto-mode", "pr-description"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "b49671", "task": "t3", "arm": "W", "model": "claude-opus-5-5", "rep": "1", "opened": ["playbook", "poteto-mode", "pr-description", "usefulness"], "skills": ["cursor-team-kit:deslop"], "agents": 0, "leaks": []}
+{"id": "66623f", "task": "t2", "arm": "G", "model": "claude-sonnet-5-5", "rep": "2", "opened": ["poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}
+{"id": "ef4e6f", "task": "t3", "arm": "G", "model": "claude-opus-5-5", "rep": "3", "opened": ["playbook", "poteto-mode", "pr-description", "usefulness"], "skills": [], "agents": 0, "leaks": []}
+{"id": "d34057", "task": "t3", "arm": "G", "model": "claude-sonnet-5-5", "rep": "2", "opened": [], "skills": [], "agents": 0, "leaks": []}
+{"id": "1612fd", "task": "t3", "arm": "W", "model": "claude-opus-5-5", "rep": "2", "opened": ["playbook", "poteto-mode", "pr-description"], "skills": [], "agents": 0, "leaks": []}

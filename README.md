@@ -45,7 +45,7 @@ In chat:
 /giggle-mode
 ```
 
-The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Subagents and cloud agents it launches are told to work in `/giggle-mode`.
+The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Agents it starts read giggle-stack's own worker rules (`giggle-mode/worker.md`) in place of poteto-mode's. Every PR body uses the pr-description headings, including in poteto-mode's Opening a PR playbook.
 
 ```text
 /go-deep
@@ -120,6 +120,7 @@ giggle-stack/hooks/check-pr-body.py
 giggle-stack/hooks/hooks.json
 giggle-stack/hooks/cursor.json
 giggle-stack/skills/giggle-mode/SKILL.md
+giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/go-deep/SKILL.md
 giggle-stack/skills/make-verification-video/SKILL.md
 giggle-stack/skills/make-verification-video/reference.md
