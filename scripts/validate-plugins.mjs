@@ -103,7 +103,15 @@ for (const entry of Object.values(marketplaces).flatMap((m) => m.plugins ?? []))
   sources.set(resolve(root, entry.source), entry.name);
 }
 
+// Codex stores an installed plugin under its version, so the Cursor and Codex manifests must each name one.
+const requiredVersion = [".cursor-plugin/plugin.json", ".codex-plugin/plugin.json"];
 for (const [pluginDir, name] of sources) {
+  for (const path of requiredVersion) {
+    const manifest = resolve(pluginDir, path);
+    if (existsSync(manifest) && loadJSON(manifest).version === undefined) {
+      fail(`Plugin "${name}": ${manifest.slice(root.length + 1)} has no version`);
+    }
+  }
   const versions = manifestPaths
     .map((path) => resolve(pluginDir, path))
     .filter((path) => existsSync(path))

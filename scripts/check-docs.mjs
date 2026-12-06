@@ -6,12 +6,12 @@
 // at $PSTACK_REPO (default .pstack). Exits 1 when the docs drift.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, posix, relative } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = join(ROOT, "giggle-stack", "skills");
-const UPSTREAM = join(ROOT, process.env.PSTACK_REPO ?? ".pstack");
+const UPSTREAM = resolve(ROOT, process.env.PSTACK_REPO ?? ".pstack");
 
 // Commands that ship with Cursor, Claude Code, Codex, or JetBrains Junie, not in a plugin. Add a name only after a
 // public doc shows it.

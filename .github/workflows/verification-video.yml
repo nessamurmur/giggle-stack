@@ -37,7 +37,8 @@ jobs:
       - name: Install the toolchain
         run: bash setup.sh
 
+      # verify.py needs numpy, which setup.sh installs into its venv.
       - name: Test scripts
         run: |
-          python3 -m unittest -v scripts/test_fixes.py
+          ~/.cache/make-verification-video/venv/bin/python -m unittest -v scripts/test_fixes.py
           node --test scripts/record.test.mjs
