@@ -58,9 +58,9 @@ class Manifests(unittest.TestCase):
         for label in ("cursor marketplace", "claude marketplace"):
             m = load(MANIFESTS[label])
             self.assertRegex(m["name"], KEBAB)
+            self.assertEqual(m["plugins"][0]["source"].removeprefix("./"), "giggle-stack", label)
             for p in m["plugins"]:
                 self.assertRegex(p["name"], KEBAB)
-                self.assertEqual(p["source"].removeprefix("./"), "giggle-stack", label)
         for label in ("cursor plugin", "codex plugin"):
             m = load(MANIFESTS[label])
             self.assertRegex(m["name"], KEBAB)

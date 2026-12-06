@@ -1,7 +1,8 @@
 """What giggle-stack needs from pstack and cursor-team-kit, checked against a cursor/plugins checkout.
 
 Run from the repo root: PSTACK_REPO=.pstack python3 -m unittest tests/test_pstack_contract.py -v
-PSTACK_REPO is a cursor/plugins checkout. CI checks it out at .pstack.
+PSTACK_REPO is a cursor/plugins checkout at the pinned commit. CI checks it out at .pstack.
+The pin is the pstack entry in .claude-plugin/marketplace.json.
 """
 import json
 import os
@@ -22,6 +23,40 @@ TREES = {"cursor": "pstack", "claude code": "harness/pstack/claude-code"}
 def read(*parts):
     with open(os.path.join(*parts)) as f:
         return f.read()
+
+
+def pin():
+    """The pstack entry in the Claude marketplace: the cursor/plugins commit giggle-stack is tested on."""
+    plugins = json.loads(read(ROOT, ".claude-plugin", "marketplace.json"))["plugins"]
+    return next(p for p in plugins if p["name"] == "pstack")
+
+
+class Pin(unittest.TestCase):
+    def test_giggle_stack_installs_the_pinned_pstack(self):
+        """Installing giggle-stack in Claude Code installs pstack from this marketplace, at the pinned commit."""
+        plugins = json.loads(read(ROOT, ".claude-plugin", "marketplace.json"))["plugins"]
+        self.assertIn("pstack", plugins[0]["dependencies"])
+        source = pin()["source"]
+        self.assertEqual(source["source"], "git-subdir")
+        self.assertEqual(source["url"], "https://github.com/cursor/plugins.git")
+        self.assertEqual(source["path"], TREES["claude code"])
+        self.assertRegex(source["sha"], r"^[0-9a-f]{40}$")
+
+
+@unittest.skipUnless(os.path.isdir(os.path.join(UPSTREAM, "pstack")),
+                     "set PSTACK_REPO to a cursor/plugins checkout")
+class PinnedCheckout(unittest.TestCase):
+    def test_checkout_is_the_pin(self):
+        """The other contract tests read the pstack that users install."""
+        head = subprocess.run(["git", "-C", UPSTREAM, "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+        self.assertEqual(head, pin()["source"]["sha"])
+
+    def test_pin_names_the_pinned_version(self):
+        """Both pstack trees at the pinned commit carry the version the marketplace entry names."""
+        for harness, tree in TREES.items():
+            with self.subTest(harness=harness):
+                self.assertEqual(json.loads(read(UPSTREAM, tree, "plugin.json"))["version"], pin()["version"])
 
 
 @unittest.skipUnless(os.path.isdir(os.path.join(UPSTREAM, "pstack")),

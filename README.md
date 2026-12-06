@@ -17,6 +17,13 @@ Install both from the Cursor marketplace, and leave them installed:
 /add-plugin cursor-team-kit
 ```
 
+### pstack version
+
+giggle-stack is tested on one pstack. The pstack entry in `.claude-plugin/marketplace.json` pins it, by cursor/plugins commit and pstack version. CI tests against that commit, and the eval in `evals/pstack-baseline-2026-12` ran on it. A newer pstack arrives as a pull request that moves the pin, after CI and the eval pass ([CONTRIBUTING.md](CONTRIBUTING.md#bumping-pstack)).
+
+- **Claude Code** installs pstack from this marketplace, at the pinned commit, when you install giggle-stack. Uninstall `pstack@cursor-plugins` if you have it, or both copies load.
+- **Cursor** has no way to pin a plugin version, so `/add-plugin pstack` installs the newest. A weekly CI job fails when cursor/plugins ships a pstack or cursor-team-kit newer than the pin, so the gap shows up.
+
 Import this repo as a Team Marketplace (Teams or Enterprise). On Enterprise, a team admin does this.
 
 1. Open Dashboard → Plugins & MCPs.
@@ -70,7 +77,7 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
-Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
+Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
