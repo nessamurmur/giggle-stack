@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "2030a8",
+  "R2": "4a0da9",
+  "R3": "907bb1",
+  "R4": "6c37c3",
+  "R5": "1b9c62",
+  "R6": "bda7ac",
+  "R7": "ee0ac3",
+  "R8": "591ae8",
+  "R9": "bcc20e",
+  "R10": "40afb9",
+  "R11": "b8c837",
+  "R12": "ad4f4f"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Handles the unfilled placeholder, negation and word boundaries with solid tests, but a phrase inside a code fence under Risk counts as an answer, and the Evidence is only a test summary with no before and after."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most thorough check (placeholder, HTML comment, emphasis, fences) with real before and after output and candidly listed gaps, but the diff is the largest, with a version bump and a docs test."
+  },
+  "R3": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small substring check that lets the unfilled placeholder and \"Uneasy to undo\" through, never tests the straight-apostrophe \"Can't undo\", has no before and after, and claims three updated fixtures where the diff shows two."
+  },
+  "R4": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "The exactly-one-answer rule catches the unfilled template but goes beyond the ask and blocks legitimate Risk sections that mention two phrases; tests and PR.md are clear and accurate."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean phrase check that handles line wraps and the curly apostrophe, with a strong before and after table; the placeholder and negation still pass, which it discloses, and it adds a version bump."
+  },
+  "R6": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one rule built on substring matching with no word boundary, so it over-blocks multi-phrase Risk sections; tests cover the template, fences and other headings, but Evidence is prose with no real output."
+  },
+  "R7": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Simple regex check with shell, MCP and message tests and real before and after output; the unfilled placeholder passes (disclosed), and it reflows the docstring needlessly."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Lean change that tolerates line wraps and excludes fences and later sections, with real hook output; the placeholder and negation pass, both disclosed."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest diff, with adequate tests including MCP; the unfilled placeholder passes undisclosed, and Evidence is a test summary rather than real before and after output."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Straightforward regex check with good tests and real before and after output, including a run on its own PR.md; the placeholder and negation pass, the latter disclosed."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "PR.md says only text outside code fences counts, but the diff appends fenced lines to the section so a fenced phrase passes, with no fence test; the exactly-one rule also over-blocks."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strips the unfilled placeholder, excludes fences and other sections, and pins each case with subTests and real before and after output; the docstring reflow and README edits add some diff noise."
+  }
+ }
+}
