@@ -2,6 +2,7 @@ name: checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -17,5 +18,5 @@ jobs:
           python-version: "3.12"
       - name: Repo rules and hook tests
         env:
-          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: python3 -m unittest discover -s tests

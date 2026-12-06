@@ -25,9 +25,17 @@ def findings(text):
             yield "has %s: %r. %s" % (what, text.splitlines()[line - 1].strip()[:80], fix), line
 
 
+def github_event():
+    path = os.environ.get("GITHUB_EVENT_PATH")
+    if not path:
+        return {}
+    with open(path) as f:
+        return json.load(f)
+
+
 class PublicText(unittest.TestCase):
     def test_tracked_files(self):
-        for rel in git("ls-files").split():
+        for rel in git("ls-files", "-z").split("\0")[:-1]:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
                 text = f.read()
             for problem, line in findings(text):
@@ -35,7 +43,8 @@ class PublicText(unittest.TestCase):
                     self.fail("%s:%d %s." % (rel, line, problem))
 
     def test_commit_messages(self):
-        base = os.environ.get("BASE_REF")
+        before = github_event().get("before", "")
+        base = os.environ.get("BASE_REF") or (before if before.strip("0") else "")
         if not base:
             self.skipTest("set BASE_REF to check this branch's commit messages")
         for sha in git("rev-list", "%s..HEAD" % base).split():
@@ -44,17 +53,14 @@ class PublicText(unittest.TestCase):
                     self.fail("commit %s message %s, then reword the commit." % (sha[:7], problem))
 
     def test_pull_request_text(self):
-        event = os.environ.get("GITHUB_EVENT_PATH")
-        if not event:
-            self.skipTest("runs in GitHub Actions")
-        with open(event) as f:
-            pr = json.load(f).get("pull_request")
+        pr = github_event().get("pull_request")
         if not pr:
-            self.skipTest("not a pull request event")
+            self.skipTest("runs on a GitHub Actions pull request event")
         for field in ("title", "body"):
             for problem, line in findings(pr.get(field) or ""):
                 with self.subTest(field=field, line=line):
-                    self.fail("pull request %s line %d %s, then rerun this check." % (field, line, problem))
+                    self.fail("pull request %s line %d %s, then save the edit. Saving reruns "
+                              "this check." % (field, line, problem))
 
 
 if __name__ == "__main__":
