@@ -5,10 +5,6 @@ on:
   push:
     branches: [main]
 
-env:
-  # The cursor/plugins revision that holds the pstack and cursor-team-kit giggle-stack runs on, and Cursor's schemas.
-  PSTACK_REF: main
-
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -16,6 +12,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # The cursor/plugins commit that holds the pstack and cursor-team-kit giggle-stack is tested on, and Cursor's
+      # schemas. The pin is the pstack entry in the Claude marketplace, which Claude Code also installs from.
+      - name: Read the pstack pin
+        run: echo "PSTACK_REF=$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' .claude-plugin/marketplace.json)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
         with:
@@ -37,6 +38,9 @@ jobs:
 
       - name: Validate plugin definitions
         run: node scripts/validate-plugins.mjs
+
+      - name: Validate the Claude marketplace
+        run: npx --yes @anthropic-ai/claude-code@2.1.337 plugin validate .
 
       - name: Check docs
         run: node scripts/check-docs.mjs

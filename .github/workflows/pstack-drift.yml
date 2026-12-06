@@ -1,0 +1,32 @@
+name: pstack drift
+
+# Fails when cursor/plugins main has moved past the pinned commit, so a pstack bump is a deliberate pull request.
+# Cursor installs pstack from Cursor's marketplace at whatever is newest, so this is also how we learn that
+# Cursor users run a pstack giggle-stack has not been tested on.
+
+on:
+  schedule:
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare the pin with cursor/plugins main
+        run: |
+          pinned=$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' .claude-plugin/marketplace.json)
+          latest=$(git ls-remote https://github.com/cursor/plugins.git refs/heads/main | cut -f1)
+          versions() {
+            for manifest in harness/pstack/claude-code/plugin.json cursor-team-kit/.cursor-plugin/plugin.json; do
+              curl -fsSL "https://raw.githubusercontent.com/cursor/plugins/$1/$manifest" | jq -r '.name + " " + .version'
+            done | paste -sd, -
+          }
+          echo "Pinned $pinned: $(versions "$pinned")"
+          echo "Latest $latest: $(versions "$latest")"
+          if [ "$(versions "$pinned")" != "$(versions "$latest")" ]; then
+            echo "::error::cursor/plugins main has a new pstack or cursor-team-kit. Bump the pin in .claude-plugin/marketplace.json to $latest, as CONTRIBUTING.md describes."
+            exit 1
+          fi
