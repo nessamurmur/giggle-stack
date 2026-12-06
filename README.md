@@ -135,6 +135,7 @@ giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
 tests/test_check_pr_body.py
 tests/test_pstack_contract.py
+tests/test_public_text.py
 tests/test_repo_rules.py
 scripts/validate-plugins.mjs
 scripts/check-docs.mjs
