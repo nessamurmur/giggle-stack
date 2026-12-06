@@ -104,6 +104,7 @@ Under Risk, answer "Can we undo it?" with easy to undo, hard to undo, or can't u
 ## Layout
 
 ```text
+.github/workflows/checks.yml
 CHANGELOG.md
 .cursor-plugin/marketplace.json
 .claude-plugin/marketplace.json
@@ -133,9 +134,7 @@ giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
-tests/test_check_pr_body.py
-tests/test_pstack_contract.py
-tests/test_repo_rules.py
+tests/
 scripts/validate-plugins.mjs
 scripts/check-docs.mjs
 .github/workflows/
