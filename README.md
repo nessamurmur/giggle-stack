@@ -135,6 +135,8 @@ giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
 tests/test_check_pr_body.py
 tests/test_repo_rules.py
+.github/workflows/pr-lint.yml
+.github/pr-lint/
 ```
 
 `evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md), results (RESULTS.md) and an inventory of the text under test (INVENTORY.md).
