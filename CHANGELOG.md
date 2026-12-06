@@ -2,6 +2,11 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.4.1
+
+- Antigravity CLI installs `giggle-stack` directly with `agy plugin install ./giggle-stack` via `giggle-stack/plugin.json` and root `giggle-stack/hooks.json`.
+- `check-pr-body.py` reads Antigravity's `PreToolUse` `toolCall` payloads and returns JSON `allow` or `deny` decisions.
+
 ## 0.4.0
 
 - giggle-mode has its own worker. Agents it starts read `giggle-mode/worker.md`, not poteto-mode's. The worker keeps pstack's rules, adds Usefulness and the Gate, and asks for the `pr-description` body.

@@ -43,10 +43,20 @@ def cursor_pre(command, cwd="/tmp"):
                  "tool_input": {"command": command, "working_directory": cwd}}, **CURSOR_EXTRA)
 
 
+def antigravity(command, cwd="/tmp"):
+    return {"hookEventName": "PreToolUse", "cwd": cwd, "stepIdx": 1,
+            "toolCall": {"id": "toolu_01", "name": "run_command", "args": {"CommandLine": command}}}
+
+
 class Base(unittest.TestCase):
     def blocked(self, payload, env=None):
         code, out, err = run(payload, env=env)
-        if "cursor_version" in payload or payload.get("sandbox") is False:
+        if "toolCall" in payload or "hookEventName" in payload:
+            self.assertEqual(code, 0, err)
+            res = json.loads(out)
+            self.assertEqual(res["decision"], "deny")
+            self.assertIn("pr-description", res["reason"])
+        elif "cursor_version" in payload or payload.get("sandbox") is False:
             self.assertEqual(code, 0, err)
             self.assertEqual(json.loads(out)["permission"], "deny")
             self.assertIn("pr-description", json.loads(out)["agent_message"])
@@ -57,12 +67,14 @@ class Base(unittest.TestCase):
     def allowed(self, payload, env=None):
         code, out, err = run(payload, env=env)
         self.assertEqual(code, 0, err)
-        if "cursor_version" in payload or payload.get("sandbox") is False:
+        if "toolCall" in payload or "hookEventName" in payload:
+            self.assertEqual(json.loads(out)["decision"], "allow")
+        elif "cursor_version" in payload or payload.get("sandbox") is False:
             self.assertEqual(json.loads(out)["permission"], "allow")
         return err
 
     def each(self, command, good):
-        for make in (claude, codex, cursor_shell, cursor_pre):
+        for make in (claude, codex, cursor_shell, cursor_pre, antigravity):
             (self.allowed if good else self.blocked)(make(command))
 
 
@@ -245,11 +257,14 @@ class Mcp(Base):
             return dict(codex(""), tool_name="mcp__plugin_g_github__" + tool, tool_input=args)
         if harness == "cursor_pre":
             return dict(cursor_pre(""), tool_name="MCP:" + tool, tool_input=args)
+        if harness == "antigravity":
+            return {"hookEventName": "PreToolUse", "cwd": "/tmp", "stepIdx": 1,
+                    "toolCall": {"id": "toolu_01", "name": "mcp_github_" + tool, "args": args}}
         return dict({"hook_event_name": "beforeMCPExecution", "tool_name": tool, "mcp_server_name": "github",
                      "tool_input": json.dumps(args)}, **CURSOR_EXTRA)
 
     def each(self, tool, args, good):
-        for h in ("claude", "codex", "cursor_pre", "cursor_mcp"):
+        for h in ("claude", "codex", "cursor_pre", "cursor_mcp", "antigravity"):
             (self.allowed if good else self.blocked)(self.call(h, tool, args))
 
     def test_create(self):
@@ -286,6 +301,17 @@ class Matchers(unittest.TestCase):
                        "glab -R group/proj mr update 3 --fill",
                        "gh pr create --body x"):
             self.assertRegex(sample, rx, sample)
+
+    def test_antigravity_matcher(self):
+        repo = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(repo, "giggle-stack", "hooks.json")) as fh:
+            agy_hooks = json.load(fh)
+        pat = agy_hooks["pr-description"]["PreToolUse"][0]["matcher"]
+        rx = re.compile(pat)
+        for sample in ("run_command", "mcp_github_create_pull_request", "mcp__gitlab__update_merge_request"):
+            self.assertRegex(sample, rx, sample)
+        for skip in ("read_file", "edit_file"):
+            self.assertNotRegex(skip, rx, skip)
 
 
 PHRASE = "H2 headings (## Why, ## Summary, ## Evidence, ## Risk)"
