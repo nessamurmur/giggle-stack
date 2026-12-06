@@ -35,7 +35,7 @@ Show the answer, don't assert it. For a UI or CLI change, the proof is a video f
 
 ## Worker
 
-giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder. If the agent cannot read that folder (a cloud agent without giggle-stack), paste `worker.md` and the body of `principle-usefulness` in place of that line. Follow poteto-mode for the rest of the kickoff and how you spawn agents.
+giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder. If the agent cannot read that folder (a cloud agent without giggle-stack), paste in place of that line the bodies of `worker.md`, this file's Gate, the `pr-description` template, and `principle-usefulness`. Follow poteto-mode for the rest of the kickoff and how you spawn agents.
 
 ## PR body
 
