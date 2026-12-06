@@ -66,8 +66,8 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Tool | Skill | Hook |
 | --- | --- | --- |
 | Claude Code | Loads from the plugin as `giggle-stack:pr-description`. | `giggle-stack/hooks/hooks.json` loads with the plugin. |
-| Codex | Loads from the plugin. | `giggle-stack/hooks/hooks.json`, named in `.codex-plugin/plugin.json`. Codex skips a hook until you review it once. Open `/hooks` and trust it. |
-| Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
+| Codex | Loads from the plugin. | `giggle-stack/hooks/hooks.json`, named in `giggle-stack/.codex-plugin/plugin.json`. Codex skips a hook until you review it once. Open `/hooks` and trust it. |
+| Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `giggle-stack/.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
 Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
@@ -134,6 +134,7 @@ giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
 tests/test_check_pr_body.py
+tests/test_doc_paths.py
 tests/test_pstack_contract.py
 tests/test_repo_rules.py
 scripts/validate-plugins.mjs
