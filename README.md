@@ -2,15 +2,15 @@
 
 Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review.
 
-Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
+Official pstack stays installed, and so does cursor-team-kit where you have it. This repo does not copy pstack's principles, playbooks, or other skills.
 
 ## Requires
 
-The official `pstack` plugin and `cursor-team-kit`. pstack holds `poteto-mode` and `unslop`. cursor-team-kit holds `/deslop`. Before a commit, `/giggle-mode` runs `unslop` on the prose and `deslop` on the diff.
+The official `pstack` plugin. pstack holds `poteto-mode` and `unslop`. `cursor-team-kit` is optional: it holds `/deslop`. Before a commit, `/giggle-mode` runs `unslop` on the prose and `deslop` on the diff. Without cursor-team-kit, as in Claude Code, it runs `unslop` on the diff too.
 
 ## Install
 
-Install both from the Cursor marketplace, and leave them installed:
+In Cursor, install both from the marketplace, and leave them installed:
 
 ```text
 /add-plugin pstack
@@ -70,7 +70,7 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
-Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
+Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. Add pstack with `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. cursor-team-kit has no Claude Code build. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 

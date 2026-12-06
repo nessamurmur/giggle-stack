@@ -139,7 +139,8 @@ class Skills(unittest.TestCase):
                 with open(os.path.join(folder, fn)) as f:
                     text = f.read()
                 for target in re.findall(r"\]\(([^)#\s]+\.md)", text) + re.findall(r"`(\.\./[\w-]+/SKILL\.md)`", text):
-                    if target.startswith("http") or "poteto-mode" in target:
+                    # poteto-mode and unslop live in pstack, found next to its setup-pstack skill.
+                    if target.startswith("http") or "poteto-mode" in target or "unslop" in target:
                         continue
                     with self.subTest(file="%s/%s" % (name, fn), link=target):
                         self.assertTrue(os.path.exists(os.path.normpath(os.path.join(folder, target))))

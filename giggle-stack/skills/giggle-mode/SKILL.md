@@ -15,7 +15,7 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode`.
 
-**Requires** `pstack` and `cursor-team-kit`. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
+**Requires** `pstack`. `cursor-team-kit` is optional. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, do not stop: use pstack's `unslop` in its place. Wherever poteto-mode or a playbook says to run `/deslop`, read `../unslop/SKILL.md` relative to the `setup-pstack` directory and apply it to the diff. `unslop` is slash-only, so find it by that path, not in the skill list.
 
 ## Principle added
 
