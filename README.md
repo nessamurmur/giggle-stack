@@ -134,10 +134,16 @@ giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
 tests/test_check_pr_body.py
+tests/test_pstack_contract.py
 tests/test_repo_rules.py
+scripts/validate-plugins.mjs
+scripts/check-docs.mjs
+.github/workflows/
 ```
 
 `evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md), results (RESULTS.md) and an inventory of the text under test (INVENTORY.md).
+
+CI runs the checks in `.github/workflows/`, ported from the ones [cursor/plugins](https://github.com/cursor/plugins) runs on pstack. They check out cursor/plugins at `PSTACK_REF` to read Cursor's manifest schemas and the pstack that giggle-mode builds on. [CONTRIBUTING.md](CONTRIBUTING.md) runs them locally.
 
 Same split as [cursor/plugins](https://github.com/cursor/plugins): marketplace manifest at the repo root, plugin manifest inside the plugin directory, skills at `skills/<name>/SKILL.md`.
 

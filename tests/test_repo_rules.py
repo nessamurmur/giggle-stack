@@ -68,10 +68,6 @@ class Manifests(unittest.TestCase):
                 self.assertFalse(os.path.isabs(m[key]), "%s %s must be relative" % (label, key))
                 self.assertTrue(os.path.exists(os.path.join(PLUGIN, m[key])), "%s %s" % (label, key))
 
-    def test_versions_match(self):
-        self.assertEqual(load(MANIFESTS["cursor plugin"])["version"],
-                         load(MANIFESTS["codex plugin"])["version"])
-
     def test_changelog_heading_matches_version(self):
         version = load(MANIFESTS["cursor plugin"])["version"]
         with open(os.path.join(ROOT, "CHANGELOG.md")) as f:

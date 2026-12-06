@@ -1,0 +1,50 @@
+name: Validate plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  # The cursor/plugins revision that holds the pstack and cursor-team-kit giggle-stack runs on, and Cursor's schemas.
+  PSTACK_REF: main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          repository: cursor/plugins
+          ref: ${{ env.PSTACK_REF }}
+          path: .pstack
+          sparse-checkout: |
+            schemas
+            pstack
+            harness/pstack
+            cursor-team-kit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-save --no-package-lock ajv ajv-formats
+
+      - name: Validate plugin definitions
+        run: node scripts/validate-plugins.mjs
+
+      - name: Check docs
+        run: node scripts/check-docs.mjs
+
+      - name: Test repo rules and the PR body hook
+        env:
+          BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
+        run: python3 -m unittest -v tests/test_repo_rules.py tests/test_check_pr_body.py
+
+      - name: Check what giggle-stack needs from pstack
+        run: python3 -m unittest -v tests/test_pstack_contract.py

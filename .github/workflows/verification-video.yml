@@ -1,0 +1,38 @@
+name: Test make-verification-video
+
+on:
+  pull_request:
+    paths:
+      - "giggle-stack/skills/make-verification-video/**"
+      - ".github/workflows/verification-video.yml"
+  push:
+    branches: [main]
+    paths:
+      - "giggle-stack/skills/make-verification-video/**"
+      - ".github/workflows/verification-video.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: giggle-stack/skills/make-verification-video
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/make-verification-video
+          key: mvv-${{ runner.os }}-${{ hashFiles('giggle-stack/skills/make-verification-video/setup.sh') }}
+
+      - name: Install the toolchain
+        run: bash setup.sh
+
+      - name: Test scripts
+        run: |
+          python3 -m unittest -v scripts/test_fixes.py
+          node --test scripts/record.test.mjs
