@@ -2,13 +2,17 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
-## 0.4.3
+## 0.4.4
 
 - `/go-deep` runs only when you type it, and replaces pstack's `/sharpen`, which asks the same four questions. Its rewritten prompt now asks the agent to settle by experiment any choice an experiment can settle.
 - Usefulness is now the tracer bullet, around the three things pstack lacks: prod is the bar, slice by what a user does, grow from real use. Lines that restated or contradicted pstack's principles are gone (keeping every slice usable, skipping layers, the old-path red flag, the comparison with Sequence Work into Verifiable Units).
 - Delegates follow giggle's `worker.md` where poteto-mode differs. They run as `poteto-agent`, which reads poteto-mode, so before this they could pick up poteto-mode's worker and PR headings.
 - In Codex, `go-deep`, `giggle-mode` and `principle-usefulness` stay out of implicit invocation through an `openai.yaml` in each skill (`giggle-stack/skills/go-deep/agents/openai.yaml` and the same file in the other two), since Codex ignores `disable-model-invocation`.
 - Contract tests fail when pstack changes any of these.
+
+## 0.4.3
+
+- The PR body hook checks a body piped in from a file (`cat pr.md | gh pr create -F -`, `gh pr create -F - < pr.md`). It used to allow these unchecked.
 
 ## 0.4.2
 
