@@ -1,6 +1,6 @@
 {
   "name": "giggle-stack",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness (thin vertical slices usable on prod, thickened from use). Also /go-deep, /pr-description with a hook that checks PR bodies, and make-verification-video for short narrated videos that show a change working.",
   "author": {
     "name": "NJ"

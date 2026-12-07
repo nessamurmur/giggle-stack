@@ -112,6 +112,21 @@ class Shell(Base):
         self.each("cat <<'EOF' | gh pr create -t t -F -\n%s\nEOF" % GOOD, True)
         self.each("cat <<'EOF' | gh pr create -t t -F -\n%s\nEOF" % BAD, False)
 
+    def test_stdin_from_file(self):
+        d = tempfile.mkdtemp()
+        for name, text in (("good.md", GOOD), ("bad.md", BAD)):
+            with open(os.path.join(d, name), "w") as f:
+                f.write(text)
+        for shape in ("cat {d}/{f} | gh pr create -t t -F -", "cat {d}/{f} |& gh pr create -t t -F -",
+                      "gh pr create -t t --body-file - < {d}/{f}", "gh pr create -t t -F - <{d}/{f}",
+                      "glab mr create -t t --description-file - < {d}/{f}",
+                      "cat {d}/{f} |\n  gh pr create -t t -F -", "cat {d}/{f} |&\n  gh pr create -t t -F -"):
+            with self.subTest(shape=shape):
+                self.each(shape.format(d=d, f="good.md"), True)
+                self.each(shape.format(d=d, f="bad.md"), False)
+        # A file read in an earlier statement, not piped, still can't be seen.
+        self.allowed(claude("cat %s/bad.md; gh pr create -t t -F -" % d))
+
     def test_file_written_in_same_command(self):
         cmd = "cat > /tmp/nope-%d.md <<'EOF'\n%s\nEOF\ngh pr create -t t -F /tmp/nope-%d.md"
         pid = os.getpid()

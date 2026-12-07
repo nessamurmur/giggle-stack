@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.4.3
+
+- The PR body hook checks a body piped in from a file (`cat pr.md | gh pr create -F -`, `gh pr create -F - < pr.md`). It used to allow these unchecked.
+
 ## 0.4.2
 
 - Antigravity CLI installs `giggle-stack` directly with `agy plugin install ./giggle-stack` via `giggle-stack/plugin.json` and root `giggle-stack/hooks.json`.
