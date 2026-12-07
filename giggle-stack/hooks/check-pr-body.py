@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Block a PR or MR body that skips the pr-description template.
 
-One script for Claude Code, Codex, and Cursor. It reads the hook JSON on stdin,
-finds the body of a `gh pr create|edit`, `glab mr create|update`, or a GitHub or
-GitLab MCP create or update call, and checks for the H2 headings (## Why,
-## Summary, ## Evidence, ## Risk). A bad body is blocked: Cursor gets a JSON deny, Claude Code
-and Codex get exit code 2 with the message on stderr. Anything the script
-cannot read is allowed, and the reason goes to stderr and to the file named by
-PR_DESCRIPTION_HOOK_LOG. Set PR_DESCRIPTION_HOOK=off to turn the check off.
+One script for Claude Code, Codex, Cursor, and Antigravity. It reads the hook
+JSON on stdin, finds the body of a `gh pr create|edit`, `glab mr create|update`,
+or a GitHub or GitLab MCP create or update call, and checks for the H2 headings
+(## Why, ## Summary, ## Evidence, ## Risk). A bad body is blocked: Cursor and
+Antigravity get a JSON deny, Claude Code and Codex get exit code 2 with the
+message on stderr. Anything the script cannot read is allowed, and the reason
+goes to stderr and to the file named by PR_DESCRIPTION_HOOK_LOG. Set
+PR_DESCRIPTION_HOOK=off to turn the check off.
 """
 import json
 import os
@@ -735,8 +736,11 @@ def risk_answers_undo(body):
 
 def mcp_body(name, args):
     """Return (what, body or None), or None when the tool is not a PR tool."""
-    short = re.split(r"__|:", name)[-1].lower()
+    low = name.lower()
+    short = re.split(r"__|:", low)[-1]
     if short not in MCP_TOOLS:
+        short = next((t for t in MCP_TOOLS if low.startswith("mcp_") and low.endswith("_" + t)), None)
+    if not short:
         return None
     if isinstance(args, str):
         args = json.loads(args)
@@ -748,16 +752,26 @@ def mcp_body(name, args):
 
 def check(data):
     """Return the names of the bodies that fail, as (what, missing headings)."""
-    name = data.get("tool_name") or ""
-    args = data.get("tool_input") or {}
     cwd = data.get("cwd") or os.getcwd()
-    if isinstance(args, dict) and "command" in args and not name.startswith(("mcp", "MCP")):
-        bodies = shell_bodies(args["command"], cwd)
-    elif data.get("command") and not name:  # Cursor beforeShellExecution
-        bodies = shell_bodies(data["command"], cwd)
+    tc = data.get("toolCall")
+    if isinstance(tc, dict):
+        name, args = tc.get("name") or "", tc.get("args") or {}
+        if name == "run_command" and isinstance(args, dict) and "CommandLine" in args:
+            bodies = shell_bodies(args["CommandLine"], cwd)
+        else:
+            if name == "call_mcp_tool" and isinstance(args, dict):
+                name, args = args.get("ToolName") or "", args.get("Arguments") or {}
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     else:
-        found = mcp_body(name, args) if name else None
-        bodies = [found] if found else []
+        name, args = data.get("tool_name") or "", data.get("tool_input") or {}
+        if isinstance(args, dict) and "command" in args and not name.startswith(("mcp", "MCP")):
+            bodies = shell_bodies(args["command"], cwd)
+        elif data.get("command") and not name:  # Cursor beforeShellExecution
+            bodies = shell_bodies(data["command"], cwd)
+        else:
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     failures = []
     for what, body in bodies:
         if body is None:
@@ -777,12 +791,15 @@ def check(data):
 
 def main():
     data = json.load(sys.stdin)
+    agy = isinstance(data.get("toolCall"), dict) or "hookEventName" in data
     cursor = ("cursor_version" in data or "workspace_roots" in data
               or (data.get("hook_event_name") or "P")[:1].islower()
               or ("command" in data and "tool_name" not in data))
     failures = [] if os.environ.get("PR_DESCRIPTION_HOOK") == "off" else check(data)
     if not failures:
-        if cursor:
+        if agy:
+            print(json.dumps({"decision": "allow"}))
+        elif cursor:
             print(json.dumps({"permission": "allow"}))
         return 0
     what, missing = failures[0]
@@ -801,6 +818,9 @@ def main():
     msg = ("The body for `%s` does not follow the pr-description skill. %s Load the "
            "pr-description skill, fix the body, then run the command again. Do not set "
            "PR_DESCRIPTION_HOOK=off to get past this." % (what, problem))
+    if agy:
+        print(json.dumps({"decision": "deny", "reason": msg}))
+        return 0
     if cursor:
         print(json.dumps({"permission": "deny", "user_message": msg, "agent_message": msg}))
         return 0
