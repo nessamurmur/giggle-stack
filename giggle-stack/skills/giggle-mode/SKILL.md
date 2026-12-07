@@ -2,8 +2,8 @@
 name: giggle-mode
 description: >-
   NJ's agent style on top of pstack. /giggle-mode follows poteto-mode in
-  full and adds Usefulness: thin vertical slices usable on prod, thickened
-  from use. Use for /giggle-mode or requests to work in this style.
+  full and adds Usefulness: tracer bullets, with prod as the bar, slices
+  named by user outcome, and growth from real use. Use for /giggle-mode or requests to work in this style.
 disable-model-invocation: true
 mode: true
 icon: lightbulb
@@ -23,7 +23,7 @@ Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode
 
 Poteto-mode's principle set, plus **Usefulness** under **Core**, immediately after **Experience First**:
 
-- **Usefulness.** Planning a product, feature, or repo, or slicing tickets and PRs. Build thin vertical slices a user can use on prod today, then thicken what usage proves.
+- **Usefulness.** Planning a product, feature, or repo, or slicing tickets and PRs. Fire a tracer bullet: prod is the bar, slice by what a user does, and grow from real use.
 
 Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file). Load it when you apply it.
 

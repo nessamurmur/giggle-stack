@@ -52,7 +52,9 @@ The agent loads pstack's `poteto-mode` and follows it (principles, triggers, pla
 Explain how this feature works.
 ```
 
-`/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right. It shows you the rewritten prompt and waits for you to edit it or say run.
+`/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right. It shows you the rewritten prompt and waits for you to edit it or say run. It runs only when you type it. In Codex, type `$go-deep`.
+
+`/go-deep` replaces pstack's `/sharpen`, which asks the same four questions. Use `/go-deep`. It also says to stop until you edit the prompt or say run, which `/sharpen` does not.
 
 ### Verification videos
 
@@ -60,9 +62,13 @@ Explain how this feature works.
 
 ## Usefulness
 
-Build a skateboard, then a bicycle, then a car. The first slice is something a user can use on prod that day. Thicken what people touch. Cut what they never reach.
+Usefulness is the tracer bullet from *The Pragmatic Programmer*: one thin thread through every part of the system, kept and grown, unlike a prototype. It says three things pstack does not:
 
-A chat app's first thread is one hardcoded room, no auth, and a posted message visible on prod. Plan tickets as threads, not layers. Each day's work, PR, or stack is one thread, and it is finished before a new layer starts.
+- **Prod is the bar.** A thread counts when a user can run it end to end on prod.
+- **Slice by what a user does.** Tickets and PRs are named as user outcomes, not layers.
+- **Grow from real use.** What users do on prod aims the next change.
+
+A chat app's first tracer is one hardcoded room with no auth, where a message one user posts on prod shows up for another.
 
 ## PR descriptions
 
@@ -121,7 +127,9 @@ giggle-stack/hooks/hooks.json
 giggle-stack/hooks/cursor.json
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
+giggle-stack/skills/giggle-mode/agents/openai.yaml
 giggle-stack/skills/go-deep/SKILL.md
+giggle-stack/skills/go-deep/agents/openai.yaml
 giggle-stack/skills/make-verification-video/SKILL.md
 giggle-stack/skills/make-verification-video/reference.md
 giggle-stack/skills/make-verification-video/setup.sh
@@ -140,6 +148,7 @@ giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+giggle-stack/skills/principle-usefulness/agents/openai.yaml
 evals/ablation-2026-12/
 evals/pstack-baseline-2026-12/
 tests/
