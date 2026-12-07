@@ -20,6 +20,7 @@ MANIFESTS = {
     "cursor marketplace": ".cursor-plugin/marketplace.json",
     "claude marketplace": ".claude-plugin/marketplace.json",
 }
+UNLISTED = {"README.md", "LICENSE", "CONTRIBUTING.md", ".gitignore"}
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 
@@ -95,10 +96,23 @@ class Manifests(unittest.TestCase):
             for name in public:
                 with self.subTest(where=where, skill=name):
                     self.assertIn(name, text)
-        layout = readme.split("## Layout", 1)[1]
-        for name in skill_names():
-            with self.subTest(layout=name):
-                self.assertIn("giggle-stack/skills/%s/SKILL.md" % name, layout)
+
+    def test_layout_matches_tree(self):
+        with open(os.path.join(ROOT, "README.md")) as f:
+            block = f.read().split("## Layout", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+        entries = [line.strip() for line in block.splitlines() if line.strip()]
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split("\0")[:-1]
+        for entry in entries:
+            if not os.path.exists(os.path.join(ROOT, entry)):
+                with self.subTest(entry=entry):
+                    self.fail("README Layout lists %s, which does not exist. Remove it." % entry)
+        for rel in tracked:
+            if rel in UNLISTED or any(rel == e or (e.endswith("/") and rel.startswith(e)) for e in entries):
+                continue
+            with self.subTest(file=rel):
+                self.fail("%s is not in the README Layout. Add it, or add its folder with a "
+                          "trailing /." % rel)
 
     def test_version_bumped_when_plugin_changes(self):
         base = os.environ.get("BASE_REF")
