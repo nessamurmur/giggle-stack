@@ -72,12 +72,13 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 
 | Tool | Skill | Hook |
 | --- | --- | --- |
+| Antigravity CLI | Loads from the plugin (`giggle-stack/plugin.json`). | `giggle-stack/hooks.json` loads with the plugin. |
 | Claude Code | Loads from the plugin as `giggle-stack:pr-description`. | `giggle-stack/hooks/hooks.json` loads with the plugin. |
 | Codex | Loads from the plugin. | `giggle-stack/hooks/hooks.json`, named in `giggle-stack/.codex-plugin/plugin.json`. Codex skips a hook until you review it once. Open `/hooks` and trust it. |
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `giggle-stack/.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 
-Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Claude Code and Codex. The marketplace installs and the Cursor hook are untested.
+Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack` and `cursor-team-kit`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, and Codex. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
@@ -114,6 +115,8 @@ Under Risk, answer "Can we undo it?" with easy to undo, hard to undo, or can't u
 CHANGELOG.md
 .cursor-plugin/marketplace.json
 .claude-plugin/marketplace.json
+giggle-stack/plugin.json
+giggle-stack/hooks.json
 giggle-stack/.cursor-plugin/plugin.json
 giggle-stack/.codex-plugin/plugin.json
 giggle-stack/hooks/check-pr-body.py
