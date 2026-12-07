@@ -142,10 +142,7 @@ giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 evals/ablation-2026-12/
 evals/pstack-baseline-2026-12/
-tests/test_check_pr_body.py
-tests/test_doc_paths.py
-tests/test_pstack_contract.py
-tests/test_repo_rules.py
+tests/
 scripts/validate-plugins.mjs
 scripts/check-docs.mjs
 .github/workflows/
