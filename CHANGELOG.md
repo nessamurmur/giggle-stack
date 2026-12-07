@@ -4,7 +4,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 
 ## 0.4.0
 
-- giggle-mode has its own worker. Agents it starts read `giggle-mode/worker.md`, not poteto-mode's. The worker keeps pstack's rules, adds Usefulness and the Gate, and asks for the `pr-description` body.
+- giggle-mode has its own worker. Agents it starts read `giggle-stack/skills/giggle-mode/worker.md`, not poteto-mode's. The worker keeps pstack's rules, adds Usefulness and the Gate, and asks for the `pr-description` body.
 - PR bodies use Why, Summary, Evidence, Risk everywhere. giggle-mode overrides the headings in poteto-mode's Opening a PR playbook, so the hook no longer blocks a body pstack asked for.
 - giggle-mode's first tool call reads poteto-mode. Sonnet skipped it in 7 of 9 baseline runs.
 

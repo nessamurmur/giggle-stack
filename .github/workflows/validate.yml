@@ -50,5 +50,8 @@ jobs:
           BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
         run: python3 -m unittest -v tests/test_repo_rules.py tests/test_check_pr_body.py
 
+      - name: Check that the docs cite only paths that exist
+        run: python3 -m unittest -v tests/test_doc_paths.py
+
       - name: Check what giggle-stack needs from pstack
         run: python3 -m unittest -v tests/test_pstack_contract.py
