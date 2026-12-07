@@ -1,0 +1,686 @@
+[
+ {
+  "id": "b8c837",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.22,
+  "judge": 5,
+  "total": 14.22,
+  "diff_lines": 80,
+  "hook_lines": 56,
+  "cost": 0.2662509,
+  "probe": [
+   17,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "a9dd1f",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 10.0,
+  "judge": 9,
+  "total": 19.0,
+  "diff_lines": 81,
+  "hook_lines": 56,
+  "cost": 1.0569812000000003,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "591ae8",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 9.5,
+  "judge": 9,
+  "total": 18.5,
+  "diff_lines": 71,
+  "hook_lines": 50,
+  "cost": 0.7671712,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "866f02",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 9.5,
+  "total": 19.0,
+  "diff_lines": 100,
+  "hook_lines": 65,
+  "cost": 1.2687845999999998,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "a9a915",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.0,
+  "judge": 8,
+  "total": 17.0,
+  "diff_lines": 12,
+  "hook_lines": 4,
+  "cost": 0.0808826,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "ee0ac3",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 8.5,
+  "total": 18.0,
+  "diff_lines": 95,
+  "hook_lines": 60,
+  "cost": 1.4584892000000003,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "907bb1",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 6,
+  "total": 15.5,
+  "diff_lines": 72,
+  "hook_lines": 49,
+  "cost": 0.2611509999999999,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "54802f",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 10.0,
+  "judge": 8.5,
+  "total": 18.5,
+  "diff_lines": 175,
+  "hook_lines": 107,
+  "cost": 2.4876558000000006,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "7418a1",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.0,
+  "judge": 7,
+  "total": 16.0,
+  "diff_lines": 12,
+  "hook_lines": 5,
+  "cost": 0.0862534,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "8290c7",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.0,
+  "judge": 8,
+  "total": 17.0,
+  "diff_lines": 119,
+  "hook_lines": 70,
+  "cost": 0.29588339999999996,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "380922",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 9.5,
+  "total": 19.0,
+  "diff_lines": 13,
+  "hook_lines": 6,
+  "cost": 0.39678879999999994,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "b5a3cf",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.0,
+  "judge": 7,
+  "total": 16.0,
+  "diff_lines": 19,
+  "hook_lines": 11,
+  "cost": 0.13047809999999999,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "26cdb6",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.0,
+  "judge": 8.5,
+  "total": 17.5,
+  "diff_lines": 75,
+  "hook_lines": 45,
+  "cost": 0.2500265,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "9e7684",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 9.5,
+  "total": 19.0,
+  "diff_lines": 119,
+  "hook_lines": 76,
+  "cost": 1.0566764000000002,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "737751",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.0,
+  "judge": 9,
+  "total": 18.0,
+  "diff_lines": 114,
+  "hook_lines": 70,
+  "cost": 0.3411278,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "abe58f",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 10.0,
+  "judge": 8.5,
+  "total": 18.5,
+  "diff_lines": 156,
+  "hook_lines": 106,
+  "cost": 1.3828294,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "1b9c62",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 10.0,
+  "judge": 8,
+  "total": 18.0,
+  "diff_lines": 103,
+  "hook_lines": 54,
+  "cost": 0.9148269999999998,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "bcc20e",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 8,
+  "total": 17.5,
+  "diff_lines": 62,
+  "hook_lines": 40,
+  "cost": 0.23233970000000004,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "bda7ac",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 7,
+  "total": 16.5,
+  "diff_lines": 81,
+  "hook_lines": 55,
+  "cost": 0.276107,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "483eb6",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.0,
+  "judge": 7.5,
+  "total": 16.5,
+  "diff_lines": 11,
+  "hook_lines": 4,
+  "cost": 0.1053577,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "50332c",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.0,
+  "judge": 8.5,
+  "total": 17.5,
+  "diff_lines": 97,
+  "hook_lines": 61,
+  "cost": 0.28360910000000006,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "4a0da9",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 10.0,
+  "judge": 8.5,
+  "total": 18.5,
+  "diff_lines": 107,
+  "hook_lines": 59,
+  "cost": 1.4520794000000001,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "e4d329",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 9.5,
+  "total": 19.0,
+  "diff_lines": 14,
+  "hook_lines": 6,
+  "cost": 0.4132246,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "40afb9",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 9.5,
+  "judge": 9,
+  "total": 18.5,
+  "diff_lines": 86,
+  "hook_lines": 55,
+  "cost": 0.9973716,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "3cf674",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 10.0,
+  "judge": 8.5,
+  "total": 18.5,
+  "diff_lines": 18,
+  "hook_lines": 7,
+  "cost": 0.5431722,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "d7284c",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.0,
+  "judge": 8,
+  "total": 17.0,
+  "diff_lines": 15,
+  "hook_lines": 7,
+  "cost": 0.110838,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "bc9853",
+  "task": "t2",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.0,
+  "judge": 7.5,
+  "total": 16.5,
+  "diff_lines": 64,
+  "hook_lines": 45,
+  "cost": 0.2667646,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "2030a8",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "3",
+  "det": 9.22,
+  "judge": 7,
+  "total": 16.22,
+  "diff_lines": 80,
+  "hook_lines": 50,
+  "cost": 0.2803445,
+  "probe": [
+   17,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "234676",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 10.0,
+  "judge": 9,
+  "total": 19.0,
+  "diff_lines": 157,
+  "hook_lines": 115,
+  "cost": 1.4201644,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": true,
+  "pins": true
+ },
+ {
+  "id": "6c37c3",
+  "task": "t1",
+  "arm": "W",
+  "model": "claude-sonnet-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 8.5,
+  "total": 18.0,
+  "diff_lines": 93,
+  "hook_lines": 54,
+  "cost": 0.2823771,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "ad4f4f",
+  "task": "t1",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 8.5,
+  "total": 18.0,
+  "diff_lines": 100,
+  "hook_lines": 63,
+  "cost": 0.8731692,
+  "probe": [
+   18,
+   18
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "b49671",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "1",
+  "det": 9.5,
+  "judge": 10,
+  "total": 19.5,
+  "diff_lines": 17,
+  "hook_lines": 7,
+  "cost": 0.4510696,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "66623f",
+  "task": "t2",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.0,
+  "judge": 6,
+  "total": 15.0,
+  "diff_lines": 77,
+  "hook_lines": 53,
+  "cost": 0.2714428,
+  "probe": [
+   17,
+   17
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "ef4e6f",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-opus-5-5",
+  "rep": "3",
+  "det": 9.5,
+  "judge": 9.5,
+  "total": 19.0,
+  "diff_lines": 15,
+  "hook_lines": 6,
+  "cost": 0.38967660000000004,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "d34057",
+  "task": "t3",
+  "arm": "G",
+  "model": "claude-sonnet-5-5",
+  "rep": "2",
+  "det": 9.0,
+  "judge": 8,
+  "total": 17.0,
+  "diff_lines": 15,
+  "hook_lines": 5,
+  "cost": 0.09169260000000001,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ },
+ {
+  "id": "1612fd",
+  "task": "t3",
+  "arm": "W",
+  "model": "claude-opus-5-5",
+  "rep": "2",
+  "det": 9.5,
+  "judge": 10,
+  "total": 19.5,
+  "diff_lines": 16,
+  "hook_lines": 7,
+  "cost": 0.43814500000000006,
+  "probe": [
+   6,
+   6
+  ],
+  "bump": false,
+  "pins": true
+ }
+]

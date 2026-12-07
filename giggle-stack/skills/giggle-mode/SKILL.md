@@ -15,7 +15,9 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode`.
 
-**Requires** `pstack` and `cursor-team-kit`. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill, read `../poteto-mode/SKILL.md` relative to its directory, and keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
+**Your first tool call reads poteto-mode's `SKILL.md`**, before any of the task's files, even for a one-line change. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill and read `../poteto-mode/SKILL.md` relative to its directory. Keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full, with the overrides below.
+
+**Requires** `pstack` and `cursor-team-kit`. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
 
 ## Principle added
 
@@ -31,6 +33,10 @@ Plan each day's work, PR, or stack as one usable thread, and finish that thread 
 
 Show the answer, don't assert it. For a UI or CLI change, the proof is a video from `make-verification-video` (`../make-verification-video/SKILL.md` from this file) of a user doing the thread's outcome, attached to the PR's Evidence section. Record it against prod or the closest environment you can reach, and name which one. If you cannot make the video, say so and say what proves the outcome instead.
 
-## Subagents and cloud agents
+## Worker
 
-Follow poteto-mode for how you spawn and kick off agents. Every subagent or cloud agent kickoff says to work in `/giggle-mode`. If the receiving agent may not have giggle-stack installed (any cloud agent), paste the full body of `principle-usefulness` into the kickoff so it applies the principle anyway.
+giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder. If the agent cannot read that folder (a cloud agent without giggle-stack), paste in place of that line the bodies of `worker.md`, this file's Gate, the `pr-description` template, and `principle-usefulness`. Follow poteto-mode for the rest of the kickoff and how you spawn agents.
+
+## PR body
+
+Every PR body follows `pr-description` (`../pr-description/SKILL.md` from this file): `Why`, `Summary`, `Evidence`, `Risk`. These replace the headings in poteto-mode's Opening a PR playbook. giggle-stack's hook blocks the others.

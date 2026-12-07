@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t2",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "26cdb6",
+  "R2": "a9dd1f",
+  "R3": "9e7684",
+  "R4": "234676",
+  "R5": "66623f",
+  "R6": "abe58f",
+  "R7": "866f02",
+  "R8": "54802f",
+  "R9": "8290c7",
+  "R10": "737751",
+  "R11": "bc9853",
+  "R12": "50332c"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Careful pipe-flag approach that validates sources and fails open on `cat < f` and `cat -- f`, but PR.md has no Summary picture, no before/after output and no explicit undo."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact pipeline-stage fix where redirect beats pipe and same-command writes are covered, with real before/after output and a clear Risk; the fail-open tests do not assert the log line."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean stdin_source design with thorough block and fail-open tests, real before/after output and candid disclosure of remaining gaps such as `cat f 2>/dev/null`."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Very thorough (fd numbers, `|&`, process substitution, stray-heredoc fix, all disclosed), but it restructures shell_bodies and scan_segment more than the task needs."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small diff, but `cat -n f |` is read as the plain file, the fail-open tests are thin, PR.md has no picture or before/after, and the Risk claim that a wrong parse always falls back to allow is overstated."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strongest handling of which heredoc feeds stdin, with excellent before/after evidence and a 'not verified' note, but it is the most invasive refactor (heredoc tagging, signature changes and renames)."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Tight pipeline-stage change with multi-file cat, redirect-beats-pipe and same-command-write tests, and a concise PR.md with real before/after output and the loosened heredoc case disclosed."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most edge cases covered and pinned (fd numbers, quoted `<`, heredoc matching, continuation lines) with an honest and detailed Risk, at the cost of a large diff that also touches the shared read_word and the module docstring."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works and is well tested, including line-ending pipes and cat joins, but the piped-tracking logic is convoluted, there is an unused parameter and a double scan, and PR.md has no picture, no before/after and no undo statement."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Solid source resolution with good fail-open and same-command tests, but PR.md leads with the problem, has no before/after output, and its 'An agent can now open a PR\u2026' sentence states the fix backwards."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest change, but it treats a `< file` on any upstream command (such as `sed < f |`) as the body, has a single test with no same-command-write case, and PR.md is bullets with no before/after."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Simple token-based fix with good tests (cd, edit, glab, concat, same-command write, fail-open) that takes the first rather than last `<`, and PR.md has no picture or before/after evidence."
+  }
+ }
+}
