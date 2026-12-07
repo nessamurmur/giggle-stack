@@ -2,10 +2,14 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
-## 0.4.1
+## 0.4.2
 
 - Antigravity CLI installs `giggle-stack` directly with `agy plugin install ./giggle-stack` via `giggle-stack/plugin.json` and root `giggle-stack/hooks.json`.
 - `check-pr-body.py` reads Antigravity's `PreToolUse` `toolCall` payloads and returns JSON `allow` or `deny` decisions.
+
+## 0.4.1
+
+- The PR body hook blocks a body that links to an agent conversation: a claude.ai session or project link, a `Claude-Session:` line, or a projects attribution comment. CI runs the same pattern over commit messages, tracked files, and PR titles and bodies.
 
 ## 0.4.0
 
