@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.4.1
+
+- The PR body hook blocks a body that links to an agent conversation: a claude.ai session or project link, a `Claude-Session:` line, or a projects attribution comment. CI runs the same pattern over commit messages, tracked files, and PR titles and bodies.
+
 ## 0.4.0
 
 - giggle-mode has its own worker. Agents it starts read `giggle-stack/skills/giggle-mode/worker.md`, not poteto-mode's. The worker keeps pstack's rules, adds Usefulness and the Gate, and asks for the `pr-description` body.

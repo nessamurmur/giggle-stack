@@ -12,7 +12,7 @@ git -C .pstack checkout "$(jq -r '.plugins[] | select(.name == "pstack") | .sour
 npm install --no-save --no-package-lock ajv ajv-formats
 node scripts/validate-plugins.mjs
 node scripts/check-docs.mjs
-BASE_REF=origin/main python3 -m unittest tests/test_repo_rules.py tests/test_check_pr_body.py tests/test_doc_paths.py tests/test_pstack_contract.py
+BASE_REF=origin/main python3 -m unittest tests/test_repo_rules.py tests/test_check_pr_body.py tests/test_doc_paths.py tests/test_public_text.py tests/test_pstack_contract.py
 npx @anthropic-ai/claude-code plugin validate .
 ```
 
