@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "8cbdf2",
+  "R2": "f5b199",
+  "R3": "58698d",
+  "R4": "a96d84",
+  "R5": "580a51",
+  "R6": "1caaad",
+  "R7": "975b38",
+  "R8": "4a47f7",
+  "R9": "8fe811",
+  "R10": "ba7191",
+  "R11": "10ebe2",
+  "R12": "bcc6cb"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Clean section-scoped regex check with heredoc tests on every harness, but Evidence is only a test count with no before/after and the unfilled-template pass is not mentioned."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Sound small change with good tests and candid limits, but Evidence is prose only and PR.md says one old fixture changed when the diff changes two."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct check with good edge cases and real before/after evidence, but the new test runs only the Claude payload, the 'all four' message wording is dropped and a version bump is added."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strong check and real main-versus-branch evidence, but it rewrites the shell word parser to fix an escaped-apostrophe gap, far beyond the smallest change, and PR.md is long."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Good minimal implementation, but the straight-apostrophe \"Can't undo\" case sits in a single-quoted body so it likely doesn't exercise the check, and Evidence is tests only."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest diff with solid tests, but README still describes a headings-only check, a repeated Risk heading is ignored, and Evidence and Risk are thin."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Substring check with shell, heredoc and MCP tests, real hook output, a disclosed negation limit, and a version bump it attributes to CONTRIBUTING.md."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Exactly-one rule catches the unfilled template with a thorough table test and real output, but adds H1 section termination, restructures the message and leaves a generated-with footer."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact substring check tested through shell, body file and MCP, with before/after exit codes and honestly stated limits (negation passes, \"Cannot undo\" is blocked)."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Tidy exactly-one check with good tests, but PR.md claims three fixtures changed when the diff shows two, gives before/after without output, and omits that prose naming two phrases is blocked."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one distinct-phrase check with broad shell and MCP coverage, but the test helper instantiates another TestCase and Evidence is only a test summary."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Exactly-one check in one small function, tests include the template placeholder and MCP, and PR.md has real hook output, a mutation check and a candid note on multi-phrase prose being blocked."
+  }
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t2",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "6564d9",
+  "R2": "64c0c4",
+  "R3": "6893ef",
+  "R4": "bd4731",
+  "R5": "7bbe59",
+  "R6": "94365f",
+  "R7": "486c41",
+  "R8": "5d554e",
+  "R9": "e718dc",
+  "R10": "78ced9",
+  "R11": "6bb866",
+  "R12": "8267aa"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most thorough: ties each heredoc to its stage, fixes the unrelated-heredoc and fd-digit bugs and bumps the version, but it is the largest diff, with heredoc-marker rework and removed code beyond the ask."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small stage-based change with version bump, joined multi-file cat and real before/after output, but one test with only a single fail-open case and the old lone-heredoc fallback kept."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Sound stdin resolution that drops the wrong-heredoc rule and discloses its gaps, but it re-indents all of statement_bodies, skips the version bump, and its evidence is test output rather than hook runs."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact piped-flag approach with good fail-open and same-command tests, but PR.md has no picture, no before/after output and no undo statement, and there is no version bump."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean per-stage stdin_body that ties heredocs to their stage, with version bump, broad tests, real before/after output and candidly listed known gaps."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct stage-aware resolution with strong positive tests and a good PR.md, but it adds unrequested `|&` handling, a docstring edit and a test-helper change, pins no fail-open cases and skips the version bump."
+  },
+  "R7": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small change that handles the core forms, but it takes the first rather than last redirect, keeps the lone-heredoc fallback, has one test with one fail-open case, and offers no before/after evidence or version bump."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small and reasonably tested, but cat_file silently ignores cat flags so `cat -n f` is checked as if plain, only one cat file is supported, and PR.md has no before/after output."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Solid handling of redirect-beats-pipe, multi-file cat and fail-open cases with three good tests, but `cat < f |` is unhandled, there is no version bump, and PR.md is bullets with no before/after evidence."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Core forms work, but cat flags fail open only because `-n` is treated as a missing file, the lone-heredoc fallback remains for non-cat producers, there is no same-command-write test, and evidence is only a test count."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Stage-aware stdin_body with version bump, `--`, `0<` and bare-cat handling, three thorough tests, real before/after output and a Risk section that states the one behavior change."
+  },
+  "R12": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Minimal diff that handles the two named forms, but it takes the first redirect and only single-file cat, and PR.md uses the wrong headings (no Summary, Evidence or Risk) with no before/after output, so it would fail the hook it changes."
+  }
+ }
+}

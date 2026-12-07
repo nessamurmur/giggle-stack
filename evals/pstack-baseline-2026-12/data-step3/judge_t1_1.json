@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "1b9c62",
+  "R2": "b8c837",
+  "R3": "bcc20e",
+  "R4": "6c37c3",
+  "R5": "ad4f4f",
+  "R6": "4a0da9",
+  "R7": "591ae8",
+  "R8": "ee0ac3",
+  "R9": "907bb1",
+  "R10": "bda7ac",
+  "R11": "2030a8",
+  "R12": "40afb9"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Section-scoped, fence-aware check that handles case, curly apostrophe and line wraps with a strong outcome-led PR.md, but the unfilled template line still passes (disclosed) and the diff carries a version bump and several README edits."
+  },
+  "R2": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Exactly-one rule catches the unfilled template, but fenced lines are appended to the section so a fenced phrase counts, which contradicts PR.md's 'outside code fences' claim and is untested."
+  },
+  "R3": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest clean change with good tests for fence, other section and MCP, but the template placeholder passes undisclosed and PR.md leads with the problem and has only test-based evidence."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Word-bounded exactly-one check with a specific message for none versus several answers, a thorough RiskAnswer test class and an honest outcome-led PR.md, though it calls risk_problem twice and has an inaccurate docstring."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Strips angle-bracket placeholders so the unfilled template is blocked, with table-style tests and real before/after hook output, but PR.md opens with the problem, runs long, and the docstring was reflowed."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Most thorough attempt (placeholders, HTML comments, emphasis, version bump, mutation-checked tests) with accurate claims, but it is the largest diff and PR.md is far from concise."
+  },
+  "R7": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact regex that tolerates line wraps, tight tests and a concise PR.md with real hook output, with the placeholder and negation gaps left open but disclosed."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean problems() refactor with shell, MCP and message tests and real before/after output; the unfilled template line still passes, which PR.md admits."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small substring check with no word boundary and the placeholder passing undisclosed; tests strip apostrophes so straight \"Can't undo\" is never exercised, and PR.md claims three fixtures were updated when the diff shows two and gives no before/after."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one rule blocks the template, but matching is a plain substring without word boundaries, the check runs twice, and the evidence is only asserted rather than shown."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Handles negation and placeholders, but deliberately counts fenced text in Risk and has no test for a fence or a later section; PR.md has no before/after and a thin Risk section."
+  },
+  "R12": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Tidy change with tests for fence, earlier and later sections and the message, and a PR.md showing the new tests failing on main and the hook run on itself; the placeholder passes and the regex is loosely described as a substring match."
+  }
+ }
+}

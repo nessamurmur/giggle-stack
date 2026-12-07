@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import re
@@ -5,9 +6,13 @@ import subprocess
 import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+HOOK = os.path.join(ROOT, "giggle-stack", "hooks", "check-pr-body.py")
+_spec = importlib.util.spec_from_file_location("check_pr_body", HOOK)
+_hook = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_hook)
+
 PRIVATE = {
-    "an agent session link": (re.compile(r"claude\.ai/code/session_|^Claude-Session:", re.I | re.M),
-                              "Delete the link"),
+    "a link to an agent conversation": (_hook.CONVERSATION_LINK, "Delete the link"),
     "a local home path": (re.compile(r"(?<![\w~.-])(?:/home/[a-z_][\w-]*|/Users/[A-Za-z][\w-]*)/"),
                           "Use a repo-relative path, `~`, or a placeholder like `<repo>`"),
 }

@@ -42,7 +42,8 @@ function report(validate) {
   }
 }
 
-// 1. Validate both marketplaces against the Cursor marketplace schema
+// 1. Validate the Cursor marketplace against Cursor's schema. The Claude marketplace lists pstack from a git
+// source, which Cursor's schema does not allow, so CI checks it with `claude plugin validate` instead.
 const marketplaces = {};
 for (const harness of [".cursor-plugin", ".claude-plugin"]) {
   const path = resolve(root, harness, "marketplace.json");
@@ -51,7 +52,7 @@ for (const harness of [".cursor-plugin", ".claude-plugin"]) {
     continue;
   }
   marketplaces[harness] = loadJSON(path);
-  if (!validateMarketplace(marketplaces[harness])) {
+  if (harness === ".cursor-plugin" && !validateMarketplace(marketplaces[harness])) {
     fail(`${harness}/marketplace.json schema validation failed:`);
     report(validateMarketplace);
   }
@@ -84,7 +85,9 @@ for (const entry of marketplaces[".cursor-plugin"].plugins ?? []) {
 
 // Claude Code finds this plugin's skills and hooks by folder, so a .claude-plugin/plugin.json is optional here.
 // Upstream requires one because pstack's Claude tree ships it.
-for (const entry of marketplaces[".claude-plugin"].plugins ?? []) {
+// The pinned pstack entry has a git source, and tests/test_pstack_contract.py checks it.
+const localEntries = (m) => (m.plugins ?? []).filter((entry) => typeof entry.source === "string");
+for (const entry of localEntries(marketplaces[".claude-plugin"])) {
   const pluginDir = resolve(root, entry.source);
   if (!existsSync(pluginDir)) {
     fail(`Plugin "${entry.name}": Claude marketplace source "${entry.source}" does not exist`);
@@ -99,7 +102,7 @@ for (const entry of marketplaces[".claude-plugin"].plugins ?? []) {
 
 const manifestPaths = [".cursor-plugin/plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "plugin.json"];
 const sources = new Map();
-for (const entry of Object.values(marketplaces).flatMap((m) => m.plugins ?? [])) {
+for (const entry of Object.values(marketplaces).flatMap(localEntries)) {
   sources.set(resolve(root, entry.source), entry.name);
 }
 

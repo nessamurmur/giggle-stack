@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "834b66",
+  "R2": "ea0e85",
+  "R3": "689899",
+  "R4": "240289",
+  "R5": "f05fc4",
+  "R6": "8c61d4",
+  "R7": "a5dba2",
+  "R8": "3a3ffe",
+  "R9": "ca1cee",
+  "R10": "128f6a",
+  "R11": "ad57f0",
+  "R12": "cd3124"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct one-line fix with strip, but the tests have only one negative value and no whitespace case, and PR.md leads with the problem, has no picture, no before/after and no undo statement."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean fix with strip, tests pin all cases, whitespace and negatives including empty and near-miss, and PR.md is outcome-first with real before/after exit codes and a clear undo/affects Risk section."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Good fix and a strong PR.md with a before/after table, but the added whitespace stripping is called out in Risk and not pinned by any test."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works, but adds a helper function for a one-line check, and PR.md leads with the problem and offers only a test count as evidence, with no before/after."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct and well tested, but PR.md has a file-list Summary with no picture, one line of evidence and no undo statement, though it does disclose that whitespace is not trimmed."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct small fix with adequate positive and negative tests, but PR.md leads with the problem and its evidence is only a test count, with no before/after."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with strip, tests cover cases, whitespace and negatives, and PR.md is outcome-first with a before/after table and an explicit undo/affects Risk section; the generated-by footer is minor noise."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct fix with Claude and Cursor payload tests and a strong PR.md, but it bumps the version in two plugin.json files, citing a CONTRIBUTING rule that cannot be checked from the diff."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct one-line fix with strip and a whitespace test, but only one negative value is tested, and PR.md is problem-first with no picture, no before/after and no undo statement."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct fix with thorough tests on both payload types, but PR.md leads with the problem and describes its before/after evidence in prose without showing output."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "The fix is correct, but PR.md has no Summary, Evidence or Risk sections and no before/after, and the tests have a single negative value and do not pin the whitespace stripping."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with thorough tests on both payload types, and PR.md has a code picture, real before/after exit codes and a clear undo/affects Risk section that notes whitespace is not trimmed."
+  }
+ }
+}

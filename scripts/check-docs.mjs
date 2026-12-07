@@ -19,7 +19,7 @@ const EXTERNAL = new Set(["add-plugin", "demo", "hooks", "plugin"]);
 
 const SMALL = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 const CLAIM = /\b(?:(all|has|of|ships|the|with) )?(\d+|[a-z]+) (skills|principles)\b/gi;
-const SLASH = /(?<=^|[\s`(|"'>])\/(?:giggle-stack:|pstack:)?([a-z][a-z0-9-]*)(?![\w/<-])/gm;
+const SLASH = /(?<=^|[\s`(|"'>])\/(?:giggle-stack:|pstack:)?([a-z][a-z0-9-]*)(?![\w/<-]|\.\w)/gm;
 const LINK = /\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
 
 function names(dir, keep) {

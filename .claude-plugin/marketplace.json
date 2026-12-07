@@ -4,13 +4,28 @@
     "name": "NJ"
   },
   "metadata": {
-    "description": "NJ's agent style on top of pstack. Requires the official pstack plugin."
+    "description": "NJ's agent style on top of pstack. Installs pstack at the version giggle-stack is tested on."
   },
   "plugins": [
     {
       "name": "giggle-stack",
       "source": "./giggle-stack",
-      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /go-deep, /pr-description with a hook for PR bodies, and make-verification-video."
+      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /go-deep, /pr-description with a hook for PR bodies, and make-verification-video.",
+      "dependencies": [
+        "pstack"
+      ]
+    },
+    {
+      "name": "pstack",
+      "version": "0.15.51",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/cursor/plugins.git",
+        "path": "harness/pstack/claude-code",
+        "ref": "main",
+        "sha": "ab87fbc2134ca71833bfb23e44ac4cb398960053"
+      },
+      "description": "pstack, pinned to the cursor/plugins commit giggle-stack is tested on. Bumped on purpose, after CI and the eval pass."
     }
   ]
 }

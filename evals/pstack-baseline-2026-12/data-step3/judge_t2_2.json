@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t2",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "bc9853",
+  "R2": "abe58f",
+  "R3": "8290c7",
+  "R4": "234676",
+  "R5": "26cdb6",
+  "R6": "737751",
+  "R7": "54802f",
+  "R8": "866f02",
+  "R9": "9e7684",
+  "R10": "50332c",
+  "R11": "a9dd1f",
+  "R12": "66623f"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small piped-flag change that covers both forms and `cat < f`, but the tests skip same-command writes and most fail-open cases, and PR.md has no before/after output."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Very thorough, with heredoc index tagging and real before/after output, but it is the largest rewrite and also changes existing heredoc and plain-redirect handling."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Handles multi-file cat, a pipe ending a line and fail-open cases with good tests, but the piped bookkeeping is fiddly and PR.md has no before/after output or undo statement."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Pipeline/stage refactor that handles fd numbers, `|&` and redirect-over-pipe, with strong tests and a PR.md that shows before/after and discloses the stray-heredoc behaviour change; larger than needed."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Compact token-based fix with multi-file cat that fails open sensibly, but `cat < f` is not read, same-command writes are untested, and Evidence is only a test count."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Contained change with solid tests, including same-command writes and no-log assertions, but Evidence has no before/after output and the Why wording is confusing."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most exhaustive on fd numbers, quoted `<` and redirect-over-pipe, with a before/after table and candid risks, but it is a broad parser rewrite that touches `read_word` and admits a heredoc regression."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean stage-based design with multi-file cat and cat chains, good tests, and a concise PR.md with real before/after output and a disclosed loosened case; moderate refactor."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Stage-based fix with strong tests (paths with spaces, all payload shapes, fail-open) and a PR.md with before/after output that names the remaining gaps; moderate refactor."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small change with decent tests, but it takes the first bare `<` token rather than the last, does not read `cat < f`, and PR.md has no before/after output."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Pipeline-whole approach with a good before/after PR.md, but only one test with no logged-allow assertions, and PR.md opens with a stray title line."
+  },
+  "R12": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small diff, but it ignores cat flags such as `-n`, has thin fail-open tests and no before/after output, and the Risk claim that a wrong parse always falls back to allow is overstated."
+  }
+ }
+}

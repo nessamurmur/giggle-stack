@@ -33,6 +33,12 @@ HEREDOC = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?)^[ \t]*\3[ \t]*$"
                      re.S | re.M)
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.*)$")
+# A link to an agent conversation: any claude.ai URL but the bare product page, a
+# Claude-Session trailer, or the projects attribution marker. tests/test_public_text.py
+# runs the same pattern over commits, tracked files, and PR text in CI.
+CONVERSATION_LINK = re.compile(
+    r"claude\.ai/(?!code/?(?![\w/-]))[\w/-]|^[ \t]*Claude-Session:|claude-projects-attrib(?:ution)",
+    re.I | re.M)
 
 
 class Undeterminable(Exception):
@@ -760,7 +766,9 @@ def check(data):
             note("allowed %s: heredoc inside a shell -c string could not be read" % what)
             continue
         missing = missing_headings(body)
-        if missing:
+        if CONVERSATION_LINK.search(body):
+            failures.append((what, "link"))
+        elif missing:
             failures.append((what, missing))
         elif not risk_answers_undo(body):
             failures.append((what, "undo"))
@@ -778,7 +786,11 @@ def main():
             print(json.dumps({"permission": "allow"}))
         return 0
     what, missing = failures[0]
-    if missing == "undo":
+    if missing == "link":
+        problem = ("It links to an agent conversation (a claude.ai session or project link, "
+                   "a Claude-Session line, or an attribution comment). Delete it: PR text never "
+                   "links to agent conversations.")
+    elif missing == "undo":
         problem = ("The ## Risk section must answer \"Can we undo it?\" with Easy to undo, "
                    "Hard to undo, or Can't undo, then say why in one sentence.")
     else:
