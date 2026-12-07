@@ -119,7 +119,8 @@ class Shell(Base):
                 f.write(text)
         for shape in ("cat {d}/{f} | gh pr create -t t -F -", "cat {d}/{f} |& gh pr create -t t -F -",
                       "gh pr create -t t --body-file - < {d}/{f}", "gh pr create -t t -F - <{d}/{f}",
-                      "glab mr create -t t --description-file - < {d}/{f}"):
+                      "glab mr create -t t --description-file - < {d}/{f}",
+                      "cat {d}/{f} |\n  gh pr create -t t -F -", "cat {d}/{f} |&\n  gh pr create -t t -F -"):
             with self.subTest(shape=shape):
                 self.each(shape.format(d=d, f="good.md"), True)
                 self.each(shape.format(d=d, f="bad.md"), False)

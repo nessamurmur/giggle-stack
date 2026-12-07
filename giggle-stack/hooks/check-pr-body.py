@@ -94,8 +94,8 @@ def split_statements(text, pipes=False):
             i += 2
             continue
         if c in ("\n", ";") or text.startswith("&&", i) or text.startswith("||", i) or c in ("|", "&"):
-            if c == "&" and not "".join(buf).strip() and seps and seps[-1] == "|":
-                i += 1  # `|&` pipes stderr too: still a pipe
+            if c in ("&", "\n") and not "".join(buf).strip() and seps and seps[-1] == "|":
+                i += 1  # `|&` pipes stderr too, and a pipe may wrap to the next line
                 continue
             parts.append("".join(buf))
             seps.append("|" if c == "|" and not text.startswith("||", i) else ";")
