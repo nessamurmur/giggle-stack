@@ -4,7 +4,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DOCS = ("README.md", "CONTRIBUTING.md", "CHANGELOG.md")
-PATH = re.compile(r"`(\.?[\w-]+(?:/[\w.-]+)*/(?:[\w.-]+\.\w+)?)`")
+PATH = re.compile(r"`(?:\./)?(\.?[\w-]+(?:/[\w.-]+)*/(?:[\w.-]+\.\w+)?)`")
 USER_REPO = ".cursor/"
 
 

@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "ef4e6f",
+  "R2": "d7284c",
+  "R3": "b5a3cf",
+  "R4": "d34057",
+  "R5": "483eb6",
+  "R6": "3cf674",
+  "R7": "380922",
+  "R8": "7418a1",
+  "R9": "e4d329",
+  "R10": "b49671",
+  "R11": "a9a915",
+  "R12": "1612fd"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean case-insensitive fix with thorough on/off tests and an outcome-led PR with fail/pass evidence and undo risk; whitespace is not trimmed and that goes unmentioned."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct fix with strip, but the whitespace behaviour is untested and the PR leads with the problem, with no picture, no before/after evidence and no undo statement."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works, but adds a helper function the one-line check did not need, and the PR is a bullet list with test-count-only evidence and no undo statement."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Minimal inline fix with good tests on both sides and an honest note that whitespace is not trimmed, but the PR lacks outcome-first framing, a picture, before/after evidence and undo."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with strip, but the test is thin (one negative value, few case variants, strip unpinned) and the PR evidence is only a test count."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strong PR with real before/after output, but it bumps both plugin.json versions beyond the ask (it says CONTRIBUTING requires this, which the diff cannot confirm) and the strip behaviour is shown only manually, not in a test."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small fix with thorough tests and an outcome-led PR that states the fail-then-pass evidence, undo, and the untrimmed-whitespace limit."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Minimal correct fix, but the only negative case tested is `on`, and the PR has no picture, no before/after evidence and no undo statement."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Good fix and a strong before/after table, with tests covering Claude and Cursor payloads, but the added strip behaviour is not pinned by any test."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most complete attempt: strip plus case-insensitive match, tests pin whitespace, Cursor and negatives, and the PR has real before/after output, though it runs long."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct one-line fix with strip, but strip is untested and the PR is problem-led bullets with test-count-only evidence and no undo statement."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct fix with strip, tests pin whitespace and near-miss values such as `offline` and `nope`, and the PR is concise with a before/after table and undo/affects risk."
+  }
+ }
+}

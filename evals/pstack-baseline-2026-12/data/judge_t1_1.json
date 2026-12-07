@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "580a51",
+  "R2": "10ebe2",
+  "R3": "8fe811",
+  "R4": "a96d84",
+  "R5": "bcc6cb",
+  "R6": "f5b199",
+  "R7": "4a47f7",
+  "R8": "975b38",
+  "R9": "58698d",
+  "R10": "1caaad",
+  "R11": "8cbdf2",
+  "R12": "ba7191"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Clean any-of regex scoped to Risk outside fences with good edge tests, but an unfilled template line still passes (disclosed) and Evidence is test claims only, with no before/after output."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one rule blocks the unfilled template and is tested through shell and MCP with subTests, but PR.md opens with the problem and has no before/after output."
+  },
+  "R3": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Any-of substring match lets the unfilled template through without saying so, but the tests cover shell, body file and MCP, and PR.md is outcome-led with before/after exit codes and accurate counts."
+  },
+  "R4": {
+   "correctness": 1,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "The Risk check works (any-of), but it ships with a large unrequested rewrite of the shell word parser that touches every inline body; PR.md is honest and evidenced but long because of that."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact exactly-one check with template, fence, later-section and MCP cases pinned, and an outcome-led PR.md with real hook output whose claims match the diff."
+  },
+  "R6": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small any-of change that also accepts \"cant undo\" and the unfilled template, and PR.md says one fixture changed when the diff changes two, with only prose before/after."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Exactly-one check with a thorough named-case test class and real hook output in PR.md, but it adds untested H1 section termination, restructures the deny message and leaves a generated-with footer."
+  },
+  "R8": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Any-of substring check with no handling or mention of the unfilled template, but the tests cover shell and MCP and PR.md shows real deny output and discloses the negation gap."
+  },
+  "R9": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Any-of regex that needlessly lowercases the existing missing-headings message and drops \"all four\", with the new test run only on the Claude payload, though PR.md's claims check out."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest diff, with an any-of regex that lets the template through, a stale README line, and a PR.md that leads with the problem, offers tests-only evidence and has a thin Risk section."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Tidy single-function any-of check with solid cross-harness tests, but the template gap is unaddressed and PR.md has no before/after evidence and only a brief Risk section."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Exactly-one check that keeps missing_headings and tests the template case, but PR.md claims three fixtures changed when the diff shows two, and its before/after is prose only."
+  }
+ }
+}
