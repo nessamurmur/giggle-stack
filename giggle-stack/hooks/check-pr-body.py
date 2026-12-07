@@ -68,10 +68,12 @@ def split_heredocs(command):
     return HEREDOC.sub(cut, command), found
 
 
-def split_statements(text):
+def split_statements(text, pipes=False):
     """Split on newlines and shell separators outside quotes. A backslash
-    before a newline is a continuation, not a boundary."""
+    before a newline is a continuation, not a boundary. With pipes=True, yield
+    (statement, the statement piped into it or None) instead."""
     parts, buf, quote, i, n = [], [], None, 0, len(text)
+    seps = []
     while i < n:
         c = text[i]
         if quote:
@@ -92,14 +94,25 @@ def split_statements(text):
             i += 2
             continue
         if c in ("\n", ";") or text.startswith("&&", i) or text.startswith("||", i) or c in ("|", "&"):
+            if c == "&" and not "".join(buf).strip() and seps and seps[-1] == "|":
+                i += 1  # `|&` pipes stderr too: still a pipe
+                continue
             parts.append("".join(buf))
+            seps.append("|" if c == "|" and not text.startswith("||", i) else ";")
             buf = []
             i += 2 if text.startswith(("&&", "||"), i) else 1
             continue
         buf.append(c)
         i += 1
     parts.append("".join(buf))
-    return [p for p in parts if p.strip()]
+    if not pipes:
+        return [p for p in parts if p.strip()]
+    out = []
+    for k, part in enumerate(parts):
+        if part.strip():
+            piped = parts[k - 1] if k and seps[k - 1] == "|" and parts[k - 1].strip() else None
+            out.append((part, piped))
+    return out
 
 
 def split_pipes(text):
@@ -558,11 +571,28 @@ def body_from_value(value, heredocs, stmt, names):
     return text
 
 
-def body_from_file(path, heredocs, cwd, writes):
+def stdin_file(stmt, piped):
+    """The file a statement reads on stdin: `< file`, or `cat file |` before it."""
+    tokens = tokenize(stmt)
+    for k, t in enumerate(tokens[:-1]):
+        if t == "<":
+            return tokens[k + 1]
+    if piped:
+        words = tokenize(piped)
+        files = [w for w in words[1:] if not w.startswith("-")]
+        plain = not any(w.startswith("<") for w in words)
+        if words and os.path.basename(words[0]) == "cat" and len(files) == 1 and plain:
+            return files[0]
+    return None
+
+
+def body_from_file(path, heredocs, cwd, writes, stdin=None):
     if path == "-":
+        if stdin:
+            return body_from_file(stdin, heredocs, cwd, writes)
         if len(heredocs) == 1:
             return heredocs[0][0]
-        raise Undeterminable("body comes from stdin, not a heredoc")
+        raise Undeterminable("body comes from stdin, not a heredoc or a file")
     if path.startswith(("$", "`")) or re.search(r"[\$`]", path):
         raise Undeterminable("body file is a command substitution or variable")
     target = norm_path(path, cwd)
@@ -611,10 +641,10 @@ def shell_bodies(command, cwd):
     """Yield (what, body or None) for each PR or MR command in a shell string."""
     text, heredocs = split_heredocs(command)
     writes = []
-    for stmt in split_statements(text):
+    for stmt, piped in split_statements(text, pipes=True):
         register_writes(stmt, cwd, heredocs, writes)
         register_plain_redirects(stmt, cwd, heredocs, writes)
-        yield from statement_bodies(stmt, cwd, heredocs, writes)
+        yield from statement_bodies(stmt, cwd, heredocs, writes, stdin_file(stmt, piped))
         tokens = tokenize(stmt)
         if tokens and tokens[0] == "cd" and len(tokens) > 1:
             nxt = tokens[1]
@@ -645,7 +675,7 @@ def c_script(tokens, i):
     return None
 
 
-def statement_bodies(stmt, cwd, heredocs, writes):
+def statement_bodies(stmt, cwd, heredocs, writes, stdin=None):
     tokens = tokenize(stmt)
     for i, tok in enumerate(tokens):
         cli = os.path.basename(tok)
@@ -680,7 +710,7 @@ def statement_bodies(stmt, cwd, heredocs, writes):
             if body is not None:
                 yield what, body_from_value(body, heredocs, stmt, flags["body"])
             elif file_ is not None:
-                yield what, body_from_file(file_, heredocs, cwd, writes)
+                yield what, body_from_file(file_, heredocs, cwd, writes, stdin)
             elif fill and (creating or cli == "glab"):
                 yield what, ""  # --fill builds the body from commit messages
             elif creating:
