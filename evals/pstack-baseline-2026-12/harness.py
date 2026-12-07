@@ -22,6 +22,9 @@ UPSTREAM = os.environ.get("PSTACK_REPO", os.path.join(REPO, ".pstack"))
 BASE = "85e88f7"            # the giggle-stack snapshot candidates work on
 GIGGLE = "9402a87"          # the giggle-stack plugin under test (main on 2026-12-06)
 WORKER = "5966226"          # step 3: giggle-stack's own worker (0.4.0); after the squash merge, fetch refs/pull/<n>/head
+MAIN = "72af122"            # main after step 3 (0.4.0), the baseline for later changes
+OVERLAPS = "dcb7bef"        # 0.4.4: go-deep slash-only, Usefulness as a tracer bullet, worker.md precedence. Pre-squash commit;
+                            # its skills match PR 25's head 719c852, so archive that if dcb7bef is gone
 UPSTREAM_REF = "ab87fbc"    # cursor/plugins: pstack 0.15.51 and cursor-team-kit
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
 REPS = 3
@@ -32,6 +35,8 @@ ARMS = {
     "P": {"plugins": ["pstack", "cursor-team-kit"], "mode": "/poteto-mode"},
     "G": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": GIGGLE},
     "W": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": WORKER},
+    "M": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": MAIN},
+    "O": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": OVERLAPS},
 }
 if os.environ.get("ONLY"):
     ARMS = {a: ARMS[a] for a in os.environ["ONLY"].split(",")}

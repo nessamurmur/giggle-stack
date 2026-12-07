@@ -138,10 +138,22 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), name)
                 self.assertTrue(fm.get("description"))
                 hidden = fm.get("disable-model-invocation") == "true"
-                if name.startswith("principle-") or name == "giggle-mode":
+                # go-deep stops and waits for the user, so only the user may start it.
+                if name.startswith("principle-") or name in ("giggle-mode", "go-deep"):
                     self.assertTrue(hidden, "%s must set disable-model-invocation: true" % name)
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)
+
+    def test_hidden_skills_are_hidden_in_codex(self):
+        """Codex ignores disable-model-invocation and reads its policy from agents/openai.yaml instead."""
+        for name in skill_names():
+            if frontmatter(name).get("disable-model-invocation") != "true":
+                continue
+            with self.subTest(name):
+                path = os.path.join(SKILLS, name, "agents", "openai.yaml")
+                self.assertTrue(os.path.isfile(path), "%s needs agents/openai.yaml" % name)
+                with open(path) as f:
+                    self.assertRegex(f.read(), r"(?m)^policy:\n\s+allow_implicit_invocation: false\s*$")
 
     def test_relative_links_resolve(self):
         """A skill that points at another file or skill points at one that exists."""

@@ -116,6 +116,32 @@ class Pstack(unittest.TestCase):
         self.assertIn(line, read(SKILLS, "giggle-mode", "SKILL.md"))
         self.assertIn(line, read(SKILLS, "giggle-mode", "worker.md"))
 
+    def test_go_deep_replaces_sharpen(self):
+        """go-deep and pstack's sharpen ask the same four questions. The README names the one to use, and both stay
+        slash-only, so the agent never picks between them on its own."""
+        self.assertIn("`/go-deep` replaces pstack's `/sharpen`", read(ROOT, "README.md"))
+        self.assertIn("disable-model-invocation: true", read(SKILLS, "go-deep", "SKILL.md"))
+        for harness, tree in TREES.items():
+            with self.subTest(harness=harness):
+                sharpen = read(UPSTREAM, tree, "skills", "sharpen", "SKILL.md")
+                self.assertIn("deeper, not bigger", sharpen, "sharpen changed job; recheck the go-deep overlap")
+                self.assertIn("disable-model-invocation: true", sharpen)
+
+    def test_worker_wins_over_poteto_mode_for_delegates(self):
+        """A delegate runs as poteto-agent, which reads poteto-mode's SKILL.md after giggle's worker.md. poteto-mode
+        points its kickoffs at its own worker.md and its PRs at the Opening a PR headings, so worker.md must say it
+        wins on both."""
+        for harness, tree in TREES.items():
+            with self.subTest(harness=harness):
+                agent = read(UPSTREAM, tree, "agents", "poteto-agent.md")
+                self.assertIn("`poteto-mode` skill's `SKILL.md`", agent,
+                              "poteto-agent no longer reads poteto-mode; recheck worker.md's precedence line")
+        worker = read(SKILLS, "giggle-mode", "worker.md")
+        line = next(l for l in worker.splitlines() if "this file wins" in l)
+        for rule in ("poteto-mode's `worker.md`", "Opening a PR"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, line)
+
 
 class Worker(unittest.TestCase):
     def test_worker_pr_body_passes_the_hook(self):

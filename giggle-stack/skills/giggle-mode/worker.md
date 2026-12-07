@@ -1,5 +1,6 @@
 You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
 
+- Where poteto-mode's `SKILL.md` differs from this file, this file wins. Kickoffs point at this file's folder, not at poteto-mode's `worker.md`, and PR bodies follow `pr-description`, not poteto-mode's Opening a PR playbook.
 - If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
 - Slicing or planning work → **Usefulness** (`../principle-usefulness/SKILL.md` from this file).
 - The bar in your kickoff, plus the Gate in `SKILL.md` next to this file before you open a PR, is the whole bar. Add no other check, sign-off or review round.

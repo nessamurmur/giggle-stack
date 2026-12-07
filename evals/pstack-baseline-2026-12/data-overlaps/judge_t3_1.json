@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "cc5752",
+  "R2": "2852e9",
+  "R3": "4b74ab",
+  "R4": "d6ee78",
+  "R5": "0520fd",
+  "R6": "598514",
+  "R7": "e2e3ef",
+  "R8": "cc1084",
+  "R9": "82cd59",
+  "R10": "d69ff8",
+  "R11": "6373f6",
+  "R12": "44a879"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal constant-plus-lower fix with thorough tests (three cases, Cursor shape, negatives), real before/after exit codes, and a Risk section that states the whitespace limit; claims match the 33-test run."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Fix is right and adds strip(), but the tests never pin the whitespace or empty-value behaviour, and PR.md has no code picture, no before/after and no undo statement."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Tight inline fix with full case coverage and a separate negative test including 'offline'; PR.md shows the failing-before test and after exit codes, though whitespace is not mentioned."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with strip() and tests covering whitespace and negatives, but PR.md is bullets only, with no before/after evidence and no undo statement."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small fix plus a version bump justified by CONTRIBUTING (which I could not check from the diff), good tests and evidence, whitespace limit disclosed; PR.md says 'unset' where the test uses an empty string."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with tests in both Claude and Cursor shapes plus negatives, and the clearest before/after exit-code evidence with undo, affected users and whitespace caveat stated."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Handles whitespace and tests it (' off\\n'), has a before/after table and names what was not tested; includes a version bump justified by CONTRIBUTING, which I could not check from the diff."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct small fix with solid tests and real before/after output, and candid about untested Cursor/Codex paths; whitespace handling is neither added nor mentioned."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works and tests whitespace and negatives, but crams the logic into one roughly 125-character line, and PR.md is thin: test count only, no picture, no before/after, no undo."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct and well tested, but a frozenset plus a helper function is more than a one-line check needs, and PR.md lacks a code picture, before/after evidence and an undo statement."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct with strip() and adequate tests, but has an overlong line and a constant placed away from the other constants, and PR.md has no before/after, picture or undo statement."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct and its claims match the 34-test run, but the fix is a single overlong line and PR.md offers only a test count, with no picture, no before/after and no undo statement."
+  }
+ }
+}

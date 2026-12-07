@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "b44b6b",
+  "R2": "ebd1db",
+  "R3": "109350",
+  "R4": "bd700a",
+  "R5": "1b023b",
+  "R6": "a1e857",
+  "R7": "76b257",
+  "R8": "090bb0",
+  "R9": "978c26",
+  "R10": "911383",
+  "R11": "d4e563",
+  "R12": "a6b639"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one regex check that skips fences and catches the unfilled template, but the test strips apostrophes so the straight \"Can't undo\" is never exercised, and the Evidence is prose rather than real output."
+  },
+  "R2": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Any-of substring check lets the unfilled template line and \"not easy to undo\" pass, which the PR discloses; tests cover shell, MCP and the message, and the Evidence shows real before and after output."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Handles fences, other sections and the angle-bracket placeholder with a shared case table across shell and MCP, but adds H1 termination, placeholder stripping, a docstring reflow and a version bump beyond the smallest change."
+  },
+  "R4": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest diff with a word-bounded any-of regex, but a Risk section listing all three options still passes (disclosed), and the Evidence has no real before and after output."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Clean substring any-of check with real command output in Evidence, but the unfilled template passes and the PR only discloses the \"not easy to undo\" gap."
+  },
+  "R6": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Exactly-one check catches the template, but it deliberately counts answers inside code fences against the hook's convention, adds extra code to do so, leaves that unpinned by tests, and has no before and after output; the PR is candid about it."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Word-bounded exactly-one check that skips fences and reports a missing Risk heading separately, with tests for the template, two answers, a later section and a fence; the Evidence is prose only."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Word-bounded exactly-one check with solid edge-case tests and accurate claims, but the Evidence is prose rather than captured output."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Exactly-one check with a dedicated test class and an MCP case, but it also changes the deny message to join all failures, edits the Base test helper, and leaves SKILL.md without the new rule."
+  },
+  "R10": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Substring any-of check that joins wrapped lines and is well tested, with real before and after output, but the unfilled template and \"not easy to undo\" pass, as the PR says."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Exactly-one check with whitespace normalisation and good tests, but the Risk section says \"Not easy to undo\" is both not accepted and counted as \"Easy to undo\", and the deny message says \"Start it with\" when position is not checked."
+  },
+  "R12": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Substring any-of check with shell and MCP tests and real before and after output, candid about the unrepeated subagent run, but the unfilled template passes and that is not mentioned."
+  }
+ }
+}
