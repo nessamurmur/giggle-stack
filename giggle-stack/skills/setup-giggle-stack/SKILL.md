@@ -9,17 +9,18 @@ Use this in place of `/setup-pstack`. Run it once per machine, and again after a
 
 ## 1. Find pstack
 
-Find the visible `setup-pstack` skill. Its folder is next to pstack's other skills, the same anchor `/giggle-mode` uses to find `poteto-mode`. If it is missing, say how to install pstack, then stop:
+Find the visible `setup-pstack` skill. Its folder is next to pstack's other skills, the same anchor `/giggle-mode` uses to find `poteto-mode`. If it is missing, say how to install pstack, skip step 2, and go on with step 3:
 
 - Claude Code: `/plugin install giggle-stack@giggle-stack` installs the pinned pstack with it.
 - Cursor: `/add-plugin pstack`.
 - OpenCode: the clone steps in giggle-stack's README, under OpenCode.
+- Codex and Antigravity CLI: pstack ships no plugin for them. Say that `/giggle-mode` needs pstack and won't run here until it has one.
 
 In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `pstack@cursor-plugins` as well as `pstack@giggle-stack`, both copies load and the unpinned one can win. Tell the user to run `/plugin uninstall pstack@cursor-plugins`. Don't run it yourself.
 
 ## 2. Models
 
-Read `setup-pstack`'s `SKILL.md` and follow its steps up to and including the one headed **Confirm**, with its harness adapter. It writes the per-role model rule that `poteto-mode` reads. Skip its optional offers of a verification skill and a formal verification skill. Step 5 here covers proof for giggle-stack.
+Only in Cursor and Claude Code. pstack's model rule has a place to live and a reader only there, so in any other tool skip this step with one line saying the agents there run on the session's model. Read `setup-pstack`'s `SKILL.md` and follow its steps up to and including the one headed **Confirm**, with its harness adapter. It writes the per-role model rule that `poteto-mode` reads. Skip its optional offers of a verification skill and a formal verification skill. Step 5 here covers proof for giggle-stack.
 
 ## 3. deslop
 
@@ -37,8 +38,8 @@ The hook that checks PR bodies runs `python3`. Run `python3 --version`. If it fa
 
 `/giggle-mode`'s Gate proves a UI or CLI change with a video from `make-verification-video`, which needs a one-time install. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other proof there.
 
-On Linux, check for `~/.cache/make-verification-video/venv` (or `$MVV_HOME/venv`). If it is there, say so and move on. If not, offer once: "Want me to install what verification videos need? It sets up Playwright, a local voice model, ffmpeg and tesseract." On yes, run `bash setup.sh` from the `make-verification-video` skill's folder (`../make-verification-video/` from this file) and report its last line. On no, move on.
+On Linux, offer once: "Want me to install or check what verification videos need? It sets up Playwright, a local voice model, ffmpeg and tesseract, and skips what is already done." On yes, run `bash setup.sh` from the `make-verification-video` skill's folder (`../make-verification-video/` from this file) and report its last line, `Ready in ...` or `Not ready. Missing: ...`. Only `Ready` counts as installed. On no, say that video readiness was not checked.
 
 ## 6. Report
 
-One line per step: found or missing, and the next action for anything missing. Say that the model rule applies to new sessions.
+One line per step: found or missing, and the next action for anything missing. If step 2 wrote the model rule, say that it applies to new sessions.

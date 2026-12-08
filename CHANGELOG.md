@@ -4,7 +4,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 
 ## 0.5.0
 
-- `/setup-giggle-stack` replaces `/setup-pstack` as the command to run on a new machine. It follows `setup-pstack` for the per-role model rule, without copying it, and skips that skill's offers of verification skills. It then checks for pstack, `deslop` and `python3`, warns when Claude Code loads both `pstack@cursor-plugins` and the pinned pstack, and offers to run `make-verification-video`'s `setup.sh`.
+- `/setup-giggle-stack` replaces `/setup-pstack` as the command to run on a new machine. In Cursor and Claude Code it follows `setup-pstack` for the per-role model rule, without copying it, and skips that skill's offers of verification skills. Other tools have no reader for that rule, so it skips the step there. It then checks for pstack, `deslop` and `python3`, warns when Claude Code loads both `pstack@cursor-plugins` and the pinned pstack, and offers to run `make-verification-video`'s `setup.sh`.
 - OpenCode gets a `/setup-giggle-stack` command.
 - A contract test fails when `setup-pstack` renames its Confirm step or adds or drops an optional step, so the skip stays right.
 
