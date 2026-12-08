@@ -4,7 +4,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 
 ## 0.4.5
 
-- OpenCode gets a plugin, `giggle-stack/opencode/`. It adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook before shell calls and PR or MR tool calls. The README says how to install it with pstack and cursor-team-kit at the pinned commit.
+- OpenCode gets a plugin, `giggle-stack/opencode/`. It adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook before shell calls and PR or MR tool calls. It also adds a slash command for each pstack and cursor-team-kit skill except pstack's principles, since OpenCode does not make skills into commands. The README says how to install it with pstack and cursor-team-kit at the pinned commit.
 - CI runs the plugin's test, `giggle-stack/opencode/index.test.mjs`.
 
 ## 0.4.4

@@ -39,7 +39,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook. It has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack and cursor-team-kit skill, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
 Clone giggle-stack, and pstack and cursor-team-kit at the pinned commit:
 
@@ -65,7 +65,7 @@ Then add this to `~/.config/opencode/opencode.jsonc`:
 }
 ```
 
-OpenCode picks up the change without a restart. To move to a new pin, pull giggle-stack and run the last `checkout` line again.
+OpenCode picks up the config change and new skills without a restart. To move to a new pin, pull giggle-stack and run the last `checkout` line again. When a pull changes `giggle-stack/opencode/`, run `opencode service restart`, since the running service keeps the plugin code it loaded.
 
 ## Use
 

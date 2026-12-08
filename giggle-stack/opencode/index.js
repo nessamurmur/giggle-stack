@@ -1,6 +1,9 @@
 // giggle-stack's OpenCode plugin. Add this folder to `plugins` in opencode.jsonc.
 //
 // - Commands: /giggle-mode, /go-deep and /pr-description, from the templates in ./commands/.
+// - Skill commands: one per pstack and cursor-team-kit skill, as Cursor and Claude Code have, minus the principle-*
+//   leaves that poteto-mode loads itself. Each attaches its skill to the prompt, like typing @<skill>. A name that
+//   another command already has keeps that command. The list is rebuilt when OpenCode's skills change.
 // - Hook: runs ../hooks/check-pr-body.py before shell and PR/MR tool calls, feeding it the JSON Claude Code would.
 //   Exit 2 blocks the call with the script's message. Anything else, a crash included, allows it, as upstream.
 //   PR_DESCRIPTION_HOOK=off and PR_DESCRIPTION_HOOK_LOG work as the README says.
@@ -17,6 +20,8 @@ const SCRIPT = fileURLToPath(new URL("../hooks/check-pr-body.py", import.meta.ur
 const COMMANDS = ["giggle-mode", "go-deep", "pr-description"]
 const PR_COMMAND = /\b(gh|glab)\b[\s\S]*\b(pr|mr)\b/
 const PR_TOOL = /(create|update)_(pull|merge)_request$/i
+// pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), and cursor-team-kit.
+const UPSTREAM_SKILL = /\/(pstack|cursor-team-kit)\/(claude-code\/)?skills\//
 
 // OpenCode `execute.before` event ({ tool, input }) → the Claude Code hook JSON the script reads, or undefined to skip.
 // Input the hook cannot read is skipped, so the call goes ahead, as upstream.
@@ -64,13 +69,45 @@ export default {
       }
     })
 
+    const taken = new Set([...(await ctx.command.list()).data.map((command) => command.name), ...COMMANDS])
+    let skills = []
+    const refresh = async () => {
+      skills = (await ctx.skill.list()).data.filter(
+        (skill) => UPSTREAM_SKILL.test(skill.path ?? "") && !skill.id.startsWith("principle-") && !taken.has(skill.id),
+      )
+    }
+    await refresh()
+    await ctx.command.transform((editor) => {
+      for (const { id, description } of skills) {
+        editor.add({
+          name: id,
+          description,
+          execute: async ({ sessionID, prompt, delivery }) => {
+            const text = prompt?.text || `Follow the ${id} skill.`
+            await ctx.session.prompt({ ...prompt, sessionID, text, skills: [...(prompt?.skills ?? []), { id }], delivery })
+          },
+        })
+      }
+    })
+    const controller = new AbortController()
+    ;(async () => {
+      for await (const _ of ctx.event.subscribe({ types: ["skill.updated"], signal: controller.signal })) {
+        await refresh()
+        await ctx.command.reload()
+      }
+    })().catch((error) => {
+      if (!controller.signal.aborted) console.error("giggle-stack: stopped updating skill commands:", error)
+    })
+    const cleanup = () => controller.abort()
+
     if (!existsSync(SCRIPT)) {
       console.error(`giggle-stack: ${SCRIPT} not found, pr-description hook disabled`)
-      return
+      return cleanup
     }
     await ctx.tool.hook("execute.before", (event) => {
       const data = payload(event, ctx.location.directory)
       if (data) check(data)
     })
+    return cleanup
   },
 }
