@@ -9,6 +9,7 @@
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
+import { homedir } from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -18,10 +19,13 @@ const PR_COMMAND = /\b(gh|glab)\b[\s\S]*\b(pr|mr)\b/
 const PR_TOOL = /(create|update)_(pull|merge)_request$/i
 
 // OpenCode `execute.before` event ({ tool, input }) → the Claude Code hook JSON the script reads, or undefined to skip.
+// Input the hook cannot read is skipped, so the call goes ahead, as upstream.
 function payload({ tool, input }, directory) {
-  if ((tool === "shell" || tool === "bash") && PR_COMMAND.test(input.command)) {
-    const cwd = input.workdir ? path.resolve(directory, input.workdir) : directory
-    return { tool_name: "Bash", tool_input: { command: input.command }, cwd }
+  if ((tool === "shell" || tool === "bash") && typeof input?.command === "string" && PR_COMMAND.test(input.command)) {
+    const workdir = typeof input.workdir === "string" ? input.workdir : ""
+    // OpenCode's shell runs a `~` or `~/...` workdir from the home directory.
+    const home = workdir === "~" || workdir.startsWith("~/") ? path.join(homedir(), workdir.slice(1)) : workdir
+    return { tool_name: "Bash", tool_input: { command: input.command }, cwd: path.resolve(directory, home) }
   }
   const pr = tool.match(PR_TOOL)
   if (pr) return { tool_name: `mcp__opencode__${pr[0].toLowerCase()}`, tool_input: input, cwd: directory }
@@ -34,7 +38,7 @@ function check(data) {
 
 // A template file is a `description:` frontmatter line, then the prompt.
 function parseCommand(text) {
-  const [, description, template] = text.match(/^---\ndescription: (.*)\n---\n([\s\S]*)$/)
+  const [, description, template] = text.match(/^---\r?\ndescription: (.*?)\r?\n---\r?\n([\s\S]*)$/)
   return { description, template: template.trim() }
 }
 

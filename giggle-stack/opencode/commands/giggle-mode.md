@@ -4,7 +4,7 @@ description: Follow poteto-mode plus Usefulness (giggle-stack)
 
 Load the `giggle-mode` skill with the `skill` tool and follow it in full for this session.
 
-You are in OpenCode, not Cursor or Claude Code. pstack is the folder two levels above the `setup-pstack` skill's directory. Call it `<pstack>`. `poteto-mode` is `<pstack>/skills/poteto-mode/SKILL.md`. pstack skills say to read the Claude Code adapter, `<pstack>/docs/harness/claude-code.md`. Read it, but use these OpenCode names in place of its Claude Code ones.
+You are in OpenCode, not Cursor or Claude Code. To read poteto-mode, load the `poteto-mode` skill with the `skill` tool by ID. It is hidden from the skill list but loads by ID. pstack is the folder two levels above poteto-mode's base directory. Call it `<pstack>`. pstack skills say to read the Claude Code adapter, `<pstack>/docs/harness/claude-code.md`. Read it, but use these OpenCode names in place of its Claude Code ones.
 
 - `Task` / `Agent` → the `subagent` tool. `generalPurpose` or `readonly: false` → agent `general`. `readonly: true` → agent `explore`, and say "do not edit files" in the brief.
 - `poteto-agent`, `comment-sicko` → agent `general`. The brief's first line points it at the absolute path of the agent file in `<pstack>/agents/` and at giggle-mode's `worker.md`.
