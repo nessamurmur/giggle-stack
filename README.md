@@ -37,6 +37,36 @@ Default Off: each person installs `giggle-stack` from the team marketplace. Defa
 
 The marketplace install hasn't been verified yet and will be checked after merge, by re-importing or refreshing it in the dashboard. Until then, Grok Bot uses a shared-skills copy of giggle-mode and principle-usefulness.
 
+### OpenCode
+
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook. It has no dependencies. The hook needs `python3`.
+
+Clone giggle-stack, and pstack and cursor-team-kit at the pinned commit:
+
+```sh
+git clone https://github.com/nessamurmur/giggle-stack ~/src/giggle-stack
+git clone --filter=blob:none --sparse https://github.com/cursor/plugins ~/src/cursor-plugins
+git -C ~/src/cursor-plugins sparse-checkout set harness/pstack cursor-team-kit
+git -C ~/src/cursor-plugins checkout "$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' ~/src/giggle-stack/.claude-plugin/marketplace.json)"
+```
+
+Then add this to `~/.config/opencode/opencode.jsonc`:
+
+```jsonc
+{
+  // Later entries win on duplicate skill IDs, so giggle-stack comes last.
+  "skills": [
+    "~/src/cursor-plugins/harness/pstack/claude-code/skills",
+    "~/src/cursor-plugins/cursor-team-kit/skills",
+    "~/src/giggle-stack/giggle-stack/skills",
+  ],
+  // OpenCode resolves a relative plugin path from this file. Use the absolute path of your clone.
+  "plugins": ["/path/to/giggle-stack/giggle-stack/opencode"],
+}
+```
+
+OpenCode picks up the change without a restart. To move to a new pin, pull giggle-stack and run the last `checkout` line again.
+
 ## Use
 
 In chat:
@@ -83,8 +113,9 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Codex | Loads from the plugin. | `giggle-stack/hooks/hooks.json`, named in `giggle-stack/.codex-plugin/plugin.json`. Codex skips a hook until you review it once. Open `/hooks` and trust it. |
 | Cursor | Loads from the plugin. | `giggle-stack/hooks/cursor.json`, named in `giggle-stack/.cursor-plugin/plugin.json`. |
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
+| OpenCode | Loads from the `skills` folders in `opencode.jsonc`. | `giggle-stack/opencode/index.js` runs it before shell calls and PR or MR tool calls. |
 
-Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack` and `cursor-team-kit`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, and Codex. The marketplace installs and the Cursor hook are untested.
+Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack` and `cursor-team-kit`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
@@ -128,6 +159,11 @@ giggle-stack/.codex-plugin/plugin.json
 giggle-stack/hooks/check-pr-body.py
 giggle-stack/hooks/hooks.json
 giggle-stack/hooks/cursor.json
+giggle-stack/opencode/index.js
+giggle-stack/opencode/index.test.mjs
+giggle-stack/opencode/commands/giggle-mode.md
+giggle-stack/opencode/commands/go-deep.md
+giggle-stack/opencode/commands/pr-description.md
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
