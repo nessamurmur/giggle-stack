@@ -2,6 +2,12 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.6.0
+
+- `/setup-giggle-stack` picks pstack's per-role models itself, in Claude Code, Cursor and OpenCode, in place of following `/setup-pstack`, which detects only Cursor's models and failed in OpenCode. It lists the tool's models (`opencode models --verbose` in OpenCode), maps pstack's defaults onto them, applies the budget, and writes the rule where that tool's agents read it.
+- In OpenCode it writes one subagent per role, or per panel seat, to `~/.config/opencode/agents/giggle-*.md` with its model and variant, and a role-to-agent rule at `~/.config/opencode/pstack-models.md`. `/giggle-mode` in OpenCode now starts those agents in place of `general`.
+- The contract test now checks that setup's role table matches `setup-pstack`'s role names, defaults and `# defaults:` line.
+
 ## 0.5.0
 
 - `/setup-giggle-stack` replaces `/setup-pstack` as the command to run on a new machine. In Cursor and Claude Code it follows `setup-pstack` for the per-role model rule, without copying it, and skips that skill's offers of verification skills. Other tools have no reader for that rule, so it skips the step there. It then checks for pstack, `deslop` and `python3`, warns when Claude Code loads both `pstack@cursor-plugins` and the pinned pstack, and offers to run `make-verification-video`'s `setup.sh`.

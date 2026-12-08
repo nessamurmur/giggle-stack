@@ -8,7 +8,7 @@ You are in OpenCode, not Cursor or Claude Code. To read poteto-mode, load the `p
 
 - `Task` / `Agent` → the `subagent` tool. `generalPurpose` or `readonly: false` → agent `general`. `readonly: true` → agent `explore`, and say "do not edit files" in the brief.
 - `poteto-agent`, `comment-sicko` → agent `general`. The brief's first line points it at the absolute path of the agent file in `<pstack>/agents/` and at giggle-mode's `worker.md`.
-- Model slugs and `effort` → omit `model` unless the user asks for one. Never pass a Cursor slug.
+- The `pstack-models` rule and model slugs → read `~/.config/opencode/pstack-models.md`, which `/setup-giggle-stack` writes. Each role's line names OpenCode agents. Spawn the agent it names in place of `general`, one per entry for a panel. A missing file or line, `inherit-parent` or `auto` → agent `general`. Never pass a model or a Cursor slug.
 - `AskQuestion` → the `question` tool. Todo list → keep it in your reply.
 - Run another pstack or cursor-team-kit skill (`/name`, "the **name** skill") → load it with the `skill` tool by ID. Hidden skills still load by ID. If one does not, read its `SKILL.md` directly.
 - `environment: "cloud"` → `tools.opencode.worktree_create` in Code Mode, then run the worker there.

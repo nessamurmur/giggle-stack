@@ -17,7 +17,7 @@ Install both from the Cursor marketplace, and leave them installed:
 /add-plugin cursor-team-kit
 ```
 
-Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`. It runs pstack's model setup, which picks a model and reasoning budget for each role. It then checks that pstack, `deslop` and the hook's `python3` are in place, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
+Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`, which only knows Cursor's models. It picks a model and reasoning budget for each pstack role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack, `deslop` and the hook's `python3` are in place, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
 
 ### pstack version
 
