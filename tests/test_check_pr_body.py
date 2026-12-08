@@ -326,6 +326,15 @@ class Mcp(Base):
         self.each("update_pull_request", {"pull_number": 1, "state": "closed"}, True)
         self.each("update_pull_request", {"pull_number": 1, "body": BAD}, False)
 
+    def test_gitlab_save_merge_request(self):
+        """GitLab's save_merge_request creates without merge_request_iid and updates with it."""
+        self.each("save_merge_request", {"project_id": "g/p", "title": "t", "description": BAD}, False)
+        self.each("save_merge_request", {"project_id": "g/p", "title": "t"}, False)
+        self.each("save_merge_request", {"project_id": "g/p", "title": "t", "description": GOOD}, True)
+        self.each("save_merge_request", {"project_id": "g/p", "merge_request_iid": 4, "description": BAD}, False)
+        self.each("save_merge_request", {"project_id": "g/p", "merge_request_iid": 4, "add_labels": ["bug"]}, True)
+        self.each("save_merge_request_review", {"method": "create_note", "body": "LGTM"}, True)
+
     def test_other_tools(self):
         self.each("create_pull_request_review", {"body": "LGTM"}, True)
         self.each("list_pull_requests", {}, True)

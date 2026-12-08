@@ -122,6 +122,14 @@ test("blocks a PR tool call with a bad body", () => {
   )
 })
 
+test("checks GitLab's save_merge_request on create and on description edits", () => {
+  const save = (input) => () => hook({ tool: "gitlab_save_merge_request", input: { project_id: "g/p", ...input } })
+  assert.throws(save({ title: "t", description: "Fixes the build" }), /Missing headings/)
+  assert.throws(save({ merge_request_iid: 4, description: "x" }), /Missing headings/)
+  assert.doesNotThrow(save({ merge_request_iid: 4, add_labels: ["bug"] }))
+  assert.doesNotThrow(save({ title: "t", description: GOOD }))
+})
+
 test("registers the three giggle-stack commands and sends the template with the argument", async () => {
   for (const name of ["giggle-mode", "go-deep", "pr-description"]) assert.ok(commands.has(name), name)
   for (const command of commands.values()) assert.ok(command.description, `${command.name} has a description`)

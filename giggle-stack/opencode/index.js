@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url"
 const SCRIPT = fileURLToPath(new URL("../hooks/check-pr-body.py", import.meta.url))
 const COMMANDS = ["giggle-mode", "go-deep", "pr-description"]
 const PR_COMMAND = /\b(gh|glab)\b[\s\S]*\b(pr|mr)\b/
-const PR_TOOL = /(create|update)_(pull|merge)_request$/i
+const PR_TOOL = /((create|update)_(pull|merge)|save_merge)_request$/i
 // pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), and cursor-team-kit.
 const UPSTREAM_SKILL = /\/(pstack|cursor-team-kit)\/(claude-code\/)?skills\//
 
