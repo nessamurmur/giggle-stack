@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine.
 
 Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -16,6 +16,8 @@ Install both from the Cursor marketplace, and leave them installed:
 /add-plugin pstack
 /add-plugin cursor-team-kit
 ```
+
+Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`. It runs pstack's model setup, which picks a model and reasoning budget for each role. It then checks that pstack, `deslop` and the hook's `python3` are in place, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
 
 ### pstack version
 
@@ -39,7 +41,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep` and `/pr-description`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack and cursor-team-kit skill, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack and cursor-team-kit skill, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
 Clone giggle-stack, and pstack and cursor-team-kit at the pinned commit:
 
@@ -164,6 +166,7 @@ giggle-stack/opencode/index.test.mjs
 giggle-stack/opencode/commands/giggle-mode.md
 giggle-stack/opencode/commands/go-deep.md
 giggle-stack/opencode/commands/pr-description.md
+giggle-stack/opencode/commands/setup-giggle-stack.md
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
@@ -188,6 +191,7 @@ giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 giggle-stack/skills/principle-usefulness/agents/openai.yaml
+giggle-stack/skills/setup-giggle-stack/SKILL.md
 evals/ablation-2026-12/
 evals/pstack-baseline-2026-12/
 tests/

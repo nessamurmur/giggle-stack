@@ -108,7 +108,7 @@ test("loads command templates checked out with CRLF line endings", async () => {
     const { default: copy } = await import(pathToFileURL(path.join(root, "opencode", "index.js")).href)
     const loaded = new Map()
     await copy.setup(fakeContext(loaded, [], () => {}, { skills: [] }))
-    assert.deepEqual([...loaded.keys()].sort(), ["giggle-mode", "go-deep", "pr-description"])
+    assert.deepEqual([...loaded.keys()].sort(), ["giggle-mode", "go-deep", "pr-description", "setup-giggle-stack"])
     assert.equal(loaded.get("go-deep").description, "Rewrite a prompt so the task is deeper, not bigger (giggle-stack)")
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -130,8 +130,8 @@ test("checks GitLab's save_merge_request on create and on description edits", ()
   assert.doesNotThrow(save({ title: "t", description: GOOD }))
 })
 
-test("registers the three giggle-stack commands and sends the template with the argument", async () => {
-  for (const name of ["giggle-mode", "go-deep", "pr-description"]) assert.ok(commands.has(name), name)
+test("registers the four giggle-stack commands and sends the template with the argument", async () => {
+  for (const name of ["giggle-mode", "go-deep", "pr-description", "setup-giggle-stack"]) assert.ok(commands.has(name), name)
   for (const command of commands.values()) assert.ok(command.description, `${command.name} has a description`)
   await commands.get("go-deep").execute({ sessionID: "ses_1", prompt: { text: "Explain the cache." }, delivery: "queue" })
   const sent = prompts.at(-1)
@@ -143,7 +143,7 @@ test("registers the three giggle-stack commands and sends the template with the 
 })
 
 test("adds a command for each pstack and cursor-team-kit skill, except principles and taken names", () => {
-  assert.deepEqual([...commands.keys()].sort(), ["deslop", "giggle-mode", "go-deep", "poteto-mode", "pr-description", "unslop"])
+  assert.deepEqual([...commands.keys()].sort(), ["deslop", "giggle-mode", "go-deep", "poteto-mode", "pr-description", "setup-giggle-stack", "unslop"])
   assert.equal(commands.get("deslop").description, "Remove AI code slop")
 })
 
