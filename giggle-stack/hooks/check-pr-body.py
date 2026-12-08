@@ -18,7 +18,8 @@ import sys
 
 HEADINGS = ("Why", "Summary", "Evidence", "Risk")
 MCP_TOOLS = {"create_pull_request", "update_pull_request",
-             "create_merge_request", "update_merge_request"}
+             "create_merge_request", "update_merge_request",
+             "save_merge_request"}  # GitLab: creates, or updates when merge_request_iid is set
 # gh: -b body, -F file. glab: -d description, --description-file.
 FLAGS = {
     "gh": {"body": ("-b", "--body"), "file": ("-F", "--body-file"),
@@ -774,6 +775,8 @@ def mcp_body(name, args):
         return None
     if isinstance(args, str):
         args = json.loads(args)
+    if short == "save_merge_request":
+        short = "update_merge_request" if "merge_request_iid" in args else "create_merge_request"
     value = next((args[k] for k in ("body", "description") if k in args), None)
     if value is None and short.startswith("update"):
         return None  # an update that leaves the body alone
