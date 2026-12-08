@@ -1,6 +1,6 @@
 // giggle-stack's OpenCode plugin. Add this folder to `plugins` in opencode.jsonc.
 //
-// - Commands: /giggle-mode, /go-deep and /pr-description, from the templates in ./commands/.
+// - Commands: /giggle-mode, /go-deep, /pr-description and /setup-giggle-stack, from the templates in ./commands/.
 // - Skill commands: one per pstack and cursor-team-kit skill, as Cursor and Claude Code have, minus the principle-*
 //   leaves that poteto-mode loads itself. Each attaches its skill to the prompt, like typing @<skill>. A name that
 //   another command already has keeps that command. The list is rebuilt when OpenCode's skills change.
@@ -17,7 +17,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const SCRIPT = fileURLToPath(new URL("../hooks/check-pr-body.py", import.meta.url))
-const COMMANDS = ["giggle-mode", "go-deep", "pr-description"]
+const COMMANDS = ["giggle-mode", "go-deep", "pr-description", "setup-giggle-stack"]
 const PR_COMMAND = /\b(gh|glab)\b[\s\S]*\b(pr|mr)\b/
 const PR_TOOL = /((create|update)_(pull|merge)|save_merge)_request$/i
 // pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), and cursor-team-kit.

@@ -75,6 +75,23 @@ class Pstack(unittest.TestCase):
                 with self.subTest(harness=harness, path=path):
                     self.assertTrue(os.path.exists(os.path.join(skills, path)))
 
+    def test_setup_follows_setup_pstack_up_to_confirm(self):
+        """setup-giggle-stack follows setup-pstack's steps up to Confirm and skips its two optional offers.
+
+        Fails when setup-pstack renames Confirm, moves a required step after it, or adds or drops an optional step.
+        """
+        setup = read(SKILLS, "setup-giggle-stack", "SKILL.md")
+        self.assertIn("up to and including the one headed **Confirm**", setup)
+        self.assertIn("Skip its optional offers of a verification skill and a formal verification skill", setup)
+        for harness, tree in TREES.items():
+            with self.subTest(harness=harness):
+                steps = re.findall(r"(?m)^### \d+\. (.+)$", read(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md"))
+                self.assertIn("Confirm", steps)
+                self.assertEqual(steps[steps.index("Confirm") + 1:],
+                                 ["Offer a verification skill (optional)",
+                                  "Offer a formal verification skill (optional)"])
+                self.assertFalse([s for s in steps[:steps.index("Confirm")] if "optional" in s])
+
     def test_usefulness_has_its_anchor(self):
         """giggle-mode adds Usefulness under Core, after Experience First."""
         text = read(UPSTREAM, "pstack", "skills", "poteto-mode", "SKILL.md")
