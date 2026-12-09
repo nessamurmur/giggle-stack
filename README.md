@@ -199,11 +199,16 @@ giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
 evals/ablation-2026-12/
 evals/pstack-baseline-2026-12/
+.agents/skills/verify-giggle-stack/
+.agents/skills/prove-pr-hook-parser/
+.claude/skills/
 tests/
 scripts/validate-plugins.mjs
 scripts/check-docs.mjs
 .github/workflows/
 ```
+
+`.agents/skills/` holds skills for working on this repo, which the plugin does not ship. `verify-giggle-stack` drives the plugin in a real headless Claude Code session to prove a change works. `prove-pr-hook-parser` checks that the PR body hook judges the body bash will actually pass to `gh`, across thousands of generated commands. `.claude/skills/` links to them, so Claude Code finds them too.
 
 `evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm.
 

@@ -579,6 +579,55 @@ class CommandShapes(Base):
                 self.assertIn(PHRASE, fh.read(), rel)
 
 
+def sq(s):
+    """Single-quote s the way agents do, writing each ' as '\\''."""
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def dq(s):
+    return '"' + "".join("\\" + c if c in '\\"$`' else c for c in s) + '"'
+
+
+def ansi(s):
+    return "$'" + "".join({"\\": "\\\\", "'": "\\'", "\n": "\\n"}.get(c, c) for c in s) + "'"
+
+
+class EscapedQuotes(Base):
+    """A backslash-escaped quote is part of the word around it, and a bash -c "..."
+    script is unescaped before it is read. Each allow here must not be a fail-open."""
+
+    APOS = GOOD.replace("Users can undo", "Users can't lose")
+    FENCED = "```\n## Why\n## Summary\n## Evidence\n## Risk\nEasy to undo.\n```\n"
+
+    def check(self, command, allow):
+        self.each(command, allow)
+        if allow:
+            self.assertNotIn("allowed", self.allowed(claude(command)))
+
+    def test_apostrophe_in_single_quotes(self):
+        self.check("gh pr create -t t --body " + sq(self.APOS), True)
+        self.check("gh pr create -t t --body=" + sq(self.APOS), True)
+        self.check("gh pr create -t t --body " + sq("It's fixed."), False)
+        self.check("gh pr create -t t --body " + sq("Can't undo.\n## Why"), False)
+        self.check("gh pr create -t t --body=" + sq("Can't undo.\n## Why"), False)
+
+    def test_escaped_quote_in_ansi_c(self):
+        self.check("gh pr create -t t --body=" + ansi("Can't undo."), False)
+        self.check("gh pr create -t t -b " + ansi("Can't undo.\n## Why"), False)
+        self.check("gh pr create -t t -b " + ansi(self.APOS), True)
+
+    def test_apostrophe_idiom_around_bash_c(self):
+        self.check("bash -c " + sq("gh pr create -t t -b " + sq("## Why\n## Why")), False)
+        self.check("bash -c " + sq("gh pr create -t t -b " + sq(self.APOS)), True)
+
+    def test_double_quoted_bash_c_is_unescaped(self):
+        self.check("bash -c " + dq("gh pr create -t t --body=" + ansi(GOOD)), True)
+        self.check("bash -c " + dq("gh pr create -t t --body " + ansi("## Why")), False)
+        self.check("bash -c " + dq("gh pr create -t t --body " + sq(self.FENCED)), False)
+        self.check("bash -c " + dq("gh pr create -t t -b " + dq("```")), False)
+        self.check("bash -c " + dq("gh pr create -t t -b " + dq(GOOD)), True)
+
+
 class Failures(Base):
     def test_bad_input_fails_open(self):
         for raw in ("", "not json", "[1,2]"):
