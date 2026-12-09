@@ -177,7 +177,8 @@ class Pstack(unittest.TestCase):
         replaced = {"poteto-mode's `worker.md`": "`Read <path>/worker.md before anything else.`",
                     "Opening a PR": "Opening a PR",
                     "principle-usefulness": "**Experience First.**",
-                    "harness/opencode.md": None}
+                    "harness/opencode.md": None,
+                    "non-author": None}
         replaced.update({"`%s`" % n: "`%s`" % n for n in ("control-ui", "control-cli")})
         replaced["`deslop`"] = "`/deslop`"
         for ours, theirs in replaced.items():
@@ -185,6 +186,18 @@ class Pstack(unittest.TestCase):
                 self.assertIn(ours, block)
                 if theirs:
                     self.assertIn(theirs, poteto, "poteto-mode dropped this rule; drop the override")
+
+    def test_gate_replaces_the_non_author_verdict(self):
+        """giggle's Gate takes the author's own evidence. pstack's Shipping and Autopilot-full playbooks count only a
+        verdict from an agent that did not write the code. giggle-mode and worker.md say the Gate replaces it."""
+        playbooks = os.path.join(UPSTREAM, "pstack", "skills", "poteto-mode", "playbooks")
+        self.assertIn("did not write the code", read(playbooks, "shipping.md"), "Shipping dropped the rule; drop ours")
+        self.assertIn("swarm", read(playbooks, "autopilot-full.md"))
+        for name in ("SKILL.md", "worker.md"):
+            with self.subTest(file=name):
+                text = read(SKILLS, "giggle-mode", name)
+                self.assertIn("non-author", text)
+                self.assertIn("Shipping and Autopilot-full", text)
 
     def test_opencode_adapter_maps_every_cursor_name_pstack_maps(self):
         """giggle-mode's OpenCode adapter maps Cursor names straight to OpenCode, in place of pstack's Claude Code

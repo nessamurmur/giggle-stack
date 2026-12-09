@@ -6,6 +6,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 
 - OpenCode gets its own pstack adapter, `giggle-stack/skills/giggle-mode/harness/opencode.md`. It maps pstack's Cursor names straight to OpenCode, so the agent no longer reads pstack's Claude Code adapter and then re-maps its Claude Code names. It sits in a skill folder, which OpenCode lets an agent read. `/giggle-mode`, giggle-mode and `worker.md` point at it, and a contract test fails when pstack's adapter maps a Cursor name that ours does not.
 - `worker.md` lists, in one place, each poteto-mode rule giggle replaces for a delegate that also reads poteto-mode: the kickoff path, the PR headings, the cursor-team-kit skills, Usefulness and the OpenCode adapter. A contract test checks the list.
+- The Gate asks for evidence, not a video: a real run of the outcome, such as command output, a test that fails before and passes after, or a transcript. Only an app's UI needs a video. The author's evidence replaces the non-author verdict in poteto-mode's Shipping and Autopilot-full playbooks, and giggle-mode and `worker.md` say so.
 - `/setup-giggle-stack` and the README say how to install the pinned pstack in Codex, `codex plugin add pstack@giggle-stack`, in place of saying Codex can't run pstack. giggle-mode points at `/setup-giggle-stack`, not Cursor's `/add-plugin`, when pstack is missing.
 
 ## 0.7.0

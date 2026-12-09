@@ -31,7 +31,7 @@ Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file)
 
 Plan each day's work, PR, or stack as one usable thread, and finish that thread in as few changes as possible. Before opening a PR or ending the day's work, answer: can the user do the thread's outcome on prod now? If not, the next change finishes the thread rather than starting a new layer.
 
-Show the answer, don't assert it. For a UI or CLI change, the proof is a video from `make-verification-video` (`../make-verification-video/SKILL.md` from this file) of a user doing the thread's outcome, attached to the PR's Evidence section. Record it against prod or the closest environment you can reach, and name which one. If you cannot make the video, say so and say what proves the outcome instead.
+Show the answer with evidence, don't assert it: a real run of the thread's outcome, such as the command and its output, a test that fails before and passes after, or a transcript of the change working in the tool it targets. Put it in the PR's Evidence section. Run it against prod or the closest environment you can reach, and name which one. Only an app's UI needs a video, from `make-verification-video` (`../make-verification-video/SKILL.md` from this file). A skills library or other repo with no app UI never needs one. This evidence, gathered by the author, replaces the verdict from a non-author agent that poteto-mode's Shipping and Autopilot-full playbooks ask for.
 
 ## Worker
 

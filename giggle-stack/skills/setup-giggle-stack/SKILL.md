@@ -90,7 +90,7 @@ The hook that checks PR bodies runs `python3`. Run `python3 --version`. If it fa
 
 ## 5. Verification videos
 
-`/giggle-mode`'s Gate proves a UI or CLI change with a video from `make-verification-video`, which needs a one-time install. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other proof there.
+`/giggle-mode`'s Gate proves a change to an app's UI with a video from `make-verification-video`, which needs a one-time install. Other changes need no video. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other evidence there.
 
 On Linux, offer once: "Want me to install or check what verification videos need? It sets up Playwright, a local voice model, ffmpeg and tesseract, and skips what is already done." On yes, run `bash setup.sh` from the `make-verification-video` skill's folder (`../make-verification-video/` from this file) and report its last line, `Ready in ...` or `Not ready. Missing: ...`. Only `Ready` counts as installed. On no, say that video readiness was not checked.
 
