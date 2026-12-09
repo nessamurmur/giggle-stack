@@ -17,7 +17,7 @@ Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode
 
 **Your first tool call reads poteto-mode's `SKILL.md`**, before any of the task's files, even for a one-line change. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill and read `../poteto-mode/SKILL.md` relative to its directory. Keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full, with the overrides below.
 
-**Requires** `pstack` and `cursor-team-kit`. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
+**Requires** `pstack`. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. giggle-stack ships `deslop`, `control-ui` and `control-cli`, which poteto-mode names from `cursor-team-kit`. Use giggle-stack's (`../deslop/SKILL.md` from this file, and the same for the other two). cursor-team-kit is not needed.
 
 ## Principle added
 

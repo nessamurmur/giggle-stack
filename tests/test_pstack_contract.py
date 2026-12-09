@@ -1,4 +1,4 @@
-"""What giggle-stack needs from pstack and cursor-team-kit, checked against a cursor/plugins checkout.
+"""What giggle-stack needs from pstack, checked against a cursor/plugins checkout.
 
 Run from the repo root: PSTACK_REPO=.pstack python3 -m unittest tests/test_pstack_contract.py -v
 PSTACK_REPO is a cursor/plugins checkout at the pinned commit. CI checks it out at .pstack.
@@ -98,14 +98,32 @@ class Pstack(unittest.TestCase):
         self.assertIn("**Experience First.**", core)
 
     def test_named_upstream_skills_exist(self):
-        """The README says which upstream plugin holds which skill."""
-        readme = read(ROOT, "README.md")
-        claims = {"pstack": re.search(r"pstack holds ([^.]+)\.", readme).group(1),
-                  "cursor-team-kit": re.search(r"cursor-team-kit holds ([^.]+)\.", readme).group(1)}
-        for plugin, claim in claims.items():
-            for name in re.findall(r"`/?([a-z-]+)`", claim):
-                with self.subTest(plugin=plugin, skill=name):
-                    self.assertTrue(os.path.isfile(os.path.join(UPSTREAM, plugin, "skills", name, "SKILL.md")))
+        """The README says which skills pstack holds."""
+        claim = re.search(r"pstack holds ([^.]+)\.", read(ROOT, "README.md")).group(1)
+        for name in re.findall(r"`/?([a-z-]+)`", claim):
+            with self.subTest(skill=name):
+                self.assertTrue(os.path.isfile(os.path.join(UPSTREAM, "pstack", "skills", name, "SKILL.md")))
+
+    def test_giggle_stack_ships_every_cursor_team_kit_skill_pstack_names(self):
+        """pstack names some cursor-team-kit skills (`/deslop` before commit, `control-ui` and `control-cli` to ship).
+        giggle-stack ships a skill of each name, so giggle-mode runs without cursor-team-kit. Fails when pstack starts
+        naming another one, until giggle-stack ships it too."""
+        kit = os.listdir(os.path.join(UPSTREAM, "cursor-team-kit", "skills"))
+        named = set()
+        for tree in TREES.values():
+            for d, _, fs in os.walk(os.path.join(UPSTREAM, tree)):
+                for f in fs:
+                    if f.endswith(".md"):
+                        text = read(d, f)
+                        named.update(n for n in kit if re.search(r"`/?%s`" % re.escape(n), text))
+        self.assertIn("deslop", named, "pstack no longer names deslop; recheck what giggle-stack ships")
+        giggle = read(SKILLS, "giggle-mode", "SKILL.md")
+        worker = read(SKILLS, "giggle-mode", "worker.md")
+        for name in sorted(named):
+            with self.subTest(skill=name):
+                self.assertTrue(os.path.isfile(os.path.join(SKILLS, name, "SKILL.md")), "giggle-stack must ship it")
+                self.assertIn("`%s`" % name, giggle, "giggle-mode must say giggle-stack ships it")
+                self.assertIn("`%s`" % name, worker, "worker.md must say giggle-stack ships it")
 
     def test_giggle_mode_overrides_every_pstack_source_of_pr_headings(self):
         """pstack's PR headings fail giggle's hook, so giggle-mode replaces each poteto-mode file that prescribes them.

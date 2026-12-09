@@ -1,30 +1,29 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed.
 
-Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
+Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
 ## Requires
 
-The official `pstack` plugin and `cursor-team-kit`. pstack holds `poteto-mode` and `unslop`. cursor-team-kit holds `/deslop`. Before a commit, `/giggle-mode` runs `unslop` on the prose and `deslop` on the diff.
+The official `pstack` plugin. pstack holds `poteto-mode` and `unslop`. giggle-stack ships `/deslop`, and `control-ui` and `control-cli` for proving UI and CLI changes, which poteto-mode names from cursor-team-kit ([credits](giggle-stack/skills/deslop/CREDITS.md)). Before a commit, `/giggle-mode` runs `unslop` on the prose and `deslop` on the diff. If you installed cursor-team-kit for giggle-stack, you can remove it.
 
 ## Install
 
-Install both from the Cursor marketplace, and leave them installed:
+Install pstack from the Cursor marketplace, and leave it installed:
 
 ```text
 /add-plugin pstack
-/add-plugin cursor-team-kit
 ```
 
-Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`, which only knows Cursor's models. It picks a model and reasoning budget for each pstack role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack, `deslop` and the hook's `python3` are in place, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
+Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`, which only knows Cursor's models. It picks a model and reasoning budget for each pstack role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack and the hook's `python3` are in place, says when cursor-team-kit is still installed, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
 
 ### pstack version
 
 giggle-stack is tested on one pstack. The pstack entry in `.claude-plugin/marketplace.json` pins it, by cursor/plugins commit and pstack version. CI tests against that commit, and the eval in `evals/pstack-baseline-2026-12` ran on it. A newer pstack arrives as a pull request that moves the pin, after CI and the eval pass ([CONTRIBUTING.md](CONTRIBUTING.md#bumping-pstack)).
 
 - **Claude Code** installs pstack from this marketplace, at the pinned commit, when you install giggle-stack. Uninstall `pstack@cursor-plugins` if you have it, or both copies load.
-- **Cursor** has no way to pin a plugin version, so `/add-plugin pstack` installs the newest. A weekly CI job fails when cursor/plugins ships a pstack or cursor-team-kit newer than the pin, so the gap shows up.
+- **Cursor** has no way to pin a plugin version, so `/add-plugin pstack` installs the newest. A weekly CI job fails when cursor/plugins ships a pstack newer than the pin, so the gap shows up.
 
 Import this repo as a Team Marketplace (Teams or Enterprise). On Enterprise, a team admin does this.
 
@@ -41,14 +40,14 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack and cursor-team-kit skill, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill and each giggle-stack skill without its own command, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
-Clone giggle-stack, and pstack and cursor-team-kit at the pinned commit:
+Clone giggle-stack, and pstack at the pinned commit:
 
 ```sh
 git clone https://github.com/nessamurmur/giggle-stack ~/src/giggle-stack
 git clone --filter=blob:none --sparse https://github.com/cursor/plugins ~/src/cursor-plugins
-git -C ~/src/cursor-plugins sparse-checkout set harness/pstack cursor-team-kit
+git -C ~/src/cursor-plugins sparse-checkout set harness/pstack
 git -C ~/src/cursor-plugins checkout "$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' ~/src/giggle-stack/.claude-plugin/marketplace.json)"
 ```
 
@@ -59,7 +58,6 @@ Then add this to `~/.config/opencode/opencode.jsonc`:
   // Later entries win on duplicate skill IDs, so giggle-stack comes last.
   "skills": [
     "~/src/cursor-plugins/harness/pstack/claude-code/skills",
-    "~/src/cursor-plugins/cursor-team-kit/skills",
     "~/src/giggle-stack/giggle-stack/skills",
   ],
   // OpenCode resolves a relative plugin path from this file. Use the absolute path of your clone.
@@ -117,7 +115,7 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 | OpenCode | Loads from the `skills` folders in `opencode.jsonc`. | `giggle-stack/opencode/index.js` runs it before shell calls and PR or MR tool calls. |
 
-Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack` and `cursor-team-kit`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
+Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
@@ -167,6 +165,12 @@ giggle-stack/opencode/commands/giggle-mode.md
 giggle-stack/opencode/commands/go-deep.md
 giggle-stack/opencode/commands/pr-description.md
 giggle-stack/opencode/commands/setup-giggle-stack.md
+giggle-stack/skills/control-cli/SKILL.md
+giggle-stack/skills/control-cli/CREDITS.md
+giggle-stack/skills/control-ui/SKILL.md
+giggle-stack/skills/control-ui/CREDITS.md
+giggle-stack/skills/deslop/SKILL.md
+giggle-stack/skills/deslop/CREDITS.md
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
