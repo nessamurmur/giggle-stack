@@ -161,20 +161,55 @@ class Pstack(unittest.TestCase):
                 self.assertIn("deeper, not bigger", sharpen, "sharpen changed job; recheck the go-deep overlap")
                 self.assertIn("disable-model-invocation: true", sharpen)
 
-    def test_worker_wins_over_poteto_mode_for_delegates(self):
-        """A delegate runs as poteto-agent, which reads poteto-mode's SKILL.md after giggle's worker.md. poteto-mode
-        points its kickoffs at its own worker.md and its PRs at the Opening a PR headings, so worker.md must say it
-        wins on both."""
+    def test_worker_lists_every_poteto_mode_rule_it_replaces(self):
+        """A delegate runs as poteto-agent, which reads poteto-mode's SKILL.md after giggle's worker.md. So worker.md
+        lists, in one place, each poteto-mode rule giggle replaces: the kickoff path, the Opening a PR headings, the
+        cursor-team-kit skills, Usefulness, and the OpenCode adapter. Fails when one goes missing from that list."""
         for harness, tree in TREES.items():
             with self.subTest(harness=harness):
                 agent = read(UPSTREAM, tree, "agents", "poteto-agent.md")
                 self.assertIn("`poteto-mode` skill's `SKILL.md`", agent,
-                              "poteto-agent no longer reads poteto-mode; recheck worker.md's precedence line")
+                              "poteto-agent no longer reads poteto-mode; recheck worker.md's override list")
         worker = read(SKILLS, "giggle-mode", "worker.md")
-        line = next(l for l in worker.splitlines() if "this file wins" in l)
-        for rule in ("poteto-mode's `worker.md`", "Opening a PR"):
-            with self.subTest(rule=rule):
-                self.assertIn(rule, line)
+        head = next(l for l in worker.splitlines() if "This list wins over poteto-mode" in l)
+        block = worker.split(head, 1)[1].split("\n- ", 1)[0]
+        poteto = read(UPSTREAM, "pstack", "skills", "poteto-mode", "SKILL.md")
+        replaced = {"poteto-mode's `worker.md`": "`Read <path>/worker.md before anything else.`",
+                    "Opening a PR": "Opening a PR",
+                    "principle-usefulness": "**Experience First.**",
+                    "harness/opencode.md": None,
+                    "non-author": None}
+        replaced.update({"`%s`" % n: "`%s`" % n for n in ("control-ui", "control-cli")})
+        replaced["`deslop`"] = "`/deslop`"
+        for ours, theirs in replaced.items():
+            with self.subTest(rule=ours):
+                self.assertIn(ours, block)
+                if theirs:
+                    self.assertIn(theirs, poteto, "poteto-mode dropped this rule; drop the override")
+
+    def test_gate_replaces_the_non_author_verdict(self):
+        """giggle's Gate takes the author's own evidence. pstack's Shipping and Autopilot-full playbooks count only a
+        verdict from an agent that did not write the code. giggle-mode and worker.md say the Gate replaces it."""
+        playbooks = os.path.join(UPSTREAM, "pstack", "skills", "poteto-mode", "playbooks")
+        self.assertIn("did not write the code", read(playbooks, "shipping.md"), "Shipping dropped the rule; drop ours")
+        self.assertIn("swarm", read(playbooks, "autopilot-full.md"))
+        for name in ("SKILL.md", "worker.md"):
+            with self.subTest(file=name):
+                text = read(SKILLS, "giggle-mode", name)
+                self.assertIn("non-author", text)
+                self.assertIn("Shipping and Autopilot-full", text)
+
+    def test_opencode_adapter_maps_every_cursor_name_pstack_maps(self):
+        """giggle-mode's OpenCode adapter maps Cursor names straight to OpenCode, in place of pstack's Claude Code
+        adapter. Every Cursor name that adapter maps has a row in ours, so a new pstack term fails here."""
+        def cursor_cells(text):
+            # Ours writes `/<name>` for pstack's `/name`, which the docs check would read as a slash command.
+            return {row.split("|")[1].strip().replace("`/name`", "`/<name>`") for row in text.splitlines()
+                    if row.startswith("| ") and not row.startswith("| Cursor |") and not row.startswith("| ---")}
+        theirs = cursor_cells(read(UPSTREAM, TREES["claude code"], "docs", "harness", "claude-code.md"))
+        ours = cursor_cells(read(SKILLS, "giggle-mode", "harness", "opencode.md"))
+        self.assertTrue(theirs)
+        self.assertEqual(sorted(theirs - ours), [])
 
 
 class Worker(unittest.TestCase):

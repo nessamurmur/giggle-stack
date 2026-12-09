@@ -14,13 +14,14 @@ Find the visible `setup-pstack` skill. Its folder is next to pstack's other skil
 - Claude Code: `/plugin install giggle-stack@giggle-stack` installs the pinned pstack with it.
 - Cursor: `/add-plugin pstack`.
 - OpenCode: the clone steps in giggle-stack's README, under OpenCode.
-- Codex and Antigravity CLI: pstack ships no plugin for them. Say that `/giggle-mode` needs pstack and won't run here until it has one.
+- Codex: `codex plugin add pstack@giggle-stack` installs the pinned pstack from giggle-stack's marketplace. Codex installs no dependencies, so pstack takes its own command.
+- Antigravity CLI: pstack ships no plugin for it. Say that `/giggle-mode` needs pstack and won't run here until it has one.
 
 In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `pstack@cursor-plugins` as well as `pstack@giggle-stack`, both copies load and the unpinned one can win. Tell the user to run `/plugin uninstall pstack@cursor-plugins`. Don't run it yourself.
 
 ## 2. Models
 
-pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex and Antigravity CLI with one line, since pstack doesn't run there.
+pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex with one line, since Codex can't give a subagent its own model, and in Antigravity CLI, since pstack doesn't run there.
 
 **Roles.** pstack's role names and its defaults, in Cursor slugs. Keep the names exactly, since pstack's skills look them up.
 
@@ -89,7 +90,7 @@ The hook that checks PR bodies runs `python3`. Run `python3 --version`. If it fa
 
 ## 5. Verification videos
 
-`/giggle-mode`'s Gate proves a UI or CLI change with a video from `make-verification-video`, which needs a one-time install. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other proof there.
+`/giggle-mode`'s Gate proves a change to an app's UI with a video from `make-verification-video`, which needs a one-time install. Other changes need no video. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other evidence there.
 
 On Linux, offer once: "Want me to install or check what verification videos need? It sets up Playwright, a local voice model, ffmpeg and tesseract, and skips what is already done." On yes, run `bash setup.sh` from the `make-verification-video` skill's folder (`../make-verification-video/` from this file) and report its last line, `Ready in ...` or `Not ready. Missing: ...`. Only `Ready` counts as installed. On no, say that video readiness was not checked.
 
