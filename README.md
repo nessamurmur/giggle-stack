@@ -40,7 +40,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill and each giggle-stack skill without its own command, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill, each giggle-stack skill without its own command, and each cursor-team-kit skill if you keep it, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
 Clone giggle-stack, and pstack at the pinned commit:
 

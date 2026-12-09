@@ -6,7 +6,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 
 - giggle-stack no longer needs cursor-team-kit. It ships `deslop`, `control-ui` and `control-cli`, copies of the three cursor-team-kit skills that poteto-mode names, with Cursor's MIT notice in each skill's `CREDITS.md`. `/giggle-mode` and its agents use these where poteto-mode says they come from cursor-team-kit, so `/giggle-mode` no longer stops at its deslop check in Claude Code and Codex, where cursor-team-kit had no marketplace entry.
 - `/setup-giggle-stack` no longer checks for `deslop`. It says when cursor-team-kit is still installed, since two copies of each skill then load.
-- In OpenCode, the plugin adds a slash command for each giggle-stack skill without its own, such as `/deslop`, and the README drops cursor-team-kit from the clone and `opencode.jsonc` steps.
+- In OpenCode, the plugin adds a slash command for each giggle-stack skill without its own, such as `/deslop`, and still for cursor-team-kit's skills if you keep it, and the README drops cursor-team-kit from the clone and `opencode.jsonc` steps.
 - A contract test fails when pstack names a cursor-team-kit skill that giggle-stack does not ship. The weekly drift check watches only pstack.
 
 ## 0.6.0

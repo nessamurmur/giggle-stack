@@ -1,7 +1,7 @@
 // giggle-stack's OpenCode plugin. Add this folder to `plugins` in opencode.jsonc.
 //
 // - Commands: /giggle-mode, /go-deep, /pr-description and /setup-giggle-stack, from the templates in ./commands/.
-// - Skill commands: one per pstack and giggle-stack skill, as Cursor and Claude Code have, minus the principle-*
+// - Skill commands: one per pstack, giggle-stack and (if installed) cursor-team-kit skill, as Cursor and Claude Code have, minus the principle-*
 //   leaves that poteto-mode loads itself. Each attaches its skill to the prompt, like typing @<skill>. A name that
 //   another command already has keeps that command. The list is rebuilt when OpenCode's skills change.
 // - Hook: runs ../hooks/check-pr-body.py before shell and PR/MR tool calls, feeding it the JSON Claude Code would.
@@ -20,9 +20,9 @@ const SCRIPT = fileURLToPath(new URL("../hooks/check-pr-body.py", import.meta.ur
 const COMMANDS = ["giggle-mode", "go-deep", "pr-description", "setup-giggle-stack"]
 const PR_COMMAND = /\b(gh|glab)\b[\s\S]*\b(pr|mr)\b/
 const PR_TOOL = /((create|update)_(pull|merge)|save_merge)_request$/i
-// pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), and giggle-stack's
-// skills, such as deslop, that have no template in ./commands/.
-const SKILL_DIR = /\/(pstack|giggle-stack)\/(claude-code\/)?skills\//
+// pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), giggle-stack's
+// skills, such as deslop, that have no template in ./commands/, and cursor-team-kit's for anyone who keeps it.
+const SKILL_DIR = /\/(pstack|giggle-stack|cursor-team-kit)\/(claude-code\/)?skills\//
 
 // OpenCode `execute.before` event ({ tool, input }) → the Claude Code hook JSON the script reads, or undefined to skip.
 // Input the hook cannot read is skipped, so the call goes ahead, as upstream.
