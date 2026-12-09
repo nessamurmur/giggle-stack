@@ -22,7 +22,7 @@ This is not a proof. No verifier runs on Python that can reason about this much 
    - `cat > body.md <<'EOF' … EOF` then `-F body.md`;
    - `--body-file - <<'EOF' … EOF`.
 
-   It adds one of 6 prefixes: none, `cd sub &&`, `VAR=1`, `true;`, `bash -c '…'` or `bash -c "…"`. The heredoc forms skip the `bash -c` prefixes, because the hook documents heredocs inside `-c` as unreadable. That leaves 30 combinations.
+   It adds one of 6 prefixes: none, `cd sub &&`, `VAR=1`, `true;`, `bash -c '…'` or `bash -c "…"`. The heredoc forms skip the `bash -c` prefixes, because the hook documents heredocs inside `-c` as unreadable. That leaves 30 combinations. Each example also puts a line continuation (`--title T \⏎--body …`) in one of three places: nowhere, in the `gh` command before any wrapping, or in the command as typed, where a `bash -c "…"` wrapper is the shell that drops the pair.
 3. Bash runs the command in a temp dir. PATH holds only a `gh` stub and `cat`, so the stub records the body gh received and nothing else can run.
 4. The hook's `check()` judges the command text. The hook's own body rules, reached through its MCP path where no shell parsing runs, judge the real body. The two verdicts must match. If the hook gives up on a form it should read (it logs a "could not read" note), that counts as a failure too.
 
@@ -55,10 +55,11 @@ A pass prints `PASS: hook verdict matched bash's body in every example (...)`. A
 
 ## Past findings
 
-Both of these were found by this check and fixed in 0.8.1. The `EscapedQuotes` tests in `tests/test_check_pr_body.py` pin them.
+All three were fixed in 0.8.1. The `EscapedQuotes` tests in `tests/test_check_pr_body.py` pin them. This check found A and B. A code review found C, a regression from the B fix that this check missed until it learned to put a continuation in the command as typed.
 
 - **A. A backslash-escaped quote derailed the parser.** That covered the `'\''` idiom agents use for an apostrophe (`--body 'can'\''t'`), and `\'` inside `$'…'`. `--body=$'Can\'t undo.'`, a body with no headings, got through with no note, and some good bodies with an apostrophe were blocked.
 - **B. `bash -c "…"` scripts were not unescaped before re-reading.** `\$`, `` \` `` and `\"` stayed escaped. A good `$'…'` body inside one was blocked, and fenced headings were read as real ones.
+- **C. A continuation inside `"…"` kept its newline.** `unescape_double` dropped the backslash of a backslash-newline pair but kept the newline. So in `bash -c "gh pr create --title T \⏎--body plain"`, the re-read script split before `--body`, and the hook allowed the call with `no body flag`. Bash drops both characters, and now so does the hook.
 
 The fix gave the hook one quote-aware scanner (`quoted_end`, `word_end`) and one word decoder (`decode_word`), shared by every splitter. It also added `posix_quotes`, which rewrites `$'…'` and substitution-free `"…"` before `shlex` reads them.
 
@@ -72,5 +73,5 @@ The fix gave the hook one quote-aware scanner (`quoted_end`, `word_end`) and one
   - nested `bash -c`, variables, and `--fill`;
   - non-ASCII bodies;
   - what each harness does with the exit code (`verify-giggle-stack` drives that in Claude Code).
-- **Able to fail:** it caught findings A and B in the 0.8.0 hook. On the 0.8.1 hook, a scratch copy with `` ` `` dropped from `unescape_double`'s escape set also failed `HOOK=<copy> run.sh`, with 2 distinct counterexamples.
+- **Able to fail:** it caught findings A and B in the 0.8.0 hook, and C in the hook at `e3c0ee7`. On the fixed hook, a scratch copy with `` ` `` dropped from `unescape_double`'s escape set also failed `HOOK=<copy> run.sh`, with 2 distinct counterexamples.
 - **Sync commit:** `9dc5a0b`, which landed 0.8.1 of the hook. The check was last confirmed to describe the hook at this commit, where it passed 5000 examples. If `git diff 9dc5a0b -- giggle-stack/hooks/check-pr-body.py` shows changes to a covered function, rerun the check. Move this commit forward only after you have rerun it and confirmed that the forms and the covered list still match the code.

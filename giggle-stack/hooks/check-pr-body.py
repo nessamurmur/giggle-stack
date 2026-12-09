@@ -464,10 +464,13 @@ def decode_ansi_c(text):
 
 
 def unescape_double(text):
+    """Bash's backslash rules in "...". A backslash-newline pair is a line
+    continuation, so both characters go."""
     out, i, n = [], 0, len(text)
     while i < n:
         if text[i] == "\\" and i + 1 < n and text[i + 1] in "$`\"\\\n":
-            out.append(text[i + 1])
+            if text[i + 1] != "\n":
+                out.append(text[i + 1])
             i += 2
         else:
             out.append(text[i])

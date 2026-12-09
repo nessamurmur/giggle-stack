@@ -5,7 +5,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 ## 0.8.1
 
 - The PR body hook reads a backslash-escaped quote as part of its word, the way bash does. Before, the `'\''` idiom agents use for an apostrophe in single quotes (`--body 'can'\''t'`), and `\'` inside `$'...'`, threw off its parser. Some bad bodies went through with no note, such as `--body=$'Can\'t undo.'`, and some good bodies with an apostrophe were blocked. One quote-aware scanner and one word decoder now replace the separate quote handling in each splitter.
-- The hook unescapes a double-quoted `bash -c "..."` script before it reads it, so `\$`, `` \` `` and `\"` in the script mean what they mean to bash. Before, a good `$'...'` body inside one was blocked, and a body with escaped backticks was misread.
+- The hook unescapes a double-quoted `bash -c "..."` script before it reads it, so `\$`, `` \` `` and `\"` in the script mean what they mean to bash. Before, a good `$'...'` body inside one was blocked, and a body with escaped backticks was misread. Inside `"..."`, a backslash-newline pair is a line continuation, and the hook drops both characters, as bash does.
 - New project-local skills under `.agents/skills/` (linked from `.claude/skills/`): `verify-giggle-stack` drives the plugin in a real headless Claude Code session, and `prove-pr-hook-parser` checks the hook's verdict against the body bash actually passes to `gh`, over thousands of generated commands. The second one found both bugs above.
 
 ## 0.8.0

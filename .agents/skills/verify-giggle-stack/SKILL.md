@@ -21,12 +21,14 @@ V=.agents/skills/verify-giggle-stack/verify.sh   # from the repo root
 RUN_ID=$(date +%Y%m%d-%H%M%S) $V launch
 ```
 
-This creates a run dir at `${TMPDIR:-/tmp}/verify-giggle-stack/run-$RUN_ID`. Inside are:
+This creates a run dir at `${TMPDIR:-/tmp}/verify-giggle-stack-<uid>/run-$RUN_ID`. Inside are:
 
 - `work/`, a scratch git repo with one empty commit and the body fixtures from `fixtures/`;
 - `bin/gh`, a stub that appends its arguments to a log and exits 0, so an allowed `gh pr create` never reaches GitHub.
 
-It also creates the evidence dir `${TMPDIR:-/tmp}/verify-giggle-stack/evidence-$RUN_ID`. To put evidence somewhere else, set `VERIFY_EVIDENCE`. The run is ready once `launch` prints `RUN_ID=...`. Nothing stays running between drives: each `claude` drive is one headless session that exits. Keep the same `RUN_ID` in your env for the rest of the steps.
+It also creates the evidence dir `${TMPDIR:-/tmp}/verify-giggle-stack-<uid>/evidence-$RUN_ID`. To put evidence somewhere else, set `VERIFY_EVIDENCE`. The run is ready once `launch` prints `RUN_ID=...`. Nothing stays running between drives: each `claude` drive is one headless session that exits. Keep the same `RUN_ID` in your env for the rest of the steps.
+
+A drive puts `bin/` first on PATH, so the root, the run dir and `bin/` must be yours, real directories (not links), and closed to other users. `launch` creates them mode 700. `doctor`, `claude` and `cleanup` refuse to go on if any of the three fails that check. A `RUN_ID` with a `/`, or one that starts with `.`, is refused too.
 
 The run dir and the evidence dir are named by `RUN_ID`, so two runs can go side by side. They share your Claude Code login and use real model calls, so each drive costs tokens.
 
@@ -81,7 +83,7 @@ Proof standards:
 RUN_ID=<id> $V cleanup
 ```
 
-This removes only `run-$RUN_ID`, which holds the scratch repo and the stub. It refuses any path outside `${TMPDIR:-/tmp}/verify-giggle-stack/run-*`. The evidence dir stays. Nothing runs in the background, so there are no processes to kill. If a drive hangs, `timeout` ends it.
+This removes only `run-$RUN_ID`, which holds the scratch repo and the stub. It refuses any path outside `${TMPDIR:-/tmp}/verify-giggle-stack-<uid>/run-*`. The evidence dir stays. Nothing runs in the background, so there are no processes to kill. If a drive hangs, `timeout` ends it.
 
 ## Helpers
 

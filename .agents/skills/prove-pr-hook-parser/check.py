@@ -128,12 +128,25 @@ def verdict_for_body(body):
     return [problem for _, problem in found]
 
 
+def continue_line(command):
+    """Put a line continuation before the body flag: `--title T \\<newline>--body ...`."""
+    return command.replace("--title T ", "--title T \\\n", 1)
+
+
+# continued: no, in the gh command before any wrapping, or in the outer command as
+# typed, where a bash -c "..." wrapper is the shell that drops the pair.
 @settings(max_examples=int(os.environ.get("EXAMPLES", "1500")), deadline=None, derandomize=True,
           suppress_health_check=[HealthCheck.too_slow, HealthCheck.filter_too_much])
-@given(body=body_st, combo=st.sampled_from(combos))
-def test_hook_judges_the_body_gh_gets(body, combo):
+@given(body=body_st, combo=st.sampled_from(combos),
+       continued=st.sampled_from(["no", "inner", "outer"]))
+def test_hook_judges_the_body_gh_gets(body, combo, continued):
     (sname, build, _), (pname, wrap, _) = combo
-    command = wrap(build(body))
+    inner = build(body)
+    if continued == "inner":
+        inner = continue_line(inner)
+    command = wrap(inner)
+    if continued == "outer":
+        command = continue_line(command)
     real = truth(command)
     NOTES.clear()
     got = [problem for _, problem in
@@ -141,8 +154,8 @@ def test_hook_judges_the_body_gh_gets(body, combo):
     want = verdict_for_body(real)
     assert not NOTES, "hook could not read a supported form (%s, %s): %s" % (sname, pname, NOTES)
     assert got == want, (
-        "\nstyle %s, prefix %s\ncommand:\n%s\nbody gh received:\n%r\nhook verdict: %r\n"
-        "verdict on the real body: %r" % (sname, pname, command, real, got, want))
+        "\nstyle %s, prefix %s, continued %s\ncommand:\n%s\nbody gh received:\n%r\nhook verdict: %r\n"
+        "verdict on the real body: %r" % (sname, pname, continued, command, real, got, want))
 
 
 if __name__ == "__main__":

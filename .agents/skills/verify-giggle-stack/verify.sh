@@ -7,20 +7,34 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 PLUGIN="$REPO/giggle-stack"
-ROOT="${TMPDIR:-/tmp}/verify-giggle-stack"
+# One root per user. A drive puts $RUN/bin first on PATH, so everything under ROOT
+# must be ours and closed to other users, or a shared temp dir could plant a `gh`.
+ROOT="${TMPDIR:-/tmp}/verify-giggle-stack-$(id -u)"
 RUN_ID="${RUN_ID:-}"
 
 die() { echo "verify-giggle-stack: $*" >&2; exit 1; }
+# private DIR: DIR is a real directory we own, not a link, and no one else can write it.
+private() {
+  [ -d "$1" ] && [ ! -L "$1" ] || die "$1 is missing, or is a link and not a real directory"
+  [ -O "$1" ] || die "$1 is owned by someone else; refusing to use it"
+  [ -z "$(find "$1" -maxdepth 0 \( -perm -020 -o -perm -002 \))" ] \
+    || die "$1 is writable by other users; refusing to use it"
+}
 need_run() {
   [ -n "$RUN_ID" ] || die "set RUN_ID (launch prints it)"
+  case "$RUN_ID" in */*|.*) die "RUN_ID may not contain / or start with .";; esac
   RUN="$ROOT/run-$RUN_ID"
   EVIDENCE="${VERIFY_EVIDENCE:-$ROOT/evidence-$RUN_ID}"
 }
+trusted_run() { need_run; private "$ROOT"; private "$RUN"; private "$RUN/bin"; }
 
 cmd_launch() {
   RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)-$$}"
   need_run
-  [ -e "$RUN" ] && die "$RUN already exists; pick another RUN_ID"
+  umask 077
+  [ -e "$ROOT" ] || mkdir -m 700 "$ROOT"
+  private "$ROOT"
+  mkdir "$RUN" 2>/dev/null || die "$RUN already exists; pick another RUN_ID"
   mkdir -p "$RUN/bin" "$RUN/work" "$EVIDENCE"
   cat > "$RUN/bin/gh" <<'EOF'
 #!/bin/sh
@@ -45,6 +59,7 @@ cmd_doctor() {
   check "python3 on PATH (the hook needs it)" "command -v python3"
   check "jq on PATH" "command -v jq"
   check "run dir exists: $RUN" "test -d '$RUN/work/.git'"
+  check "run dir and its bin are ours and closed to other users" "(trusted_run)"
   check "gh stub is first on PATH inside the run" "test \"\$(PATH='$RUN/bin':\$PATH command -v gh)\" = '$RUN/bin/gh'"
   check "plugin manifest parses: $PLUGIN/plugin.json" "jq -e .version '$PLUGIN/plugin.json'"
   check "claude plugin validate passes on the checkout" "claude plugin validate '$REPO'"
@@ -55,7 +70,7 @@ cmd_doctor() {
 
 # claude NAME PROMPT [ALLOWED_TOOLS] - one headless turn, evidence under NAME.
 cmd_claude() {
-  need_run
+  trusted_run
   local name="${1:?name}" prompt="${2:?prompt}" allowed="${3:-Bash(gh:*)}"
   local out="$EVIDENCE/$name"
   : > "$out.gh.log"
@@ -89,7 +104,7 @@ cmd_claude() {
 }
 
 cmd_cleanup() {
-  need_run
+  trusted_run
   case "$RUN" in "$ROOT"/run-*) ;; *) die "refusing to remove $RUN";; esac
   rm -rf "$RUN"
   echo "removed $RUN"

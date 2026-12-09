@@ -627,6 +627,12 @@ class EscapedQuotes(Base):
         self.check("bash -c " + dq("gh pr create -t t -b " + dq("```")), False)
         self.check("bash -c " + dq("gh pr create -t t -b " + dq(GOOD)), True)
 
+    def test_continuation_in_double_quotes(self):
+        """In "...", bash drops a backslash-newline pair, so the next line goes on."""
+        self.check('bash -c "gh pr create --title T \\\n--body plain"', False)
+        self.check('bash -c "gh pr create --title T \\\n--body %s"' % sq(GOOD), True)
+        self.check('gh pr create -t t -b "## Summary\\\ns"', False)
+
 
 class Failures(Base):
     def test_bad_input_fails_open(self):
