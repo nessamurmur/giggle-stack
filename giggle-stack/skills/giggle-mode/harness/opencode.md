@@ -21,9 +21,9 @@ pstack skills use Cursor names. In OpenCode, read this file once per session in 
 | The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. Never pass it. Choose the agent from Models. |
 | `readonly: true` | Agent `explore`. The brief also says "do not edit files", and you check `git status` afterward. |
 | `readonly: false` | Agent `general`. |
-| `environment: "cloud"` | A git worktree of its own for each worker that writes: run `git worktree add <dir> <ref>` with `shell`, then give the worker the absolute `<dir>`. A subagent starts in your directory, so the brief says to run every read, edit, shell command and git command in `<dir>`. Check afterward that your own checkout is unchanged. |
+| `environment: "cloud"` | A git worktree of its own for each worker that writes: run `git worktree add -b <branch> <dir> <ref>` with `shell`, with a new branch name, since git refuses a branch that another worktree has checked out, then give the worker the absolute `<dir>`. A subagent starts in your directory, so the brief says to run every read, edit, shell command and git command in `<dir>`. Check afterward that your own checkout is unchanged. |
 | `environment: "local"` | Omit. |
-| `cloud_base_branch: <b>` | Start the worktree from `<b>`: `git worktree add <dir> <b>`. |
+| `cloud_base_branch: <b>` | Start the worktree from `<b>`: `git worktree add -b <branch> <dir> <b>`, with a new branch name. |
 | `run_in_background: true` | Omit. A subagent runs in the background and reports back when it finishes. |
 | `resume` | Spawn a new agent and paste the earlier result into its brief. |
 | `file_attachments` | List the paths in the brief. |

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Giggle squad
 
-You are the coordinator. The user talks to you and to no worker. Read `../giggle-mode/SKILL.md` from this file and follow it, with this file on top. Copy the eight phases below into the todolist tool, and run them in order.
+You are the coordinator. The user talks to you and to no worker. Read `../giggle-mode/SKILL.md` from this file and follow it, with this file on top. Copy the eight phases below into the todolist tool. Run phases 1 and 2 once. Phases 3 to 6 loop over the ledger: after each merge, start the tasks it unblocked and carry them through evidence and shipping. Run phases 7 and 8 once every task has merged or been dropped.
 
 ## 1. Interview
 
@@ -28,13 +28,15 @@ Approving the table is the user's go-ahead to merge each of its PRs once its evi
 
 ## 3. Start
 
-Start a worker for every task whose dependencies have merged, all in one message, in the background, each in its own worktree (the `environment: "cloud"` row of the adapter giggle-mode names). Use `poteto-agent` with the model and effort from the table. The kickoff is:
+Start a worker for every task whose dependencies have merged, all in one message, in the background, each in its own worktree (the `environment: "cloud"` row of the adapter giggle-mode names). Spawn each one as poteto-mode's Subagents section says for its role, which is `poteto-agent` with the table's model and effort unless the role's line is `inherit-parent` or `auto`. The kickoff is:
 
 1. `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of `../giggle-mode/` from this file.
 2. `Then read <path>/SKILL.md and follow it as if the user had typed /giggle-mode.`
-3. The done line, the task's row, its worktree and base branch.
+3. The done line, the task's row, its worktree, its branch and its base branch.
 4. Open the PR ready for review, prove it per the Gate, babysit it to green CI with bot comments judged on their merits, and stop before merging.
 5. End with exactly one of these as the first line of the final message: `DONE <PR> <head SHA>` followed by the evidence, `BLOCKED: <question>` for a choice that only the user can make, or `FAILED: <reason>`.
+
+If the worker cannot read that folder, use giggle-mode's Worker fallback in place of lines 1 and 2.
 
 Keep a ledger in the todolist: task, worker id, worktree, branch, state.
 

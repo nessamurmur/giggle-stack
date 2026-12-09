@@ -5,6 +5,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 ## 0.9.0
 
 - `/giggle-squad` runs parallel `/giggle-mode` workers from one conversation. The coordinator interviews you to a done line, proposes a task table with each worker's model and effort, starts one worker per task in its own worktree, relays their questions, shows their evidence, merges per pstack's Shipping playbook with the Gate in place of its verdict, turns the run's friction into tests, hooks or scripts, and removes the run's worktrees. A contract test fails when pstack drops a playbook or role it names. Its ablation eval against `/giggle-mode` alone is in `evals/giggle-squad-2026-12/`.
+- The OpenCode adapter makes each worker's worktree on a new branch (`git worktree add -b`), since git refuses to check out a branch, such as main, that another worktree already has.
 
 ## 0.8.0
 

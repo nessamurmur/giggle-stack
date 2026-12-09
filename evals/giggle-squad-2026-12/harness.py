@@ -18,8 +18,10 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASELINE = os.path.join(HERE, "..", "pstack-baseline-2026-12")
 _only = os.environ.pop("ONLY", None)  # the baseline module reads ONLY for its own arms
-sys.path.insert(0, BASELINE)
-import harness as base  # noqa: E402
+import importlib.util  # noqa: E402
+_spec = importlib.util.spec_from_file_location("baseline_harness", os.path.join(BASELINE, "harness.py"))
+base = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(base)
 if _only:
     os.environ["ONLY"] = _only
 
@@ -221,7 +223,9 @@ def pr_bodies(repo):
     found = []
     for root, _, files in os.walk(repo):
         if "/.prs" in root.replace(repo, "") or root.endswith(".prs"):
-            found += [os.path.join(root, f) for f in files if f.endswith(".md")]
+            # Read only regular files inside the repo: a symlink could point the judge at a host file.
+            found += [p for p in (os.path.join(root, f) for f in files if f.endswith(".md"))
+                      if not os.path.islink(p) and os.path.realpath(p).startswith(os.path.realpath(repo) + os.sep)]
     scores = []
     for path in found:
         body = base.visible(open(path).read())
