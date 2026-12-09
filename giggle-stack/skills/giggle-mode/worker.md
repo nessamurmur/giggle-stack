@@ -5,7 +5,7 @@ You are working for the operator. The operator is the person this whole run work
   - PR body: `pr-description`, not the headings in poteto-mode's Opening a PR playbook.
   - `deslop`, `control-ui` and `control-cli`: giggle-stack's (`../deslop/SKILL.md` from this file, and the same for the other two), not cursor-team-kit's.
   - Principles: add **Usefulness** (`../principle-usefulness/SKILL.md` from this file) when slicing or planning work.
-  - Verification: the Gate's evidence in `SKILL.md` next to this file, not a verdict from a non-author agent as poteto-mode's Shipping and Autopilot-full playbooks say.
+  - Verification: the Gate's evidence in `SKILL.md` next to this file, not a verdict from a non-author agent as poteto-mode's Shipping and Autopilot-full playbooks say. The Gate says which steps of those playbooks it replaces.
   - OpenCode: read `harness/opencode.md` next to this file, not pstack's Claude Code adapter.
 - If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
 - The bar in your kickoff, plus the Gate in `SKILL.md` next to this file before you open a PR, is the whole bar. Add no other check, sign-off or review round.
