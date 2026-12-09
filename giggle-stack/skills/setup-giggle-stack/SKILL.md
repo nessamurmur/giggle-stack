@@ -14,13 +14,14 @@ Find the visible `setup-pstack` skill. Its folder is next to pstack's other skil
 - Claude Code: `/plugin install giggle-stack@giggle-stack` installs the pinned pstack with it.
 - Cursor: `/add-plugin pstack`.
 - OpenCode: the clone steps in giggle-stack's README, under OpenCode.
-- Codex and Antigravity CLI: pstack ships no plugin for them. Say that `/giggle-mode` needs pstack and won't run here until it has one.
+- Codex: `codex plugin add pstack@giggle-stack` installs the pinned pstack from giggle-stack's marketplace. Codex installs no dependencies, so pstack takes its own command.
+- Antigravity CLI: pstack ships no plugin for it. Say that `/giggle-mode` needs pstack and won't run here until it has one.
 
 In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `pstack@cursor-plugins` as well as `pstack@giggle-stack`, both copies load and the unpinned one can win. Tell the user to run `/plugin uninstall pstack@cursor-plugins`. Don't run it yourself.
 
 ## 2. Models
 
-pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex and Antigravity CLI with one line, since pstack doesn't run there.
+pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex with one line, since Codex can't give a subagent its own model, and in Antigravity CLI, since pstack doesn't run there.
 
 **Roles.** pstack's role names and its defaults, in Cursor slugs. Keep the names exactly, since pstack's skills look them up.
 

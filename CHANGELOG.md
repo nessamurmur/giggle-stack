@@ -2,6 +2,12 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.8.0
+
+- OpenCode gets its own pstack adapter, `giggle-stack/skills/giggle-mode/harness/opencode.md`. It maps pstack's Cursor names straight to OpenCode, so the agent no longer reads pstack's Claude Code adapter and then re-maps its Claude Code names. It sits in a skill folder, which OpenCode lets an agent read. `/giggle-mode`, giggle-mode and `worker.md` point at it, and a contract test fails when pstack's adapter maps a Cursor name that ours does not.
+- `worker.md` lists, in one place, each poteto-mode rule giggle replaces for a delegate that also reads poteto-mode: the kickoff path, the PR headings, the cursor-team-kit skills, Usefulness and the OpenCode adapter. A contract test checks the list.
+- `/setup-giggle-stack` and the README say how to install the pinned pstack in Codex, `codex plugin add pstack@giggle-stack`, in place of saying Codex can't run pstack. giggle-mode points at `/setup-giggle-stack`, not Cursor's `/add-plugin`, when pstack is missing.
+
 ## 0.7.0
 
 - giggle-stack no longer needs cursor-team-kit. It ships `deslop`, `control-ui` and `control-cli`, copies of the three cursor-team-kit skills that poteto-mode names, with Cursor's MIT notice in each skill's `CREDITS.md`. `/giggle-mode` and its agents use these where poteto-mode says they come from cursor-team-kit, so `/giggle-mode` no longer stops at its deslop check in Claude Code and Codex, where cursor-team-kit had no marketplace entry.

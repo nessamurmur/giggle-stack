@@ -115,7 +115,7 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 | OpenCode | Loads from the `skills` folders in `opencode.jsonc`. | `giggle-stack/opencode/index.js` runs it before shell calls and PR or MR tool calls. |
 
-Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack`. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
+Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack` and `codex plugin add pstack@giggle-stack`, which installs the pinned pstack. Codex installs no dependencies, so pstack takes its own command. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
@@ -174,6 +174,7 @@ giggle-stack/skills/deslop/CREDITS.md
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
+giggle-stack/skills/giggle-mode/harness/opencode.md
 giggle-stack/skills/go-deep/SKILL.md
 giggle-stack/skills/go-deep/agents/openai.yaml
 giggle-stack/skills/make-verification-video/SKILL.md

@@ -15,9 +15,9 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode`.
 
-**Your first tool call reads poteto-mode's `SKILL.md`**, before any of the task's files, even for a one-line change. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill and read `../poteto-mode/SKILL.md` relative to its directory. Keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full, with the overrides below.
+**Your first tool call reads poteto-mode's `SKILL.md`**, before any of the task's files, even for a one-line change. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill and read `../poteto-mode/SKILL.md` relative to its directory. Keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full, with the overrides below. In OpenCode, read `harness/opencode.md` in this skill's folder in place of pstack's Claude Code adapter.
 
-**Requires** `pstack`. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. giggle-stack ships `deslop`, `control-ui` and `control-cli`, which poteto-mode names from `cursor-team-kit`. Use giggle-stack's (`../deslop/SKILL.md` from this file, and the same for the other two). cursor-team-kit is not needed.
+**Requires** `pstack`. Tell the user to run `/setup-giggle-stack` only if `../poteto-mode/SKILL.md` is missing. It says how to install pstack in each tool. giggle-stack ships `deslop`, `control-ui` and `control-cli`, which poteto-mode names from `cursor-team-kit`. Use giggle-stack's (`../deslop/SKILL.md` from this file, and the same for the other two). cursor-team-kit is not needed.
 
 ## Principle added
 
