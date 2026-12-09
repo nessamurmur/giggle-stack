@@ -1,6 +1,6 @@
 ---
 name: setup-giggle-stack
-description: Set up giggle-stack on this machine, in Claude Code, Cursor or OpenCode. Picks a model for each pstack role from the models this tool can use, checks that pstack, deslop and the PR hook's python3 are in place, and offers make-verification-video's one-time install. Use for /setup-giggle-stack, "set up giggle-stack", or "configure giggle-stack".
+description: Set up giggle-stack on this machine, in Claude Code, Cursor or OpenCode. Picks a model for each pstack role from the models this tool can use, checks that pstack and the PR hook's python3 are in place and that cursor-team-kit is no longer needed, and offers make-verification-video's one-time install. Use for /setup-giggle-stack, "set up giggle-stack", or "configure giggle-stack".
 ---
 
 # Setup giggle-stack
@@ -77,13 +77,11 @@ The budget line is `large (xhigh)`, `medium (high)` or `small (medium)`.
 
   Leave out `variant` for a model with none. Before writing, check each name in `~/.config/opencode/agents/`. If one exists without the text `Written by /setup-giggle-stack.`, it is the user's own: name it, change nothing, and skip the rest of this step. Otherwise delete each `giggle-*` file there that holds that text, then write the files. Then write `~/.config/opencode/pstack-models.md`, where each value is the role's agent names, or `inherit-parent`. Run `opencode agent list` and check that each agent you wrote is listed.
 
-## 3. deslop
+## 3. cursor-team-kit
 
-`/giggle-mode` runs `deslop` on the diff before each commit, and stops if it is missing. It is installed when `deslop` is in the skill list. If it is missing:
+giggle-stack ships `deslop`, `control-ui` and `control-cli`, the three cursor-team-kit skills that poteto-mode names, so `/giggle-mode` does not need cursor-team-kit. If cursor-team-kit is installed, say that giggle-stack no longer needs it and that while both are installed, two copies of each of those skills load. Don't remove it yourself, since the user may use its other skills.
 
-- Cursor: `/add-plugin cursor-team-kit`.
-- OpenCode: add cursor-team-kit's `skills` folder to `opencode.jsonc`, as the README says.
-- Claude Code: cursor-team-kit is not in any Claude Code marketplace yet. Say that `/giggle-mode` will stop at its deslop check until it is.
+In OpenCode, it is installed when `opencode.jsonc` lists its `skills` folder. Say to remove that entry. Until then giggle-stack's copies win, since its folder comes last.
 
 ## 4. PR body hook
 

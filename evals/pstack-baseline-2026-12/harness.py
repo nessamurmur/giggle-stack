@@ -25,6 +25,8 @@ WORKER = "5966226"          # step 3: giggle-stack's own worker (0.4.0); after t
 MAIN = "72af122"            # main after step 3 (0.4.0), the baseline for later changes
 OVERLAPS = "dcb7bef"        # 0.4.4: go-deep slash-only, Usefulness as a tracer bullet, worker.md precedence. Pre-squash commit;
                             # its skills match PR 25's head 719c852, so archive that if dcb7bef is gone
+NOW = "2177033"             # main at 0.6.0, with cursor-team-kit installed: the baseline for dropping cursor-team-kit
+NOKIT = "66451c9"           # 0.7.0: giggle-stack ships deslop, control-ui and control-cli; cursor-team-kit not installed
 UPSTREAM_REF = "ab87fbc"    # cursor/plugins: pstack 0.15.51 and cursor-team-kit
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
 REPS = 3
@@ -37,6 +39,8 @@ ARMS = {
     "W": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": WORKER},
     "M": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": MAIN},
     "O": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": OVERLAPS},
+    "N": {"plugins": ["giggle-stack", "pstack", "cursor-team-kit"], "mode": "/giggle-mode", "giggle": NOW},
+    "K": {"plugins": ["giggle-stack", "pstack"], "mode": "/giggle-mode", "giggle": NOKIT},
 }
 if os.environ.get("ONLY"):
     ARMS = {a: ARMS[a] for a in os.environ["ONLY"].split(",")}

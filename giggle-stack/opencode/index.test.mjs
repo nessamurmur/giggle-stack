@@ -18,11 +18,13 @@ let hook
 const SKILLS = [
   { id: "poteto-mode", description: "poteto's agent style", path: "/x/plugins/harness/pstack/claude-code/skills/poteto-mode/SKILL.md" },
   { id: "unslop", description: "Edit prose", path: "/x/plugins/pstack/skills/unslop/SKILL.md" },
-  { id: "deslop", description: "Remove AI code slop", path: "/x/plugins/cursor-team-kit/skills/deslop/SKILL.md" },
+  { id: "deslop", description: "Remove AI code slop", path: "/x/giggle-stack/giggle-stack/skills/deslop/SKILL.md" },
   { id: "principle-fix-root-causes", description: "Debugging", path: "/x/plugins/harness/pstack/claude-code/skills/principle-fix-root-causes/SKILL.md" },
   { id: "review", description: "pstack skill named like a built-in", path: "/x/plugins/pstack/skills/review/SKILL.md" },
   { id: "go-deep", description: "giggle-stack skill", path: "/x/giggle-stack/giggle-stack/skills/go-deep/SKILL.md" },
   { id: "docx", description: "someone else's skill", path: "/x/.claude/skills/docx/SKILL.md" },
+  { id: "fix-ci", description: "cursor-team-kit skill, if still installed", path: "/x/plugins/cursor-team-kit/skills/fix-ci/SKILL.md" },
+  { id: "principle-usefulness", description: "giggle-stack principle", path: "/x/giggle-stack/giggle-stack/skills/principle-usefulness/SKILL.md" },
 ]
 
 // Commands registered through transforms, rebuilt on reload() like OpenCode does.
@@ -142,8 +144,8 @@ test("registers the four giggle-stack commands and sends the template with the a
   assert.doesNotMatch(sent.text, /\$ARGUMENTS|^---/)
 })
 
-test("adds a command for each pstack and cursor-team-kit skill, except principles and taken names", () => {
-  assert.deepEqual([...commands.keys()].sort(), ["deslop", "giggle-mode", "go-deep", "poteto-mode", "pr-description", "setup-giggle-stack", "unslop"])
+test("adds a command for each pstack, giggle-stack and cursor-team-kit skill, except principles and taken names", () => {
+  assert.deepEqual([...commands.keys()].sort(), ["deslop", "fix-ci", "giggle-mode", "go-deep", "poteto-mode", "pr-description", "setup-giggle-stack", "unslop"])
   assert.equal(commands.get("deslop").description, "Remove AI code slop")
 })
 
