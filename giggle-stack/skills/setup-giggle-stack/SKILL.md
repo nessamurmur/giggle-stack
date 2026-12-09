@@ -1,11 +1,11 @@
 ---
 name: setup-giggle-stack
-description: Set up giggle-stack on this machine. Runs pstack's model setup, checks that pstack, deslop and the PR hook's python3 are in place, and offers make-verification-video's one-time install. Use for /setup-giggle-stack, "set up giggle-stack", or "configure giggle-stack".
+description: Set up giggle-stack on this machine, in Claude Code, Cursor or OpenCode. Picks a model for each pstack role from the models this tool can use, checks that pstack, deslop and the PR hook's python3 are in place, and offers make-verification-video's one-time install. Use for /setup-giggle-stack, "set up giggle-stack", or "configure giggle-stack".
 ---
 
 # Setup giggle-stack
 
-Use this in place of `/setup-pstack`. Run it once per machine, and again after a pstack bump. Every step is safe to rerun. Do the steps in order, and end with the report in step 6.
+Use this in place of `/setup-pstack`, which only knows Cursor's models. Run it once per machine, and again after a pstack bump. Every step is safe to rerun. Do the steps in order, and end with the report in step 6.
 
 ## 1. Find pstack
 
@@ -20,7 +20,62 @@ In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `ps
 
 ## 2. Models
 
-Only in Cursor and Claude Code. pstack's model rule has a place to live and a reader only there, so in any other tool skip this step with one line saying the agents there run on the session's model. Read `setup-pstack`'s `SKILL.md` and follow its steps up to and including the one headed **Confirm**, with its harness adapter. It writes the per-role model rule that `poteto-mode` reads. Skip its optional offers of a verification skill and a formal verification skill. Step 5 here covers proof for giggle-stack.
+pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex and Antigravity CLI with one line, since pstack doesn't run there.
+
+**Roles.** pstack's role names and its defaults, in Cursor slugs. Keep the names exactly, since pstack's skills look them up.
+
+| Role | Default |
+| --- | --- |
+| feature, refactoring | claude-opus-5-5-xhigh-fast |
+| bug-fix | claude-opus-5-5-xhigh-fast |
+| perf-issue | claude-opus-5-5-xhigh-fast |
+| hillclimb | claude-opus-5-5-xhigh-fast |
+| judgment and prose | claude-opus-5-5-xhigh-fast |
+| arena runners | claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
+| arena cross-judge pool | claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
+| swarm workers | claude-opus-5-5-high-fast |
+| interrogate reviewers | claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
+
+`arena runners` and `interrogate reviewers` are panels. One subagent runs per entry, so the list's length is the count. `arena cross-judge pool` is not a panel. Arena runs one judge from it, the first entry from a vendor other than the session's, so its order is the preference. `inherit-parent` runs the role on the session's model.
+
+**Detect.** List the models this tool can give a subagent. Never write one you have not seen listed.
+
+- Claude Code: the `model` and `effort` values the `Agent` tool takes.
+- Cursor: the slugs the `Task` tool takes.
+- OpenCode: run `opencode models --verbose`. Each entry is `provider/model`, and its `variants` are the effort levels it takes.
+
+**Map.** For each default, find the same model in that list by family and version. `claude-opus-5-5` is `opus` in Claude Code and an `anthropic/claude-opus-5-5` style entry in OpenCode. If it is missing, take the newest listed model of the same family. If there is none, mark the role as needing a choice. In Claude Code a non-Claude seat is `inherit-parent`. If the rule file already exists, start from its values and budget instead. If it has no `# defaults: 3` line, an older setup wrote it with defaults that have since changed, so start from the defaults above and tell the user which of its values you dropped.
+
+**Budget.** Ask for one. `large` keeps each default's effort, `medium` lowers it one step and `small` two, on xhigh, high, medium, low. Nothing runs above xhigh. Use the highest effort the model takes at or below the target. A model with no effort levels runs as it is.
+
+**Confirm.** Show every role and its model, marking any that needs a choice. Ask to accept or change roles, offering the listed models and `inherit-parent`. Use the tool's question tool where it has one (`AskUserQuestion`, `AskQuestion`, `question`), else ask in text. Skip a question the user already answered in their message.
+
+**Write.** Overwrite the whole file, so a rerun converges. Begin it with these lines, then one `<role>: <value>` line per role, panels comma-separated:
+
+```text
+# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
+# Written by /setup-giggle-stack.
+# defaults: 3
+# budget: <budget> (<effort>)
+```
+
+The budget line is `large (xhigh)`, `medium (high)` or `small (medium)`.
+
+- Claude Code: `~/.claude/rules/pstack-models.md`, with no frontmatter. A value is `<model> <effort>`, such as `opus xhigh`.
+- Cursor: `~/.cursor/rules/pstack-models.mdc`, with frontmatter `description: pstack per-role model choices (overrides skill defaults)` and `alwaysApply: true`. A value is a slug.
+- OpenCode: its subagent tool takes an agent, not a model, so each model gets an agent, one file per role or per entry of a list. Name it `giggle-<role>.md`, or `giggle-<role>-<n>.md` for a list's nth entry, with the role in kebab case (`giggle-feature-refactoring.md`, `giggle-arena-runners-2.md`):
+
+  ```markdown
+  ---
+  description: pstack role <role>. Written by /setup-giggle-stack.
+  mode: subagent
+  model: <provider/model>
+  variant: <effort level>
+  ---
+  Follow your brief.
+  ```
+
+  Leave out `variant` for a model with none. Before writing, check each name in `~/.config/opencode/agents/`. If one exists without the text `Written by /setup-giggle-stack.`, it is the user's own: name it, change nothing, and skip the rest of this step. Otherwise delete each `giggle-*` file there that holds that text, then write the files. Then write `~/.config/opencode/pstack-models.md`, where each value is the role's agent names, or `inherit-parent`. Run `opencode agent list` and check that each agent you wrote is listed.
 
 ## 3. deslop
 

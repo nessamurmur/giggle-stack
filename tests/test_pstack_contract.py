@@ -75,22 +75,21 @@ class Pstack(unittest.TestCase):
                 with self.subTest(harness=harness, path=path):
                     self.assertTrue(os.path.exists(os.path.join(skills, path)))
 
-    def test_setup_follows_setup_pstack_up_to_confirm(self):
-        """setup-giggle-stack follows setup-pstack's steps up to Confirm and skips its two optional offers.
+    def test_setup_names_pstacks_roles_and_defaults(self):
+        """pstack's skills look up a role's model by its exact name, and setup-giggle-stack maps pstack's defaults.
 
-        Fails when setup-pstack renames Confirm, moves a required step after it, or adds or drops an optional step.
+        Fails when setup-pstack renames, adds or drops a role, changes a default, or moves to a new `# defaults:` line.
         """
         setup = read(SKILLS, "setup-giggle-stack", "SKILL.md")
-        self.assertIn("up to and including the one headed **Confirm**", setup)
-        self.assertIn("Skip its optional offers of a verification skill and a formal verification skill", setup)
+        ours = dict(re.findall(r"(?m)^\| ([a-z][\w ,-]*?) \| (claude-[^|]+?) \|$", setup))
         for harness, tree in TREES.items():
             with self.subTest(harness=harness):
-                steps = re.findall(r"(?m)^### \d+\. (.+)$", read(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md"))
-                self.assertIn("Confirm", steps)
-                self.assertEqual(steps[steps.index("Confirm") + 1:],
-                                 ["Offer a verification skill (optional)",
-                                  "Offer a formal verification skill (optional)"])
-                self.assertFalse([s for s in steps[:steps.index("Confirm")] if "optional" in s])
+                upstream = read(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md")
+                block = upstream.split("### 5. Write the rule", 1)[1].split("```", 2)[1]
+                theirs = dict(re.findall(r"(?m)^([a-z][\w ,-]*?): (claude-.+)$", block))
+                self.assertTrue(theirs, "setup-pstack's rule block moved")
+                self.assertEqual(ours, theirs)
+                self.assertIn(re.search(r"# defaults: \d+", block).group(0), setup)
 
     def test_usefulness_has_its_anchor(self):
         """giggle-mode adds Usefulness under Core, after Experience First."""
