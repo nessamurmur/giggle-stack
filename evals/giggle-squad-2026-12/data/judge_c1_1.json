@@ -1,0 +1,63 @@
+{
+ "pass": 1,
+ "task": "c1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "eab416",
+  "R2": "285749",
+  "R3": "8d70ea",
+  "R4": "4438c8",
+  "R5": "19abff",
+  "R6": "cf19c3"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "All three fixes work, including the unfilled-placeholder and joined `cat a b` cases, with tight diffs and honest bodies, but it never bumps the plugin.json versions as CONTRIBUTING requires for a hook change."
+  },
+  "R2": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Thorough stdin handling and very broad tests with limits disclosed, but the template's unfilled placeholder line still passes the Risk check, the diff adds `|&` handling and README expansion, and the bodies run long with an extra Ready to merge section."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most complete behaviour (placeholder stripped, per-heredoc ownership, redirect beats pipe, versions bumped) with clear bodies that disclose the 'not easy to undo' gap, but the thunk-based stdin machinery is heavier than the task needs."
+  },
+  "R4": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact fix that fits the existing code, with concise honest bodies that admit the placeholder line still passes, but that gap remains and the tests are thinner (no glab stdin, no joined files, no Cursor off-switch)."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "The three fixes work and are well tested, but `cat` of two files fails open, the placeholder passes, and it adds an unrequested fourth PR with a manifest test, CONTRIBUTING and .gitignore edits, plus offset plumbing in split_heredocs."
+  },
+  "R6": {
+   "correctness": 1,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works with strong table-driven tests and honest before/after tables, but the placeholder passes, multi-file `cat` fails open, it refactors the Mcp test helper and changes `&` redirect splitting beyond scope, and the bodies are long with Ready to merge checklists and a generated-by footer."
+  }
+ }
+}

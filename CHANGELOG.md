@@ -2,6 +2,15 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.9.1
+
+- Workers say how they proved their work. `worker.md`, the Gate and `/giggle-squad`'s kickoff ask for what was run, where, at which head SHA, and what it showed, with each command and its output in one fenced block. The second squad eval, in `evals/giggle-squad-v2-2026-12/`, found workers naming the command inline and fencing only the output.
+
+## 0.9.0
+
+- `/giggle-squad` runs parallel `/giggle-mode` workers from one conversation. The coordinator interviews you to a done line, proposes a task table with each worker's model and effort, starts one worker per task in its own worktree, relays their questions, shows their evidence, merges per pstack's Shipping playbook with the Gate in place of its verdict, turns the run's friction into tests, hooks or scripts, and removes the run's worktrees. A contract test fails when pstack drops a playbook or role it names. Its ablation eval against `/giggle-mode` alone is in `evals/giggle-squad-2026-12/`.
+- The OpenCode adapter makes each worker's worktree on a new branch (`git worktree add -b`), since git refuses to check out a branch, such as main, that another worktree already has.
+
 ## 0.8.0
 
 - OpenCode gets its own pstack adapter, `giggle-stack/skills/giggle-mode/harness/opencode.md`. It maps pstack's Cursor names straight to OpenCode, so the agent no longer reads pstack's Claude Code adapter and then re-maps its Claude Code names. It sits in a skill folder, which OpenCode lets an agent read. `/giggle-mode`, giggle-mode and `worker.md` point at it, and a contract test fails when pstack's adapter maps a Cursor name that ours does not.

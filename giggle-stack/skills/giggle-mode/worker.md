@@ -14,3 +14,4 @@ You are working for the operator. The operator is the person this whole run work
 - Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run.
 - Open every PR ready for review, never as a draft. Title: `type(scope): subject`.
 - PR body: the `pr-description` template (`../pr-description/SKILL.md` from this file).
+- Proof: your final report and each PR's Evidence say what you ran to prove the work, where it ran, at which head SHA, and what it showed. Put each command and its output together in one fenced block, so a reader can rerun it and compare.

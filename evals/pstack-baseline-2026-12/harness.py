@@ -16,7 +16,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-WORK = "/work"
+WORK = os.environ.get("WORK", "/work")
+# Not root (a local machine): a user namespace lets `unshare -m` mount. CA_BUNDLE replaces the cloud CA file.
+UNSHARE = ["unshare", "-m", "--propagation", "private"] + ([] if os.geteuid() == 0 else ["-r"])
+CA_BUNDLE = os.environ.get("CA_BUNDLE", "/root/.ccr/ca-bundle.crt")
 DATA = os.environ.get("DATA", os.path.join(HERE, "data"))
 UPSTREAM = os.environ.get("PSTACK_REPO", os.path.join(REPO, ".pstack"))
 BASE = "85e88f7"            # the giggle-stack snapshot candidates work on
@@ -117,7 +120,7 @@ def prepare():
             f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
         for name in ARMS[arm]["plugins"]:
             plugin(name, os.path.join(home, "plugins", name), ARMS[arm].get("giggle", GIGGLE))
-        shutil.copy("/root/.ccr/ca-bundle.crt", os.path.join(home, "ca.crt"))
+        shutil.copy(CA_BUNDLE, os.path.join(home, "ca.crt"))
         rows.append((rid, task, arm, model, str(rep)))
     with open(os.path.join(DATA, "runs.tsv"), "w") as f:
         f.write("".join("\t".join(r) + "\n" for r in rows))
@@ -131,11 +134,11 @@ ISOLATE = r"""
 set -e
 stage=$(mktemp -d /var/tmp/stage.XXXXXX)
 mount --bind "$RUN" "$stage"
-for d in /home/user /root /tmp /mnt/project-files /work; do if [ -d "$d" ]; then mount -t tmpfs tmpfs "$d"; fi; done
+for d in /home /root /tmp /mnt/project-files @WORK@; do if [ -d "$d" ]; then mount -t tmpfs tmpfs "$d"; fi; done
 mkdir -p "$RUN" && mount --bind "$stage" "$RUN" && umount -l "$stage"
 cd "${CWD:-$RUN/giggle-stack}"
 exec "$@"
-"""
+""".replace("@WORK@", WORK)
 
 
 def run_one(row):
@@ -153,7 +156,7 @@ def run_one(row):
         cmd += ["--plugin-dir", os.path.join(home, "plugins", name)]
     with open(out + ".jsonl", "w") as so, open(out + ".err", "w") as se:
         try:
-            p = subprocess.run(["unshare", "-m", "--propagation", "private", "bash", "-c", ISOLATE, "isolate"] + cmd,
+            p = subprocess.run(UNSHARE + ["bash", "-c", ISOLATE, "isolate"] + cmd,
                                env=env, stdout=so, stderr=se, timeout=TIMEOUT)
             se.write("\nexit=%d\n" % p.returncode)
         except subprocess.TimeoutExpired:
@@ -172,7 +175,7 @@ def run():
 def unittest_counts(snap, cwd, target, hook):
     """Run unittest isolated, with a clean environment. Counts test methods: a method with failed subtests fails once."""
     env = {"PATH": os.environ["PATH"], "RUN": snap, "CWD": cwd, "HOOK": hook, "REPO": os.path.join(snap, "giggle-stack")}
-    p = subprocess.run(["unshare", "-m", "--propagation", "private", "bash", "-c", ISOLATE, "isolate",
+    p = subprocess.run(UNSHARE + ["bash", "-c", ISOLATE, "isolate",
                         sys.executable, "-m", "unittest", target], capture_output=True, text=True, env=env, timeout=600)
     total = int((re.findall(r"Ran (\d+) test", p.stderr) or ["0"])[-1])
     bad = len(set(re.findall(r"^(?:FAIL|ERROR): (\S+ \(\S+?)(?: \(|\))", p.stderr, re.M)))
@@ -272,7 +275,7 @@ Reply with only a JSON object mapping each label to {{"correctness": n, "simplic
 
 def sanitize(text):
     text = re.sub(r"\b[0-9a-f]{7,40}\b", "<sha>", text)
-    return re.sub(r"/work/[0-9a-f]{6}", "/repo", text)
+    return re.sub(re.escape(WORK) + r"/[0-9a-f]{6}", "/repo", text)
 
 
 def judge():
