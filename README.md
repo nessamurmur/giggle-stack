@@ -82,7 +82,7 @@ The agent loads pstack's `poteto-mode` and follows it (principles, triggers, pla
 Add search and an export button to the reports page.
 ```
 
-`/giggle-squad` makes the agent a coordinator, and you talk only to it. It interviews you one question at a time until you agree on a done line, then shows a table of parallel tasks with the model and effort each worker gets. Once you approve the table, it starts one `/giggle-mode` worker per task, each in its own worktree, and asks you the questions only you can answer. It shows you each worker's evidence, with a video when a task changes an app's UI, then merges the PRs, lists the friction the run hit with a test, hook or script that would prevent each one, and removes the run's worktrees. Approving the table is your go-ahead to merge its PRs once their evidence passes and CI is green. It runs only when you type it. In Codex, type `$giggle-squad`. Its ablation eval is in `evals/giggle-squad-2026-12/`.
+`/giggle-squad` makes the agent a coordinator, and you talk only to it. It interviews you one question at a time until you agree on a done line, then shows a table of parallel tasks with the model and effort each worker gets. Once you approve the table, it starts one `/giggle-mode` worker per task, each in its own worktree, and asks you the questions only you can answer. It shows you each worker's evidence, with a video when a task changes an app's UI, then merges the PRs, lists the friction the run hit with a test, hook or script that would prevent each one, and removes the run's worktrees. Approving the table is your go-ahead to merge its PRs once their evidence passes and CI is green. It runs only when you type it. In Codex, type `$giggle-squad`. Its ablation eval is in `evals/giggle-squad-2026-12/`, and a second eval on a five-part task, scored on what it promises, is in `evals/giggle-squad-v2-2026-12/`.
 
 ```text
 /go-deep
@@ -209,6 +209,7 @@ giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
 evals/ablation-2026-12/
 evals/giggle-squad-2026-12/
+evals/giggle-squad-v2-2026-12/
 evals/pstack-baseline-2026-12/
 tests/
 scripts/validate-plugins.mjs
