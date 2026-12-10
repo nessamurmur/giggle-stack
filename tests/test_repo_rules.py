@@ -138,8 +138,8 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), name)
                 self.assertTrue(fm.get("description"))
                 hidden = fm.get("disable-model-invocation") == "true"
-                # go-deep stops and waits for the user, so only the user may start it.
-                if name.startswith("principle-") or name in ("giggle-mode", "go-deep"):
+                # go-deep and giggle-squad stop and wait for the user, so only the user may start them.
+                if name.startswith("principle-") or name in ("giggle-mode", "giggle-squad", "go-deep"):
                     self.assertTrue(hidden, "%s must set disable-model-invocation: true" % name)
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)

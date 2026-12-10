@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -40,7 +40,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill, each giggle-stack skill without its own command, and each cursor-team-kit skill if you keep it, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/giggle-squad`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill, each giggle-stack skill without its own command, and each cursor-team-kit skill if you keep it, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
 Clone giggle-stack, and pstack at the pinned commit:
 
@@ -76,6 +76,13 @@ In chat:
 ```
 
 The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Agents it starts read giggle-stack's own worker rules (`giggle-stack/skills/giggle-mode/worker.md`) in place of poteto-mode's. Every PR body uses the pr-description headings, including in poteto-mode's Opening a PR playbook.
+
+```text
+/giggle-squad
+Add search and an export button to the reports page.
+```
+
+`/giggle-squad` makes the agent a coordinator, and you talk only to it. It interviews you one question at a time until you agree on a done line, then shows a table of parallel tasks with the model and effort each worker gets. Once you approve the table, it starts one `/giggle-mode` worker per task, each in its own worktree, and asks you the questions only you can answer. It shows you each worker's evidence, with a video when a task changes an app's UI, then merges the PRs, lists the friction the run hit with a test, hook or script that would prevent each one, and removes the run's worktrees. Approving the table is your go-ahead to merge its PRs once their evidence passes and CI is green. It runs only when you type it. In Codex, type `$giggle-squad`. Its ablation eval is in `evals/giggle-squad-2026-12/`, and a second eval on a five-part task, scored on what it promises, is in `evals/giggle-squad-v2-2026-12/`.
 
 ```text
 /go-deep
@@ -162,6 +169,7 @@ giggle-stack/hooks/cursor.json
 giggle-stack/opencode/index.js
 giggle-stack/opencode/index.test.mjs
 giggle-stack/opencode/commands/giggle-mode.md
+giggle-stack/opencode/commands/giggle-squad.md
 giggle-stack/opencode/commands/go-deep.md
 giggle-stack/opencode/commands/pr-description.md
 giggle-stack/opencode/commands/setup-giggle-stack.md
@@ -175,6 +183,8 @@ giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
 giggle-stack/skills/giggle-mode/harness/opencode.md
+giggle-stack/skills/giggle-squad/SKILL.md
+giggle-stack/skills/giggle-squad/agents/openai.yaml
 giggle-stack/skills/go-deep/SKILL.md
 giggle-stack/skills/go-deep/agents/openai.yaml
 giggle-stack/skills/make-verification-video/SKILL.md
@@ -198,6 +208,8 @@ giggle-stack/skills/principle-usefulness/SKILL.md
 giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
 evals/ablation-2026-12/
+evals/giggle-squad-2026-12/
+evals/giggle-squad-v2-2026-12/
 evals/pstack-baseline-2026-12/
 .agents/skills/verify-giggle-stack/
 .agents/skills/prove-pr-hook-parser/
@@ -210,7 +222,7 @@ scripts/check-docs.mjs
 
 `.agents/skills/` holds skills for working on this repo, which the plugin does not ship. `verify-giggle-stack` drives the plugin in a real headless Claude Code session to prove a change works. `prove-pr-hook-parser` checks that the PR body hook judges the body bash will actually pass to `gh`, across thousands of generated commands. `.claude/skills/` links to them, so Claude Code finds them too.
 
-`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm.
+`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm. `giggle-squad-2026-12` compares `/giggle-squad` with `/giggle-mode` alone on two multi-part tasks from this repo's history, with a simulated user answering both.
 
 CI runs the checks in `.github/workflows/`, ported from the ones [cursor/plugins](https://github.com/cursor/plugins) runs on pstack. They check out cursor/plugins at `PSTACK_REF` to read Cursor's manifest schemas and the pstack that giggle-mode builds on. [CONTRIBUTING.md](CONTRIBUTING.md) runs them locally.
 

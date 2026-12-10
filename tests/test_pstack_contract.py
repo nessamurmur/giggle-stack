@@ -199,6 +199,27 @@ class Pstack(unittest.TestCase):
                 self.assertIn("non-author", text)
                 self.assertIn("Shipping and Autopilot-full", text)
 
+    def test_giggle_squad_names_what_pstack_has(self):
+        """giggle-squad routes to pstack's playbooks, its playbook steps and its role lines by name. Fails when pstack
+        renames or drops one, so the squad never points a coordinator at nothing."""
+        squad = read(SKILLS, "giggle-squad", "SKILL.md")
+        poteto = read(UPSTREAM, "pstack", "skills", "poteto-mode", "SKILL.md")
+        playbooks = os.path.join(UPSTREAM, "pstack", "skills", "poteto-mode", "playbooks")
+        for title, file in (("Shipping", "shipping.md"), ("Worktree cleanup", "worktree-cleanup.md")):
+            with self.subTest(playbook=title):
+                self.assertIn("%s playbook" % title, squad)
+                self.assertTrue(os.path.exists(os.path.join(playbooks, file)))
+        self.assertIn("trunk", read(playbooks, "autopilot-full.md").split("\n5. ", 1)[1].split("\n6. ", 1)[0])
+        for quote in ("Match the model to the job", "Fresh subagents by default"):
+            with self.subTest(quote=quote):
+                self.assertIn('"%s"' % quote, squad)
+                self.assertIn(quote, poteto)
+        for role in re.findall(r"such as `([\w, -]+)` or `([\w-]+)`", squad)[0]:
+            with self.subTest(role=role):
+                self.assertIn("`%s`" % role, poteto)
+        self.assertIn("poteto-agent", squad)
+        self.assertTrue(os.path.exists(os.path.join(UPSTREAM, "pstack", "agents", "poteto-agent.md")))
+
     def test_opencode_adapter_maps_every_cursor_name_pstack_maps(self):
         """giggle-mode's OpenCode adapter maps Cursor names straight to OpenCode, in place of pstack's Claude Code
         adapter. Every Cursor name that adapter maps has a row in ours, so a new pstack term fails here."""

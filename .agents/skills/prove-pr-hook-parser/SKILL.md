@@ -55,7 +55,7 @@ A pass prints `PASS: hook verdict matched bash's body in every example (...)`. A
 
 ## Past findings
 
-All three were fixed in 0.8.1. The `EscapedQuotes` tests in `tests/test_check_pr_body.py` pin them. This check found A and B. A code review found C, a regression from the B fix that this check missed until it learned to put a continuation in the command as typed.
+All three were fixed in 0.9.2. The `EscapedQuotes` tests in `tests/test_check_pr_body.py` pin them. This check found A and B. A code review found C, a regression from the B fix that this check missed until it learned to put a continuation in the command as typed.
 
 - **A. A backslash-escaped quote derailed the parser.** That covered the `'\''` idiom agents use for an apostrophe (`--body 'can'\''t'`), and `\'` inside `$'…'`. `--body=$'Can\'t undo.'`, a body with no headings, got through with no note, and some good bodies with an apostrophe were blocked.
 - **B. `bash -c "…"` scripts were not unescaped before re-reading.** `\$`, `` \` `` and `\"` stayed escaped. A good `$'…'` body inside one was blocked, and fenced headings were read as real ones.
@@ -74,4 +74,4 @@ The fix gave the hook one quote-aware scanner (`quoted_end`, `word_end`) and one
   - non-ASCII bodies;
   - what each harness does with the exit code (`verify-giggle-stack` drives that in Claude Code).
 - **Able to fail:** it caught findings A and B in the 0.8.0 hook, and C in the hook at `e3c0ee7`. On the fixed hook, a scratch copy with `` ` `` dropped from `unescape_double`'s escape set also failed `HOOK=<copy> run.sh`, with 2 distinct counterexamples.
-- **Sync commit:** `68e305e`, which landed the last 0.8.1 hook fix (finding C). The check was last confirmed to describe the hook at this commit, where it passed 5000 examples. If `git diff 68e305e -- giggle-stack/hooks/check-pr-body.py` shows changes to a covered function, rerun the check. Move this commit forward only after you have rerun it and confirmed that the forms and the covered list still match the code.
+- **Sync commit:** `68e305e`, which landed the last 0.9.2 hook fix (finding C). The check was last confirmed to describe the hook at this commit, where it passed 5000 examples. If `git diff 68e305e -- giggle-stack/hooks/check-pr-body.py` shows changes to a covered function, rerun the check. Move this commit forward only after you have rerun it and confirmed that the forms and the covered list still match the code.
