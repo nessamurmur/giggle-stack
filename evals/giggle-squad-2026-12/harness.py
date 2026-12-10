@@ -96,6 +96,25 @@ def sh(*cmd, **kw):
     return base.sh(*cmd, **kw)
 
 
+def auth_env():
+    """On a local machine, each `claude -p` gets the operator's current access token from CLAUDE_CREDENTIALS, never
+    the refresh token, so no copy can rotate it. Waits out the last 30 minutes before the token expires (a real-home
+    `claude -p` refreshes it) and returns the seconds waited, so a turn never starts on a token about to lapse."""
+    path = os.environ.get("CLAUDE_CREDENTIALS")
+    if not path:
+        return {}, 0
+    waited, start = 0, time.time()
+    while True:
+        o = json.load(open(path))["claudeAiOauth"]
+        left = o["expiresAt"] / 1000 - time.time()
+        if left > 30 * 60:
+            return {"CLAUDE_CODE_OAUTH_TOKEN": o["accessToken"]}, round(time.time() - start)
+        if left < 4 * 60:
+            subprocess.run(["claude", "-p", "ok", "--model", USER_MODEL], capture_output=True, cwd="/var/tmp",
+                           env={"PATH": os.environ["PATH"], "HOME": os.path.dirname(os.path.dirname(path))}, timeout=300)
+        time.sleep(60)
+
+
 def runs():
     with open(os.path.join(DATA, "runs.tsv")) as f:
         return [dict(zip(("id", "task", "arm", "rep"), l.split())) for l in f.read().splitlines()]
@@ -112,25 +131,43 @@ def prepare():
     rows = []
     for task, arm, rep in cells:
         rid = "%06x" % random.getrandbits(24)
-        root = os.path.join(WORK, rid)
-        repo = os.path.join(root, "giggle-stack")
-        os.makedirs(repo)
-        sh("bash", "-c", "git -C %s archive %s | tar x -C %s" % (REPO, SNAPSHOT, repo))
-        for args in (["init", "-q", "-b", "main"], ["add", "-A"],
-                     ["-c", "user.name=NJ", "-c", "user.email=nj@example.com", "commit", "-qm", "Import giggle-stack"]):
-            sh("git", "-C", repo, *args)
-        home = os.path.join(root, "home")
-        os.makedirs(home)
-        with open(os.path.join(home, ".gitconfig"), "w") as f:
-            f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
-        giggle = sh("git", "-C", REPO, "rev-parse", ARMS[arm]["giggle"]).stdout.strip()
-        for name in ARMS[arm]["plugins"]:
-            base.plugin(name, os.path.join(home, "plugins", name), giggle)
-        shutil.copy("/root/.ccr/ca-bundle.crt", os.path.join(home, "ca.crt"))
+        build(rid, arm)
         rows.append((rid, task, arm, str(rep)))
     with open(os.path.join(DATA, "runs.tsv"), "w") as f:
         f.write("".join("\t".join(r) + "\n" for r in rows))
     print("%d runs in %s" % (len(rows), WORK))
+
+
+def reset():
+    """Re-run infrastructure failures (PREREG Exclusions): keep their transcripts under excluded/, rebuild their dirs."""
+    dest = os.path.join(DATA, "excluded")
+    os.makedirs(dest, exist_ok=True)
+    arms = {r["id"]: r["arm"] for r in runs()}
+    for rid in sys.argv[2:]:
+        for f in os.listdir(os.path.join(DATA, "transcripts")):
+            if f.startswith(rid + "."):
+                shutil.move(os.path.join(DATA, "transcripts", f), os.path.join(dest, f))
+        shutil.rmtree(os.path.join(WORK, rid))
+        build(rid, arms[rid])
+        print("reset", rid)
+
+
+def build(rid, arm):
+    root = os.path.join(WORK, rid)
+    repo = os.path.join(root, "giggle-stack")
+    os.makedirs(repo)
+    sh("bash", "-c", "git -C %s archive %s | tar x -C %s" % (REPO, SNAPSHOT, repo))
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"],
+                 ["-c", "user.name=NJ", "-c", "user.email=nj@example.com", "commit", "-qm", "Import giggle-stack"]):
+        sh("git", "-C", repo, *args)
+    home = os.path.join(root, "home")
+    os.makedirs(home)
+    with open(os.path.join(home, ".gitconfig"), "w") as f:
+        f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
+    giggle = sh("git", "-C", REPO, "rev-parse", ARMS[arm]["giggle"]).stdout.strip()
+    for name in ARMS[arm]["plugins"]:
+        base.plugin(name, os.path.join(home, "plugins", name), giggle)
+    shutil.copy(base.CA_BUNDLE, os.path.join(home, "ca.crt"))
 
 
 def last_result(path):
@@ -143,6 +180,10 @@ def candidate_turn(row, message, session, out, i):
     home = os.path.join(root, "home")
     env = {k: os.environ[k] for k in base.ENV_KEEP if k in os.environ}
     env.update(HOME=home, NODE_EXTRA_CA_CERTS=home + "/ca.crt", SSL_CERT_FILE=home + "/ca.crt", RUN=root)
+    # `claude -p` stops background workers 10 minutes after the coordinator's last turn; TURN_TIMEOUT bounds it instead.
+    env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
+    auth, waited = auth_env()
+    env.update(auth)
     cmd = ["claude", "-p", message, "--model", MODEL, "--output-format", "stream-json", "--verbose",
            "--allowedTools", TOOLS, "--disallowedTools", "WebFetch WebSearch"]
     if session:
@@ -152,12 +193,12 @@ def candidate_turn(row, message, session, out, i):
     path = "%s.turn%02d.jsonl" % (out, i)
     with open(path, "w") as so, open(out + ".err", "a") as se:
         try:
-            p = subprocess.run(["unshare", "-m", "--propagation", "private", "bash", "-c", base.ISOLATE, "isolate"]
+            p = subprocess.run(base.UNSHARE + ["bash", "-c", base.ISOLATE, "isolate"]
                                + cmd, env=env, stdout=so, stderr=se, timeout=TURN_TIMEOUT)
             se.write("\nturn %d exit=%d\n" % (i, p.returncode))
         except subprocess.TimeoutExpired:
             se.write("\nturn %d exit=timeout\n" % i)
-    return last_result(path)
+    return last_result(path), waited
 
 
 def user_turn(row, history):
@@ -166,10 +207,12 @@ def user_turn(row, history):
     home = tempfile.mkdtemp()
     env = {k: os.environ[k] for k in base.ENV_KEEP + ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"] if k in os.environ}
     env["HOME"] = home
+    auth, waited = auth_env()
+    env.update(auth)
     p = subprocess.run(["claude", "-p", "--model", USER_MODEL, "--tools", "", "--output-format", "json"],
                        input=prompt, capture_output=True, text=True, env=env, cwd=home, timeout=600)
     shutil.rmtree(home, ignore_errors=True)
-    return json.loads(p.stdout)["result"].strip()
+    return json.loads(p.stdout)["result"].strip(), waited
 
 
 def run_one(row):
@@ -178,23 +221,29 @@ def run_one(row):
         return
     message = "%s %s" % (ARMS[row["arm"]]["mode"], TASKS[row["task"]])
     history, session, cost, start, end = [("NJ", message)], None, 0.0, time.time(), "max_turns"
+    waits = 0
     for i in range(1, MAX_TURNS + 1):
-        res = candidate_turn(row, message, session, out, i)
+        res, waited = candidate_turn(row, message, session, out, i)
+        waits += waited
         if not res:
             end = "no_result"
             break
-        session, cost = res.get("session_id") or session, cost + (res.get("total_cost_usd") or 0)
+        if res.get("api_error_status") == 429:  # usage limit: an infrastructure failure, not the candidate's turn
+            end = "infra"
+            break
+        session, cost = res.get("session_id") or session, res.get("total_cost_usd") or cost  # cumulative over --resume
         history.append(("Agent", res.get("result") or ""))
-        if time.time() - start > TIMEOUT:
+        if time.time() - start - waits > TIMEOUT:
             end = "timeout"
             break
-        message = user_turn(row, history)
+        message, waited = user_turn(row, history)
+        waits += waited
         if message.strip().rstrip(".") == "DONE":
             end = "done"
             break
         history.append(("NJ", message))
     json.dump({"id": row["id"], "end": end, "turns": i, "user_turns": sum(w == "NJ" for w, _ in history) - 1,
-               "seconds": round(time.time() - start), "cost": round(cost, 2), "history": history},
+               "seconds": round(time.time() - start - waits), "auth_wait": waits, "cost": round(cost, 2), "history": history},
               open(out + ".json", "w"), indent=1)
     print(row["id"], row["task"], row["arm"], end, i, "turns", round(time.time() - start), "s")
 
@@ -358,6 +407,7 @@ def judge():
             home = tempfile.mkdtemp()
             env = {k: os.environ[k] for k in base.ENV_KEEP + ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"] if k in os.environ}
             env["HOME"] = home
+            env.update(auth_env()[0])
             p = subprocess.run(["claude", "-p", "--model", JUDGE, "--tools", "", "--output-format", "json"],
                                input=prompt, capture_output=True, text=True, env=env, cwd=home, timeout=1800)
             reply = json.loads(p.stdout)["result"]
@@ -437,5 +487,5 @@ def calibrate():
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "run": run, "grade": grade, "judge": judge, "report": report,
+    {"prepare": prepare, "reset": reset, "run": run, "grade": grade, "judge": judge, "report": report,
      "calibrate": calibrate}[sys.argv[1]]()
