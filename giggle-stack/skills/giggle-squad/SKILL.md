@@ -34,7 +34,7 @@ Start a worker for every task whose dependencies have merged, all in one message
 2. `Then read <path>/SKILL.md and follow it as if the user had typed /giggle-mode.`
 3. The done line, the task's row, its worktree, its branch and its base branch.
 4. Open the PR ready for review, prove it per the Gate, babysit it to green CI with bot comments judged on their merits, and stop before merging.
-5. End with exactly one of these as the first line of the final message: `DONE <PR> <head SHA>` followed by the evidence, `BLOCKED: <question>` for a choice that only the user can make, or `FAILED: <reason>`.
+5. End with exactly one of these as the first line of the final message: `DONE <PR> <head SHA>` followed by what the worker ran to prove the task, where, and what it showed, each command and its output in one fenced block, `BLOCKED: <question>` for a choice that only the user can make, or `FAILED: <reason>`.
 
 If the worker cannot read that folder, use giggle-mode's Worker fallback in place of lines 1 and 2.
 

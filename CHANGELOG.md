@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.9.1
+
+- Workers say how they proved their work. `worker.md`, the Gate and `/giggle-squad`'s kickoff ask for what was run, where, at which head SHA, and what it showed, with each command and its output in one fenced block. The second squad eval, in `evals/giggle-squad-v2-2026-12/`, found workers naming the command inline and fencing only the output.
+
 ## 0.9.0
 
 - `/giggle-squad` runs parallel `/giggle-mode` workers from one conversation. The coordinator interviews you to a done line, proposes a task table with each worker's model and effort, starts one worker per task in its own worktree, relays their questions, shows their evidence, merges per pstack's Shipping playbook with the Gate in place of its verdict, turns the run's friction into tests, hooks or scripts, and removes the run's worktrees. A contract test fails when pstack drops a playbook or role it names. Its ablation eval against `/giggle-mode` alone is in `evals/giggle-squad-2026-12/`.
