@@ -455,7 +455,8 @@ def oc_events(transcript):
 
 
 def events(transcript):
-    """The main agent's actions in order: (kind, label, detail). Subagent turns are skipped, except kickoffs."""
+    """The run's actions in order: (kind, label, detail). From Claude Code's session logs when the run has them,
+    which include subagents' calls; otherwise the main agent's calls from the stream-json transcript."""
     if transcript.endswith(".json"):
         return oc_events(transcript)
     calls, results, final = [], {}, ""
@@ -473,10 +474,52 @@ def events(transcript):
                 calls.append((b.get("id"), b["name"], b.get("input", {})))
             elif d.get("type") == "user" and b.get("type") == "tool_result":
                 results[b.get("tool_use_id")] = result_text(b.get("content"))
+    sess = session_calls(os.path.basename(transcript)[:-len(".jsonl")])
+    if sess:  # the session logs hold subagent turns too, with times
+        calls, results = sess
     out = []
-    for cid, name, inp in calls:
-        out += call_events(name, inp, results.get(cid, ""))
+    for cid, name, inp, *side in calls:
+        ev = call_events(name, inp, results.get(cid, ""))
+        if side and side[0]:  # a subagent's call: its edits, commits and skill opens count; its spawns don't
+            ev = [e for e in ev if e[0] != "spawn"]
+        out += ev
     return out, final
+
+
+def session_calls(rid):
+    """Every tool call in Claude Code's session logs for a run, main agent and subagents, in time order:
+    ([(id, name, input, is_subagent)], {id: result text}). A delegated edit or commit then lands where it
+    happened, so ordering checks see it. None when the run has no session logs."""
+    d = os.path.join(DATA, "sessions", rid)
+    if not os.path.isdir(d):
+        return None
+    calls, results = [], {}
+    for name in os.listdir(d):
+        if not name.endswith(".jsonl"):
+            continue
+        for n, line in enumerate(open(os.path.join(d, name))):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            content = (e.get("message") or {}).get("content")
+            if not isinstance(content, list):
+                continue
+            for b in content:
+                if e.get("type") == "assistant" and b.get("type") == "tool_use":
+                    calls.append((e.get("timestamp") or "", name, n, b.get("id"), b["name"], b.get("input", {}),
+                                  bool(e.get("isSidechain"))))
+                elif e.get("type") == "user" and b.get("type") == "tool_result":
+                    results[b.get("tool_use_id")] = result_text(b.get("content"))
+    if not calls:
+        return None
+    calls.sort(key=lambda c: c[:3])
+    seen, out = set(), []
+    for c in calls:
+        if c[3] not in seen:
+            seen.add(c[3])
+            out.append(c[3:])
+    return out, results
 
 
 def resolved_command(rid):

@@ -79,3 +79,7 @@ scored.
   when a main-agent tool result contains its fingerprint, the longest line no other installed skill file has
   (`fingerprints()`). Edits made from a script count as edits: a Bash call that writes (`MUTATES`) and names a `.py`
   file or the README. The pilot's misses happened about equally in both arms.
+- The regraded pilot showed a run that hands the code edits to a subagent fails every "before edit" check, since
+  only the main agent's calls were read. Claude Code runs are now graded from their session logs, which hold the
+  subagents' calls too, merged in time order. A subagent's edits, commits and skill opens count; only the main
+  agent's spawns count for the `worker.md` line.
