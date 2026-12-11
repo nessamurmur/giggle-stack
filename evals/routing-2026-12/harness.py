@@ -12,7 +12,7 @@ file reads, edits, commits and PR.md. No judge. PILOT=1 prepares one run per (ca
 Environment: PSTACK_REPO is a cursor/plugins checkout at UPSTREAM_REF. HIDE lists the folders a candidate must not
 see (default: /root /tmp /mnt/project-files and $WORK); keep the folder that holds Claude Code's auth visible.
 """
-import json, os, random, re, shutil, subprocess, sys, tempfile
+import json, os, random, re, shutil, subprocess, sys, tempfile, time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -185,6 +185,23 @@ exec "$@"
 """
 
 
+def auth_env():
+    """On a local machine, give each `claude -p` the operator's current access token from CLAUDE_CREDENTIALS (never the
+    refresh token), waiting out a token's last 30 minutes so a run never starts on one about to lapse."""
+    path = os.environ.get("CLAUDE_CREDENTIALS")
+    if not path:
+        return {}
+    while True:
+        o = json.load(open(path))["claudeAiOauth"]
+        left = o["expiresAt"] / 1000 - time.time()
+        if left > 30 * 60:
+            return {"CLAUDE_CODE_OAUTH_TOKEN": o["accessToken"]}
+        if left < 4 * 60:  # a real-home `claude -p` refreshes the token
+            subprocess.run(["claude", "-p", "ok", "--model", "claude-haiku-5-5"], capture_output=True, cwd="/var/tmp",
+                           env={"PATH": os.environ["PATH"], "HOME": os.path.dirname(os.path.dirname(path))}, timeout=300)
+        time.sleep(60)
+
+
 def run_one(row):
     root = os.path.join(WORK, row["id"])
     out = os.path.join(DATA, "transcripts", row["id"])
@@ -192,6 +209,7 @@ def run_one(row):
         return
     home = os.path.join(root, "home")
     env = {k: os.environ[k] for k in ENV_KEEP if k in os.environ}
+    env.update(auth_env())
     env.update(HOME=home, RUN=root,
                HIDE=os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s" % (WORK, REPO)))
     if CA_BUNDLE:
