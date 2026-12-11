@@ -53,7 +53,7 @@ NJ asked to check whether a G miss came from a giggle-stack skill or Usefulness 
 Only plan fits: Usefulness opened beside the wrong playbook pick. In bugfix the giggle-stack skills were the right
 ones, opened late. No negative case fired a skill in either arm.
 
-Data: `/home/giggles/Work/routing-eval/full` on gaming-pc (runs.tsv, transcripts, session logs, grades.jsonl).
+Data: `~/Work/routing-eval/full` on gaming-pc (runs.tsv, transcripts, session logs, grades.jsonl).
 ## OpenCode 2: not run this round
 
 NJ chose to skip it on 2026-12-11. Free `opencode/*` models hit their usage limit within a few runs. Runs on NJ's
