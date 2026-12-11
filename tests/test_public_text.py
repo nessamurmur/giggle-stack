@@ -41,8 +41,12 @@ def github_event():
 class PublicText(unittest.TestCase):
     def test_tracked_files(self):
         for rel in git("ls-files", "-z").split("\0")[:-1]:
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
-                text = f.read()
+            path = os.path.join(ROOT, rel)
+            if os.path.islink(path):  # git stores a link as its target path
+                text = os.readlink(path)
+            else:
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
             for problem, line in findings(text):
                 with self.subTest(file=rel, line=line):
                     self.fail("%s:%d %s." % (rel, line, problem))

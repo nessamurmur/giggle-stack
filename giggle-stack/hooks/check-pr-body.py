@@ -69,30 +69,101 @@ def split_heredocs(command):
     return HEREDOC.sub(cut, command), found
 
 
+def quoted_end(text, i):
+    """Index just past the quoted string at i: '...', "..." or $'...'. -1 if it
+    never closes. Only "..." and $'...' honor a backslash."""
+    ansi = text.startswith("$'", i)
+    q = "'" if ansi else text[i]
+    escapes = ansi or q == '"'
+    j = i + (2 if ansi else 1)
+    while j < len(text):
+        if escapes and text[j] == "\\":
+            j += 2
+            continue
+        if text[j] == q:
+            return j + 1
+        j += 1
+    return -1
+
+
+def word_end(text, i):
+    """Index just past the shell word at i. Quoted pieces and backslash escapes
+    belong to the word, as in 'can'\\''t' or --body=$'can\\'t'."""
+    n = len(text)
+    while i < n and text[i] not in " \t\n|&;<>":
+        if text[i] == "\\":
+            i += 2
+        elif text.startswith("$'", i) or text[i] in "'\"":
+            end = quoted_end(text, i)
+            i = n if end < 0 else end
+        else:
+            i += 1
+    return min(i, n)
+
+
+def quoted_piece(word):
+    """(kind, raw inner text) when the whole word is one closed quoted string."""
+    if not word or not (word.startswith("$'") or word[0] in "'\"") or quoted_end(word, 0) != len(word):
+        return None
+    if word.startswith("$'"):
+        return "ansi", word[2:-1]
+    return ("single" if word[0] == "'" else "double"), word[1:-1]
+
+
+def decode_word(word, strict=True):
+    """The value bash gives a word built from bare, quoted, and $'...' pieces.
+    With strict, a live substitution raises Undeterminable. Otherwise it stays text."""
+    out, i, n = [], 0, len(word)
+    while i < n:
+        c = word[i]
+        if c == "\\":
+            if word[i + 1:i + 2] != "\n":
+                out.append(word[i + 1:i + 2])
+            i += 2
+            continue
+        if word.startswith("$'", i) or c in "'\"":
+            end = quoted_end(word, i)
+            if end < 0:
+                if strict:
+                    raise Undeterminable("unbalanced quotes")
+                out.append(word[i + 1:])
+                break
+            kind, inner = quoted_piece(word[i:end])
+            if kind == "ansi":
+                out.append(decode_ansi_c(inner))
+            elif kind == "single":
+                out.append(inner)
+            elif strict and live_substitution(inner):
+                raise Undeterminable("body is a command substitution or variable")
+            else:
+                out.append(unescape_double(inner))
+            i = end
+            continue
+        if strict and live_substitution(word[i:i + 2]):
+            raise Undeterminable("body is a command substitution or variable")
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def split_statements(text, pipes=False):
     """Split on newlines and shell separators outside quotes. A backslash
     before a newline is a continuation, not a boundary. With pipes=True, yield
     (statement, the statement piped into it or None) instead."""
-    parts, buf, quote, i, n = [], [], None, 0, len(text)
+    parts, buf, i, n = [], [], 0, len(text)
     seps = []
     while i < n:
         c = text[i]
-        if quote:
-            buf.append(c)
-            if c == "\\" and quote == '"' and i + 1 < n:
-                buf.append(text[i + 1])
-                i += 2
-                continue
-            if c == quote:
-                quote = None
-            i += 1
-            continue
-        if c in ("'", '"'):
-            quote, buf = c, buf + [c]
-            i += 1
-            continue
-        if c == "\\" and i + 1 < n and text[i + 1] == "\n":
+        if c == "\\" and i + 1 < n:
+            if text[i + 1] != "\n":
+                buf.append(text[i:i + 2])
             i += 2
+            continue
+        if text.startswith("$'", i) or c in "'\"":
+            end = quoted_end(text, i)
+            end = n if end < 0 else end
+            buf.append(text[i:end])
+            i = end
             continue
         if c in ("\n", ";") or text.startswith("&&", i) or text.startswith("||", i) or c in ("|", "&"):
             if c in ("&", "\n") and not "".join(buf).strip() and seps and seps[-1] == "|":
@@ -118,22 +189,18 @@ def split_statements(text, pipes=False):
 
 def split_pipes(text):
     """Split one pipeline on unquoted `|`. Quotes stay intact."""
-    parts, buf, quote, i, n = [], [], None, 0, len(text)
+    parts, buf, i, n = [], [], 0, len(text)
     while i < n:
         c = text[i]
-        if quote:
-            buf.append(c)
-            if c == "\\" and quote == '"' and i + 1 < n:
-                buf.append(text[i + 1])
-                i += 2
-                continue
-            if c == quote:
-                quote = None
-            i += 1
+        if c == "\\" and i + 1 < n:
+            buf.append(text[i:i + 2])
+            i += 2
             continue
-        if c in ("'", '"'):
-            quote, buf = c, buf + [c]
-            i += 1
+        if text.startswith("$'", i) or c in "'\"":
+            end = quoted_end(text, i)
+            end = n if end < 0 else end
+            buf.append(text[i:end])
+            i = end
             continue
         if c == "|":
             parts.append("".join(buf))
@@ -147,41 +214,12 @@ def split_pipes(text):
 
 
 def read_word(text, i):
-    """Read one shell word. Returns (text, index after it)."""
-    n = len(text)
-    if text.startswith("$'", i):
-        j, buf = i + 2, []
-        while j < n:
-            if text[j] == "\\" and j + 1 < n:
-                buf.append(text[j:j + 2])
-                j += 2
-                continue
-            if text[j] == "'":
-                break
-            buf.append(text[j])
-            j += 1
-        return decode_ansi_c("".join(buf)), (j + 1 if j < n and text[j] == "'" else n)
-    if i < n and text[i] == "'":
-        j = text.find("'", i + 1)
-        if j < 0:
-            return text[i + 1:], n
-        return text[i + 1:j], j + 1
-    if i < n and text[i] == '"':
-        j, buf = i + 1, []
-        while j < n and text[j] != '"':
-            if text[j] == "\\" and j + 1 < n and text[j + 1] in "$`\"\\\n":
-                buf.append(text[j + 1])
-                j += 2
-            else:
-                buf.append(text[j])
-                j += 1
-        return "".join(buf), (j + 1 if j < n else n)
-    j = i
-    while j < n and text[j] not in " \t\n|&;<>":
-        j += 1
+    """Read one shell word. Returns (its value, index after it). A substitution
+    stays as text, so callers can see it."""
+    j = word_end(text, i)
     if j == i:
         return "", i + 1
-    return text[i:j], j
+    return decode_word(text[i:j], strict=False), j
 
 
 def scan_segment(seg):
@@ -316,8 +354,36 @@ def register_plain_redirects(statement, cwd, heredocs, writes):
             writes.append(("undeterminable", norm_path(target, cwd), None))
 
 
+def posix_quotes(stmt):
+    """Rewrite $'...' and substitution-free "..." as '...', so shlex reads them as
+    bash does: shlex knows no $'...', and keeps the backslash in "\\$" and "\\`"."""
+    out, i, n = [], 0, len(stmt)
+    while i < n:
+        c = stmt[i]
+        if c == "\\":
+            out.append(stmt[i:i + 2])
+            i += 2
+            continue
+        if not (stmt.startswith("$'", i) or c in "'\""):
+            out.append(c)
+            i += 1
+            continue
+        end = quoted_end(stmt, i)
+        if end < 0:
+            out.append(stmt[i:])
+            break
+        seg, i = stmt[i:end], end
+        kind, inner = quoted_piece(seg)
+        if kind == "single" or (kind == "double" and live_substitution(inner)):
+            out.append(seg)
+            continue
+        value = decode_ansi_c(inner) if kind == "ansi" else unescape_double(inner)
+        out.append("'" + value.replace("'", "'\\''") + "'")
+    return "".join(out)
+
+
 def tokenize(stmt):
-    lex = shlex.shlex(stmt, posix=True, punctuation_chars=True)
+    lex = shlex.shlex(posix_quotes(stmt), posix=True, punctuation_chars=True)
     lex.whitespace_split, lex.commenters = True, ""
     try:
         return list(lex)
@@ -398,10 +464,13 @@ def decode_ansi_c(text):
 
 
 def unescape_double(text):
+    """Bash's backslash rules in "...". A backslash-newline pair is a line
+    continuation, so both characters go."""
     out, i, n = [], 0, len(text)
     while i < n:
         if text[i] == "\\" and i + 1 < n and text[i + 1] in "$`\"\\\n":
-            out.append(text[i + 1])
+            if text[i + 1] != "\n":
+                out.append(text[i + 1])
             i += 2
         else:
             out.append(text[i])
@@ -411,47 +480,14 @@ def unescape_double(text):
 
 def iter_shell_words(text):
     """Yield (kind, text) for each word. kind is bare, single, double, ansi, or op.
-    A quoted value glued on with `=` stays inside that word (`--body='a b'`)."""
+    Only a word that is one quoted string takes its kind. A word of several pieces
+    (`--body='a b'`, `'can'\\''t'`) is bare, with its raw text."""
     i, n = 0, len(text)
     while i < n:
         while i < n and text[i] in " \t\n":
             i += 1
         if i >= n:
             return
-        if text.startswith("$'", i):
-            j, buf = i + 2, []
-            while j < n:
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
-                    j += 2
-                    continue
-                if text[j] == "'":
-                    break
-                buf.append(text[j])
-                j += 1
-            yield "ansi", "".join(buf)
-            i = j + 1 if j < n and text[j] == "'" else n
-            continue
-        if text[i] == "'":
-            j = text.find("'", i + 1)
-            if j < 0:
-                yield "single", text[i + 1:]
-                return
-            yield "single", text[i + 1:j]
-            i = j + 1
-            continue
-        if text[i] == '"':
-            j, buf = i + 1, []
-            while j < n and text[j] != '"':
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
-                    j += 2
-                else:
-                    buf.append(text[j])
-                    j += 1
-            yield "double", "".join(buf)
-            i = j + 1 if j < n else n
-            continue
         if text.startswith(("&&", "||"), i):
             yield "op", text[i:i + 2]
             i += 2
@@ -464,42 +500,13 @@ def iter_shell_words(text):
                 yield "op", text[i]
                 i += 1
             continue
-        j = i
-        while j < n and text[j] not in " \t\n|&;<>":
-            if text.startswith("$'", j):
-                k = j + 2
-                while k < n:
-                    if text[k] == "\\" and k + 1 < n:
-                        k += 2
-                        continue
-                    if text[k] == "'":
-                        break
-                    k += 1
-                j = k + 1 if k < n and text[k] == "'" else n
-                continue
-            if text[j] in "'\"":
-                q = text[j]
-                k = j + 1
-                while k < n and text[k] != q:
-                    if q == '"' and text[k] == "\\" and k + 1 < n:
-                        k += 2
-                    else:
-                        k += 1
-                j = n if k >= n else k + 1
-                continue
-            j += 1
-        yield "bare", text[i:j]
+        j = word_end(text, i)
+        yield classify_attached(text[i:j])
         i = j
 
 
 def classify_attached(rest):
-    if rest.startswith("$'") and rest.endswith("'") and len(rest) >= 3:
-        return "ansi", rest[2:-1]
-    if len(rest) >= 2 and rest[0] == rest[-1] == "'":
-        return "single", rest[1:-1]
-    if len(rest) >= 2 and rest[0] == rest[-1] == '"':
-        return "double", rest[1:-1]
-    return "bare", rest
+    return quoted_piece(rest) or ("bare", rest)
 
 
 def attached_body(text, names):
@@ -567,6 +574,8 @@ def body_from_value(value, heredocs, stmt, names):
         if live_substitution(text):
             raise Undeterminable("body is a command substitution or variable")
         return unescape_double(text)
+    if kind == "bare":
+        return decode_word(text)
     if re.search(r"\$\(|`|\$\{|\$[A-Za-z_0-9]", text):
         raise Undeterminable("body is a command substitution or variable")
     return text
