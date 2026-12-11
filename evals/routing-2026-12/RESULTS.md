@@ -54,5 +54,9 @@ Only plan fits: Usefulness opened beside the wrong playbook pick. In bugfix the 
 ones, opened late. No negative case fired a skill in either arm.
 
 Data: `/home/giggles/Work/routing-eval/full` on gaming-pc (runs.tsv, transcripts, session logs, grades.jsonl).
-OpenCode 2 results will follow in this file once its model is chosen; free `opencode/*` models hit their usage
-limit within a few runs.
+## OpenCode 2: not run this round
+
+NJ chose to skip it on 2026-12-11. Free `opencode/*` models hit their usage limit within a few runs. Runs on NJ's
+OpenCode Go model need its login in each run's isolated home, which NJ did not want copied. `oc_drive.py` works
+against OpenCode 2.4.6 and 2.5.1 (session, command, wait, interrupt and message routes checked), so a later run
+needs only `HARNESS=opencode OC_MODEL=<provider/model>` and a login the isolated runs can use.
