@@ -10,7 +10,7 @@
     {
       "name": "giggle-stack",
       "source": "giggle-stack",
-      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /giggle-squad, /go-deep, /pr-description with a hook for PR bodies, make-verification-video, /setup-giggle-stack, and deslop, control-ui and control-cli so cursor-team-kit is not needed."
+      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /giggle-squad, /go-deep, /pr-description with a hook for PR bodies, make-verification-video, /setup-giggle-stack, and deslop, control-ui and control-cli so cursor-team-kit is not needed, and /why, which runs pstack's why with giggle-stack's rules."
     }
   ]
 }

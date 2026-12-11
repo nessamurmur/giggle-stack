@@ -16,6 +16,10 @@ const prompts = []
 let hook
 
 const SKILLS = [
+  { id: "ketchup", description: "pstack command the user types", path: "/x/plugins/harness/pstack/claude-code/skills/ketchup/SKILL.md" },
+  { id: "why", description: "giggle-stack wrapper of a pstack command", path: "/x/giggle-stack/giggle-stack/skills/why/SKILL.md" },
+  { id: "statechart", description: "pstack command giggle-stack drops", path: "/x/plugins/pstack/skills/statechart/SKILL.md" },
+  { id: "new-thing", description: "pstack skill pstack-commands.json doesn't sort yet", path: "/x/plugins/pstack/skills/new-thing/SKILL.md" },
   { id: "poteto-mode", description: "poteto's agent style", path: "/x/plugins/harness/pstack/claude-code/skills/poteto-mode/SKILL.md" },
   { id: "unslop", description: "Edit prose", path: "/x/plugins/pstack/skills/unslop/SKILL.md" },
   { id: "deslop", description: "Remove AI code slop", path: "/x/giggle-stack/giggle-stack/skills/deslop/SKILL.md" },
@@ -102,6 +106,7 @@ test("loads command templates checked out with CRLF line endings", async () => {
     cpSync(HERE, path.join(root, "opencode"), { recursive: true })
     mkdirSync(path.join(root, "hooks"))
     cpSync(path.join(HERE, "..", "hooks", "check-pr-body.py"), path.join(root, "hooks", "check-pr-body.py"))
+    cpSync(path.join(HERE, "..", "pstack-commands.json"), path.join(root, "pstack-commands.json"))
     const dir = path.join(root, "opencode", "commands")
     for (const name of readdirSync(dir)) {
       const file = path.join(dir, name)
@@ -144,8 +149,9 @@ test("registers the four giggle-stack commands and sends the template with the a
   assert.doesNotMatch(sent.text, /\$ARGUMENTS|^---/)
 })
 
-test("adds a command for each pstack, giggle-stack and cursor-team-kit skill, except principles and taken names", () => {
-  assert.deepEqual([...commands.keys()].sort(), ["deslop", "fix-ci", "giggle-mode", "giggle-squad", "go-deep", "poteto-mode", "pr-description", "setup-giggle-stack", "unslop"])
+test("adds a command for each giggle-stack and cursor-team-kit skill and each pstack command in the wrap group, except principles and taken names", () => {
+  // poteto-mode is owned by giggle-mode, unslop is agent-only, statechart is dropped, new-thing is unsorted.
+  assert.deepEqual([...commands.keys()].sort(), ["deslop", "fix-ci", "giggle-mode", "giggle-squad", "go-deep", "ketchup", "pr-description", "setup-giggle-stack", "why"])
   assert.equal(commands.get("deslop").description, "Remove AI code slop")
 })
 
@@ -160,7 +166,7 @@ test("a skill command attaches its skill to the prompt and keeps the user's text
   assert.equal(sent.delivery, "steer")
   assert.equal(sent.text, "src/app.ts")
   assert.deepEqual(sent.skills, [{ id: "unslop" }, { id: "deslop" }])
-  await commands.get("poteto-mode").execute({ sessionID: "ses_2", prompt: { text: "" }, delivery: "steer" })
+  await commands.get("ketchup").execute({ sessionID: "ses_2", prompt: { text: "" }, delivery: "steer" })
   assert.ok(prompts.at(-1).text.length > 0, "an empty argument still sends text")
 })
 
@@ -176,8 +182,8 @@ test("rebuilds the skill commands when skills change", async () => {
   const ctx = fakeContext(loaded, [], () => {}, { skills })
   ctx.event.subscribe = () => events()
   const cleanup = await plugin.setup(ctx)
-  assert.ok(loaded.has("poteto-mode") && !loaded.has("deslop"))
-  skills.push(SKILLS[2])
+  assert.ok(loaded.has("ketchup") && !loaded.has("deslop"))
+  skills.push(SKILLS.find((skill) => skill.id === "deslop"))
   await updated
   await new Promise((resolve) => setImmediate(resolve))
   assert.ok(loaded.has("deslop"), "deslop appears after skill.updated")

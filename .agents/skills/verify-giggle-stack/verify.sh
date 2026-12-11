@@ -73,11 +73,16 @@ cmd_claude() {
   trusted_run
   local name="${1:?name}" prompt="${2:?prompt}" allowed="${3:-Bash(gh:*)}"
   local out="$EVIDENCE/$name"
+  # VERIFY_PSTACK: a pstack plugin dir (such as .pstack/harness/pstack/claude-code) to load beside the checkout, for
+  # skills that read pstack, like giggle-mode and the pstack command wrappers.
+  local extra=()
+  [ -z "${VERIFY_PSTACK:-}" ] || extra=(--plugin-dir "$VERIFY_PSTACK")
   : > "$out.gh.log"
   (cd "$RUN/work" && PATH="$RUN/bin:$PATH" GH_SHIM_LOG="$out.gh.log" \
     timeout "${VERIFY_TIMEOUT:-300}" claude -p \
       --setting-sources project,local \
       --plugin-dir "$PLUGIN" \
+      "${extra[@]}" \
       --output-format stream-json --verbose \
       --allowedTools "$allowed" \
       --max-turns "${VERIFY_MAX_TURNS:-4}" \

@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. `/why` runs pstack's `why` with giggle-stack's rules, the first of the [pstack commands you type](#pstack-commands) that giggle-stack offers itself.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -40,7 +40,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/giggle-squad`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each pstack skill, each giggle-stack skill without its own command, and each cursor-team-kit skill if you keep it, such as `/poteto-mode`, `/setup-pstack` and `/deslop`. Each one attaches its skill to your prompt, as typing `@poteto-mode` does. It leaves out pstack's `principle-*` skills, which poteto-mode loads itself, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/giggle-squad`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each giggle-stack skill without its own command, each pstack skill in the `wrap` group of [`pstack-commands.json`](#pstack-commands), and each cursor-team-kit skill if you keep it, such as `/deslop`, `/ketchup` and `/why`. Each one attaches its skill to your prompt, as typing `@ketchup` does. It leaves out the pstack skills that giggle-stack replaces or that only agents load, such as `/poteto-mode` and `/setup-pstack`, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
 
 Clone giggle-stack, and pstack at the pinned commit:
 
@@ -92,6 +92,17 @@ Explain how this feature works.
 `/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right. It shows you the rewritten prompt and waits for you to edit it or say run. It runs only when you type it. In Codex, type `$go-deep`.
 
 `/go-deep` replaces pstack's `/sharpen`, which asks the same four questions. Use `/go-deep`. It also says to stop until you edit the prompt or say run, which `/sharpen` does not.
+
+### pstack commands
+
+Every command you type comes from giggle-stack. pstack keeps what only agents load: poteto-mode, its playbooks and principles, and the skills poteto-mode runs for you. [`giggle-stack/pstack-commands.json`](giggle-stack/pstack-commands.json) sorts every pstack skill but the principles into four groups:
+
+- `own`: giggle-stack has its replacement, such as `/giggle-mode` for `/poteto-mode`.
+- `wrap`: you may type it. giggle-stack ships a command of the same name that runs pstack's copy with giggle-stack's rules ([`pstack-command.md`](giggle-stack/skills/giggle-mode/pstack-command.md)): giggle's OpenCode adapter, the `worker.md` line for every agent it starts, and pr-description PR bodies. `/why` is the first. The rest still run pstack's copy until their wrapper lands.
+- `agent-only`: poteto-mode runs it when a step needs it.
+- `drop`: not offered.
+
+In OpenCode, the plugin offers a command only for the `wrap` group. Claude Code still lists pstack's own next to giggle-stack's, such as `/pstack:why` and `/giggle-stack:why`. A contract test fails when a pstack bump brings a skill the table doesn't sort.
 
 ### Verification videos
 
@@ -160,6 +171,7 @@ CHANGELOG.md
 .cursor-plugin/marketplace.json
 .claude-plugin/marketplace.json
 giggle-stack/plugin.json
+giggle-stack/pstack-commands.json
 giggle-stack/hooks.json
 giggle-stack/.cursor-plugin/plugin.json
 giggle-stack/.codex-plugin/plugin.json
@@ -181,6 +193,7 @@ giggle-stack/skills/deslop/SKILL.md
 giggle-stack/skills/deslop/CREDITS.md
 giggle-stack/skills/giggle-mode/SKILL.md
 giggle-stack/skills/giggle-mode/worker.md
+giggle-stack/skills/giggle-mode/pstack-command.md
 giggle-stack/skills/giggle-mode/agents/openai.yaml
 giggle-stack/skills/giggle-mode/harness/opencode.md
 giggle-stack/skills/giggle-squad/SKILL.md
@@ -207,6 +220,8 @@ giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
+giggle-stack/skills/why/SKILL.md
+giggle-stack/skills/why/agents/openai.yaml
 evals/ablation-2026-12/
 evals/giggle-squad-2026-12/
 evals/giggle-squad-v2-2026-12/
