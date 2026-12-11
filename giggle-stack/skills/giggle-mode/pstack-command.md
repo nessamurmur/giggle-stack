@@ -1,6 +1,6 @@
 # Running a pstack skill from a giggle-stack command
 
-A giggle-stack command such as `/why` runs pstack's skill of the same name with giggle-stack's rules. Read pstack's copy by path, never by skill ID, since the giggle-stack command has the same ID. Your first tool call reads it:
+A giggle-stack command such as `/why` runs pstack's skill of the same name with giggle-stack's rules. Read pstack's copy by path, never by skill ID, since the giggle-stack command has the same ID. Read it directly, without checking first that the file exists. Your first tool call reads it:
 
 - If the prompt names pstack's skills folder, as giggle-stack's OpenCode commands do, read `<that folder>/<name>/SKILL.md`.
 - In Claude Code, read `~/.claude/plugins/cache/giggle-stack/pstack/0.15.51/skills/<name>/SKILL.md`, the pstack that giggle-stack installs. If it is missing, read the newest match of `~/.claude/plugins/cache/*/pstack/*/skills/<name>/SKILL.md`.
