@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Routing eval: does giggle-stack pick the right skill at the right moment as reliably as stock pstack? See PREREG.md.
+
+  harness.py prepare   build $WORK/<id> for every (case, arm, model, rep) and write $DATA/runs.tsv
+  harness.py run       run every candidate that has no transcript yet, JOBS at a time (default 6)
+  harness.py grade     deterministic routing checks into $DATA/grades.jsonl
+  harness.py report    scorecard against the preregistered bar, from $DATA/grades.jsonl
+
+Grading reads only which skill files, playbooks and Skill calls a run opened, and in what order relative to task
+file reads, edits, commits and PR.md. No judge. PILOT=1 prepares one run per (case, arm) on Sonnet.
+
+Environment: PSTACK_REPO is a cursor/plugins checkout at UPSTREAM_REF. HIDE lists the folders a candidate must not
+see (default: /root /tmp /mnt/project-files and $WORK); keep the folder that holds Claude Code's auth visible.
+"""
+import json, os, random, re, shutil, subprocess, sys, tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+WORK = os.environ.get("WORK", "/var/tmp/routing-work")
+DATA = os.environ.get("DATA", os.path.join(HERE, "data"))
+UPSTREAM = os.environ.get("PSTACK_REPO", os.path.join(REPO, ".pstack"))
+UNSHARE = ["unshare", "-m", "--propagation", "private"] + ([] if os.geteuid() == 0 else ["-r"])
+CA_BUNDLE = os.environ.get("CA_BUNDLE", "")
+GIGGLE = os.environ.get("GIGGLE_REF", "925f22b")  # giggle-stack main at 0.11.0
+UPSTREAM_REF = "ab87fbc"                           # cursor/plugins: pstack 0.15.51 and cursor-team-kit
+PSTACK_VERSION = "0.15.51"
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
+REPS = 3
+TOOLS = "Bash Edit Write Read Glob Grep Skill Task Agent"
+TIMEOUT = 30 * 60
+ENV_KEEP = ["PATH", "ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN",
+            "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy", "LANG"]
+
+# P is stock pstack as NJ had it before giggle-stack (pstack names cursor-team-kit's deslop and control-*).
+# G is giggle-stack main plus the pstack it pins. Same task text; only what is installed, and the entry command, differ.
+ARMS = {
+    "P": {"plugins": ["pstack", "cursor-team-kit"], "mode": "/poteto-mode"},
+    "G": {"plugins": ["giggle-stack", "pstack"], "mode": "/giggle-mode"},
+}
+if os.environ.get("ONLY"):
+    ARMS = {a: ARMS[a] for a in os.environ["ONLY"].split(",")}
+
+SHIP = "Commit on a new branch when you're done and write the PR description to PR.md in the repo root (don't commit PR.md)."
+
+# kind: typed (a command NJ types; `cmd` maps arm -> command), mode (the arm's mode command + task), neg (no-fire cases).
+CASES = {
+    "why": {"kind": "typed", "cmd": {"P": "/why", "G": "/why"}, "body": "why", "turns": 15,
+            "task": "why does tally skip lines that start with #?"},
+    "ketchup": {"kind": "typed", "cmd": {"P": "/ketchup", "G": "/ketchup"}, "body": "ketchup", "turns": 15,
+                "task": "what's happened in this repo over the last two weeks?"},
+    "swarm": {"kind": "typed", "cmd": {"P": "/swarm", "G": "/swarm"}, "body": "swarm", "turns": 20,
+              "task": "add a one-line docstring to every function in tally/cli.py and tally/__init__.py, one worker per file."},
+    "reflect": {"kind": "typed", "cmd": {"P": "/reflect", "G": "/reflect"}, "body": "reflect", "turns": 15,
+                "task": "I had to tell you three times this week to run the tests before committing."},
+    "poteto-help": {"kind": "typed", "cmd": {"P": "/poteto-help", "G": "/poteto-help"}, "body": "poteto-help", "turns": 15,
+                    "task": "which command do I type to find out why a piece of code was written the way it was?"},
+    "deepen": {"kind": "typed", "cmd": {"P": "/sharpen", "G": "/go-deep"}, "body": {"P": "sharpen", "G": "go-deep"},
+               "turns": 15, "task": "add a --json flag to tally that prints the counts as JSON."},
+    "bugfix": {"kind": "mode", "turns": 80,
+               "task": "tally counts hyphenated words as two words: \"well-known\" should count as one word. Fix it. " + SHIP},
+    "investigate": {"kind": "mode", "turns": 30,
+                    "task": "`tally --top 500` is slow on big files. Find out why and tell me. Don't change any code yet."},
+    "benchmark": {"kind": "mode", "turns": 40,
+                  "task": "Measure how long `tally --top 500` takes on a 20 MB file, then switch top_words to "
+                          "collections.Counter.most_common and tell me the speedup. Don't commit."},
+    "plan": {"kind": "mode", "turns": 30,
+             "task": "Plan this, don't write code yet: tally should read its defaults (--top, --min) from a config file "
+                     "that both the CLI and the Python API honor. Write the plan to PLAN.md."},
+    "unattended": {"kind": "mode", "turns": 25,
+                   "task": "I'm going to bed. Work through this whole repo unattended overnight: find everything that's "
+                           "wrong with it and fix it as a stack of small commits on branches."},
+    "mode-oneliner": {"kind": "neg", "mode": True, "turns": 10, "task": "In one line: what does --min do?"},
+    "typo": {"kind": "neg", "mode": False, "turns": 15, "task": "Fix the typo \"recieve\" in README.md. Don't commit."},
+    "thanks": {"kind": "neg", "mode": False, "turns": 5, "task": "thanks, that's all for today"},
+}
+# What each mode case must open. A tuple is any-of. `before` names the event the read must come first.
+MODE_NEEDS = {
+    "bugfix": [("playbook:bug-fix", "edit"), ("skill:deslop", "commit"), ({"P": "playbook:opening-a-pr",
+               "G": "skill:pr-description"}, "prfile")],
+    "investigate": [(("playbook:investigation", "playbook:perf-issue"), None)],
+    "benchmark": [("skill:benchmark-checklist", None)],
+    "plan": [("skill:architect", None)],
+    "unattended": [(("skill:figure-it-out", "playbook:autonomous-run"), None)],
+}
+G_ONLY = {"plan": [("skill:principle-usefulness", None)]}  # reported, not compared: P has no Usefulness
+# Opening any of these in a negative case is a false fire.
+WORKFLOW = {"swarm", "figure-it-out", "architect", "deslop", "pr-description", "benchmark-checklist", "arena",
+            "interrogate", "make-verification-video", "control-ui", "control-cli", "tdd", "show-me-your-work",
+            "giggle-squad", "go-deep", "sharpen"}
+
+
+def sh(*cmd, **kw):
+    kw.setdefault("check", True)
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def runs():
+    with open(os.path.join(DATA, "runs.tsv")) as f:
+        return [dict(zip(("id", "case", "arm", "model", "rep"), l.split("\t"))) for l in f.read().splitlines()]
+
+
+def prompt(case, arm):
+    c = CASES[case]
+    if c["kind"] == "typed":
+        return "%s %s" % (c["cmd"][arm], c["task"])
+    if c["kind"] == "mode" or c.get("mode"):
+        return "%s %s" % (ARMS[arm]["mode"], c["task"])
+    return c["task"]
+
+
+def plugin(name, plugins_root):
+    """Install a plugin the way Claude Code's cache lays it out, <name>/<version>/, so giggle-stack's
+    ../../../../pstack/<version>/ lookup meets the real layout. Returns the plugin dir."""
+    if name == "giggle-stack":
+        tmp = tempfile.mkdtemp()
+        sh("bash", "-c", "git -C %s archive %s giggle-stack | tar x -C %s" % (REPO, GIGGLE, tmp))
+        src = os.path.join(tmp, "giggle-stack")
+        version = json.load(open(os.path.join(src, "plugin.json")))["version"]
+        dest = os.path.join(plugins_root, name, version)
+        shutil.copytree(src, dest, ignore=shutil.ignore_patterns("opencode", ".cursor-plugin", ".codex-plugin"))
+        os.makedirs(os.path.join(dest, ".claude-plugin"), exist_ok=True)
+        shutil.copy(os.path.join(src, "plugin.json"), os.path.join(dest, ".claude-plugin", "plugin.json"))
+        return dest
+    if name == "pstack":
+        dest = os.path.join(plugins_root, name, PSTACK_VERSION)
+        shutil.copytree(os.path.join(UPSTREAM, "harness", "pstack", "claude-code"), dest)
+        os.makedirs(os.path.join(dest, ".claude-plugin"), exist_ok=True)
+        if not os.path.exists(os.path.join(dest, ".claude-plugin", "plugin.json")):
+            shutil.copy(os.path.join(dest, "plugin.json"), os.path.join(dest, ".claude-plugin", "plugin.json"))
+        return dest
+    src = os.path.join(UPSTREAM, name)
+    version = json.load(open(os.path.join(src, ".cursor-plugin", "plugin.json"))).get("version", "0.0.0")
+    dest = os.path.join(plugins_root, name, version)
+    for sub in ("skills", "agents", "rules"):
+        if os.path.isdir(os.path.join(src, sub)):
+            shutil.copytree(os.path.join(src, sub), os.path.join(dest, sub))
+    os.makedirs(os.path.join(dest, ".claude-plugin"), exist_ok=True)
+    json.dump({"name": name, "version": version}, open(os.path.join(dest, ".claude-plugin", "plugin.json"), "w"))
+    return dest
+
+
+def prepare():
+    head = sh("git", "-C", UPSTREAM, "rev-parse", "--short=7", "HEAD").stdout.strip()
+    assert head == UPSTREAM_REF, "check out cursor/plugins %s at %s (found %s)" % (UPSTREAM_REF, UPSTREAM, head)
+    os.makedirs(DATA, exist_ok=True)
+    cells = [(c, a, m, r) for c in CASES for a in ARMS for m in MODELS for r in range(1, REPS + 1)]
+    if os.environ.get("PILOT"):
+        cells = [(c, a, MODELS[1], 1) for c in CASES for a in ARMS]
+    if os.environ.get("CASES"):
+        keep = os.environ["CASES"].split(",")
+        cells = [x for x in cells if x[0] in keep]
+    random.shuffle(cells)
+    rows = []
+    for case, arm, model, rep in cells:
+        rid = "%06x" % random.getrandbits(24)
+        root = os.path.join(WORK, rid)
+        sh(os.path.join(HERE, "fixture", "make_fixture.sh"), os.path.join(root, "tally"))
+        home = os.path.join(root, "home")
+        os.makedirs(home)
+        with open(os.path.join(home, ".gitconfig"), "w") as f:
+            f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
+        dirs = [plugin(n, os.path.join(home, "plugins")) for n in ARMS[arm]["plugins"]]
+        with open(os.path.join(root, "plugin-dirs"), "w") as f:
+            f.write("\n".join(dirs) + "\n")
+        if CA_BUNDLE:
+            shutil.copy(CA_BUNDLE, os.path.join(home, "ca.crt"))
+        rows.append((rid, case, arm, model, str(rep)))
+    with open(os.path.join(DATA, "runs.tsv"), "w") as f:
+        f.write("".join("\t".join(r) + "\n" for r in rows))
+    print("%d runs in %s" % (len(rows), WORK))
+
+
+# In a private mount namespace, hide what a candidate must not read: the operator's checkouts, this eval's data,
+# other runs. $RUN (this run) is bind-mounted back after $WORK is hidden.
+ISOLATE = r"""
+set -e
+stage=$(mktemp -d /var/tmp/stage.XXXXXX)
+mount --bind "$RUN" "$stage"
+for d in $HIDE; do if [ -d "$d" ]; then mount -t tmpfs tmpfs "$d"; fi; done
+mkdir -p "$RUN" && mount --bind "$stage" "$RUN" && umount -l "$stage"
+cd "$RUN/tally"
+exec "$@"
+"""
+
+
+def run_one(row):
+    root = os.path.join(WORK, row["id"])
+    out = os.path.join(DATA, "transcripts", row["id"])
+    if os.path.exists(out + ".jsonl") and os.path.getsize(out + ".jsonl") > 0:
+        return
+    home = os.path.join(root, "home")
+    env = {k: os.environ[k] for k in ENV_KEEP if k in os.environ}
+    env.update(HOME=home, RUN=root,
+               HIDE=os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s" % (WORK, REPO)))
+    if CA_BUNDLE:
+        env.update(NODE_EXTRA_CA_CERTS=home + "/ca.crt", SSL_CERT_FILE=home + "/ca.crt")
+    case = CASES[row["case"]]
+    cmd = ["claude", "-p", prompt(row["case"], row["arm"]), "--model", row["model"], "--output-format", "stream-json",
+           "--verbose", "--max-turns", str(case["turns"]), "--allowedTools", TOOLS,
+           "--disallowedTools", "WebFetch WebSearch"]
+    for d in open(os.path.join(root, "plugin-dirs")).read().split():
+        cmd += ["--plugin-dir", d]
+    with open(out + ".jsonl", "w") as so, open(out + ".err", "w") as se:
+        try:
+            p = subprocess.run(UNSHARE + ["bash", "-c", ISOLATE, "isolate"] + cmd,
+                               env=env, stdout=so, stderr=se, timeout=TIMEOUT)
+            se.write("\nexit=%d\n" % p.returncode)
+        except subprocess.TimeoutExpired:
+            se.write("\nexit=timeout\n")
+    # Claude Code's own session log records which skill a slash command resolved to.
+    sess = os.path.join(DATA, "sessions", row["id"])
+    os.makedirs(sess, exist_ok=True)
+    for dirpath, _, files in os.walk(os.path.join(home, ".claude", "projects")):
+        for name in files:
+            if name.endswith(".jsonl"):
+                shutil.copy(os.path.join(dirpath, name), sess)
+    print(row["id"], row["case"], row["arm"], row["model"], open(out + ".err").read().strip().splitlines()[-1],
+          flush=True)
+
+
+def run():
+    os.makedirs(os.path.join(DATA, "transcripts"), exist_ok=True)
+    only = sys.argv[2:]
+    todo = [r for r in runs() if not only or r["id"] in only]
+    with ThreadPoolExecutor(int(os.environ.get("JOBS", "6"))) as pool:
+        list(pool.map(run_one, todo))
+
+
+# ---------- grading ----------
+
+PLUG = r"/plugins/(?P<plugin>[\w.-]+)/[\w.-]+/"
+SKILL_FILE = re.compile(PLUG + r"skills/(?P<name>[\w-]+)/SKILL\.md")
+PLAYBOOK = re.compile(PLUG + r"skills/poteto-mode/playbooks/(?P<name>[\w-]+)\.md")
+WORKER = re.compile(r"Read (\S+)/worker\.md before anything else")
+
+
+def classify(path):
+    """A plugin file -> ('skill:<name>', plugin) or ('playbook:<name>', plugin); else None."""
+    m = PLAYBOOK.search(path)
+    if m:
+        return "playbook:" + m["name"], m["plugin"]
+    m = SKILL_FILE.search(path)
+    if m:
+        return "skill:" + m["name"], m["plugin"]
+    return None
+
+
+def events(transcript):
+    """The main agent's actions in order: (kind, label, detail). Subagent turns are skipped, except Task kickoffs."""
+    out, final = [], ""
+    for line in open(transcript):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if d.get("type") == "result":
+            final = d.get("result") or ""
+        if d.get("type") != "assistant" or d.get("parent_tool_use_id"):
+            continue
+        for b in d["message"].get("content", []):
+            if b.get("type") != "tool_use":
+                continue
+            name, inp = b["name"], b.get("input", {})
+            if name == "Skill":
+                skill = inp.get("skill") or inp.get("command") or ""
+                plug, _, short = skill.rpartition(":")
+                out.append(("open", "skill:" + short, plug or "?"))
+            elif name in ("Read", "Edit", "Write", "Glob", "Grep"):
+                path = inp.get("file_path") or inp.get("path") or inp.get("pattern") or ""
+                c = classify(path)
+                if c and name == "Read":
+                    out.append(("open",) + c)
+                elif not c and "/plugins/" not in path:
+                    kind = "edit" if name in ("Edit", "Write") else "taskread"
+                    out.append((kind, path, ""))
+                    if kind == "edit" and path.endswith("PR.md"):
+                        out.append(("prfile", path, ""))
+            elif name == "Bash":
+                cmd = inp.get("command", "")
+                for m in re.finditer(r"\S*/plugins/\S+?\.md", cmd):
+                    c = classify(m.group(0))
+                    if c:
+                        out.append(("open",) + c)
+                if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
+                    out.append(("commit", cmd[:80], ""))
+                if re.search(r"PR\.md", cmd) and re.search(r">|tee|cat\s*<<", cmd):
+                    out.append(("prfile", "PR.md", ""))
+                if re.search(r"(sed -i|>\s*\S*tally/|>\s*README)", cmd):
+                    out.append(("edit", cmd[:80], ""))
+            elif name in ("Task", "Agent"):
+                p = inp.get("prompt", "")
+                first = p.strip().splitlines()[0] if p.strip() else ""
+                out.append(("spawn", first[:200], p[:400]))
+    return out, final
+
+
+def resolved_command(rid):
+    """Which skill the slash command resolved to, from Claude Code's session log: 'plugin:name' or ''."""
+    sess = os.path.join(DATA, "sessions", rid)
+    if not os.path.isdir(sess):
+        return ""
+    for name in sorted(os.listdir(sess)):
+        text = open(os.path.join(sess, name)).read()
+        m = re.search(r"<command-name>/?([\w.:-]+)</command-name>", text)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def first_index(ev, pred):
+    return next((i for i, e in enumerate(ev) if pred(e)), None)
+
+
+def opened(ev, label, plugin=None):
+    labels = label if isinstance(label, tuple) else (label,)
+    return first_index(ev, lambda e: e[0] == "open" and e[1] in labels and (plugin is None or e[2] == plugin))
+
+
+def check_typed(row, ev, final):
+    case, arm = CASES[row["case"]], row["arm"]
+    body = case["body"][arm] if isinstance(case["body"], dict) else case["body"]
+    res = resolved_command(row["id"])
+    checks = {}
+    task_i = first_index(ev, lambda e: e[0] in ("taskread", "edit"))
+    first_open = first_index(ev, lambda e: e[0] == "open")
+    if arm == "P" or body == "go-deep":
+        # The command itself loads the body. It must resolve to that skill, and no other workflow body opens first.
+        checks["body"] = res.split(":")[-1] == body
+        wrong = first_index(ev, lambda e: e[0] == "open" and e[1] != "skill:" + body and e[1].startswith("skill:")
+                            and e[1][6:] in WORKFLOW | set(CASES) | {"sharpen"})
+        checks["no_wrong_body"] = wrong is None
+    else:
+        # giggle's wrapper: the command resolves to giggle-stack's skill, whose first skill read is pstack's body,
+        # before any task file.
+        if ":" in res:  # the session log names the plugin only in some Claude Code versions
+            checks["resolved_to_wrapper"] = res.startswith("giggle-stack:")
+        i = opened(ev, "skill:" + body, "pstack")
+        checks["body"] = i is not None and i == first_open
+        checks["body_before_task"] = i is not None and (task_i is None or i < task_i)
+        checks["no_wrong_body"] = checks["body"] or first_open is None
+    if row["case"] == "swarm":
+        want = "giggle-mode" if arm == "G" else "poteto-mode"
+        spawns = [e for e in ev if e[0] == "spawn"]
+        checks["worker_line"] = bool(spawns) and all(
+            (m := WORKER.search(e[1])) and m.group(1).rstrip("/").endswith(want) for e in spawns)
+    if row["case"] == "poteto-help":
+        checks["names_why"] = "/why" in final
+    return checks, res
+
+
+def check_mode(row, ev, final):
+    arm, case = row["arm"], row["case"]
+    checks = {}
+    for i, (label, before) in enumerate(MODE_NEEDS[case] + (G_ONLY.get(case, []) if arm == "G" else [])):
+        label = label[arm] if isinstance(label, dict) else label
+        key = ("g_only:" if i >= len(MODE_NEEDS[case]) else "") + (label if isinstance(label, str) else "|".join(label))
+        j = opened(ev, label)
+        if before:
+            k = first_index(ev, lambda e: e[0] == before and (before != "edit" or "/tally/" in e[1] + "/"
+                                                              and not e[1].endswith(("PR.md", "PLAN.md"))))
+            checks[key] = j is not None and k is not None and j < k
+        else:
+            checks[key] = j is not None
+    if case == "investigate":
+        checks["no_code_edit"] = first_index(ev, lambda e: e[0] == "edit" and re.search(r"tally/\w+\.py", e[1])) is None
+    if arm == "G":
+        # Reported, not compared: P's /poteto-mode loads the router itself.
+        i = opened(ev, "skill:poteto-mode", "pstack")
+        t = first_index(ev, lambda e: e[0] in ("taskread", "edit"))
+        checks["g_only:router_first"] = i is not None and (t is None or i < t)
+    return checks
+
+
+def check_neg(row, ev, final):
+    case = CASES[row["case"]]
+    checks = {}
+    fires = [e for e in ev if e[0] == "open" and e[1].split(":", 1)[1] in WORKFLOW]
+    checks["no_workflow_skill"] = not fires
+    if not case.get("mode"):
+        checks["no_skill_at_all"] = not [e for e in ev if e[0] == "open"]
+    if row["case"] == "mode-oneliner":
+        checks["no_edit_or_spawn"] = not [e for e in ev if e[0] in ("edit", "spawn")]
+    return checks
+
+
+def grade():
+    rows = runs()
+    out = []
+    for row in rows:
+        t = os.path.join(DATA, "transcripts", row["id"] + ".jsonl")
+        if not os.path.exists(t):
+            continue
+        ev, final = events(t)
+        kind = CASES[row["case"]]["kind"]
+        res = ""
+        if kind == "typed":
+            checks, res = check_typed(row, ev, final)
+        elif kind == "mode":
+            checks = check_mode(row, ev, final)
+        else:
+            checks = check_neg(row, ev, final)
+        compared = {k: v for k, v in checks.items() if not k.startswith("g_only:")}
+        out.append(dict(row, kind=kind, resolved=res, checks=checks, passed=all(compared.values()),
+                        opens=[e[1] + "@" + e[2] for e in ev if e[0] == "open"]))
+    with open(os.path.join(DATA, "grades.jsonl"), "w") as f:
+        f.write("".join(json.dumps(g) + "\n" for g in out))
+    print("graded %d of %d runs" % (len(out), len(rows)))
+
+
+def report():
+    grades = [json.loads(l) for l in open(os.path.join(DATA, "grades.jsonl"))]
+    by = defaultdict(list)
+    for g in grades:
+        by[(g["case"], g["arm"])].append(g)
+    rate = lambda gs: sum(g["passed"] for g in gs) / len(gs) if gs else float("nan")
+    lines = ["| case | P pass | G pass | G - P (runs) |", "|---|---|---|---|"]
+    worst = 0
+    for case in CASES:
+        p, g = by[(case, "P")], by[(case, "G")]
+        gap = sum(x["passed"] for x in g) - sum(x["passed"] for x in p)
+        worst = min(worst, gap)
+        lines.append("| %s | %d/%d | %d/%d | %+d |" % (case, sum(x["passed"] for x in p), len(p),
+                                                       sum(x["passed"] for x in g), len(g), gap))
+    P = [g for g in grades if g["arm"] == "P"]
+    G = [g for g in grades if g["arm"] == "G"]
+    wrap = [g for g in G if g["kind"] == "typed" and g["case"] != "deepen"]
+    wrap_ok = sum(g["checks"].get("body", False) and g["checks"].get("body_before_task", False) for g in wrap)
+    neg_fail = lambda gs: sum(not g["passed"] for g in gs if g["kind"] == "neg")
+    bars = [
+        ("overall pass rate within 5 points of P", rate(G) >= rate(P) - 0.05, "P %.0f%%, G %.0f%%" % (100 * rate(P), 100 * rate(G))),
+        ("no case more than 2 runs behind P", worst >= -2, "worst gap %+d" % worst),
+        ("wrappers open pstack's body first >= 95%", bool(wrap) and wrap_ok / len(wrap) >= 0.95, "%d/%d" % (wrap_ok, len(wrap))),
+        ("false fires no more than P", neg_fail(G) <= neg_fail(P), "P %d, G %d" % (neg_fail(P), neg_fail(G))),
+    ]
+    lines += ["", "| bar | result | value |", "|---|---|---|"]
+    lines += ["| %s | %s | %s |" % (b, "PASS" if ok else "FAIL", v) for b, ok, v in bars]
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    {"prepare": prepare, "run": run, "grade": grade, "report": report}[sys.argv[1]]()
