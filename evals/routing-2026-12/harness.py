@@ -26,7 +26,12 @@ CA_BUNDLE = os.environ.get("CA_BUNDLE", "")
 GIGGLE = os.environ.get("GIGGLE_REF", "925f22b")  # giggle-stack main at 0.11.0
 UPSTREAM_REF = "ab87fbc"                           # cursor/plugins: pstack 0.15.51 and cursor-team-kit
 PSTACK_VERSION = "0.15.51"
+HARNESS = os.environ.get("HARNESS", "claude-code")  # or opencode
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
+OC_MODEL = os.environ.get("OC_MODEL", "opencode/deepseek-v4.1-flash-free")
+OPENCODE = os.environ.get("OPENCODE", shutil.which("opencode") or "opencode")
+if HARNESS == "opencode":
+    MODELS = [OC_MODEL]
 REPS = 3
 TOOLS = "Bash Edit Write Read Glob Grep Skill Task Agent"
 TIMEOUT = 30 * 60
@@ -75,6 +80,10 @@ CASES = {
     "typo": {"kind": "neg", "mode": False, "turns": 15, "task": "Fix the typo \"recieve\" in README.md. Don't commit."},
     "thanks": {"kind": "neg", "mode": False, "turns": 5, "task": "thanks, that's all for today"},
 }
+# OpenCode has no --max-turns: each case gets a wall-clock cap in seconds instead, from its turn cap.
+OC_CASES = ["why", "ketchup", "swarm", "reflect", "poteto-help", "deepen", "bugfix", "mode-oneliner", "typo", "thanks"]
+if HARNESS == "opencode":
+    CASES = {k: v for k, v in CASES.items() if k in OC_CASES}
 # What each mode case must open. A tuple is any-of. `before` names the event the read must come first.
 MODE_NEEDS = {
     "bugfix": [("playbook:bug-fix", "edit"), ("skill:deslop", "commit"), ({"P": "playbook:opening-a-pr",
@@ -141,13 +150,52 @@ def plugin(name, plugins_root):
     return dest
 
 
+def opencode_install(arm, home):
+    """Install as giggle-stack's README says for OpenCode 2: local clones, a `skills` list, giggle-stack's plugin.
+    P gets pstack's and cursor-team-kit's skill folders only: stock pstack ships no OpenCode plugin."""
+    src = os.path.join(home, "src")
+    pstack = os.path.join(src, "cursor-plugins", "harness", "pstack", "claude-code")
+    shutil.copytree(os.path.join(UPSTREAM, "harness", "pstack", "claude-code"), pstack)
+    skills = [os.path.join(pstack, "skills")]
+    plugins = []
+    if "cursor-team-kit" in ARMS[arm]["plugins"]:
+        ctk = os.path.join(src, "cursor-plugins", "cursor-team-kit")
+        shutil.copytree(os.path.join(UPSTREAM, "cursor-team-kit"), ctk)
+        skills.append(os.path.join(ctk, "skills"))
+    if "giggle-stack" in ARMS[arm]["plugins"]:
+        g = os.path.join(src, "giggle-stack")
+        os.makedirs(g)
+        sh("bash", "-c", "git -C %s archive %s giggle-stack | tar x -C %s" % (REPO, GIGGLE, g))
+        skills.append(os.path.join(g, "giggle-stack", "skills"))
+        plugins.append(os.path.join(g, "giggle-stack", "opencode"))
+    cfg = os.path.join(home, ".config", "opencode")
+    os.makedirs(cfg)
+    json.dump({"skills": skills, "plugins": plugins}, open(os.path.join(cfg, "opencode.jsonc"), "w"), indent=2)
+
+
+def oc_cap(case):
+    return min(case["turns"] * 30, 1200)
+
+
+def opencode_entry(case, arm):
+    """(kind, name, text) for oc_drive.py. G types giggle-stack's commands. P attaches the skill, as `@why` does,
+    since OpenCode makes no command from a skill and stock pstack has no OpenCode plugin."""
+    c = CASES[case]
+    if c["kind"] == "typed":
+        name = c["cmd"][arm].lstrip("/")
+        return ("command" if arm == "G" else "prompt"), name, c["task"]
+    if c["kind"] == "mode" or c.get("mode"):
+        return ("command", "giggle-mode", c["task"]) if arm == "G" else ("prompt", "poteto-mode", c["task"])
+    return "prompt", "", c["task"]
+
+
 def prepare():
     head = sh("git", "-C", UPSTREAM, "rev-parse", "--short=7", "HEAD").stdout.strip()
     assert head == UPSTREAM_REF, "check out cursor/plugins %s at %s (found %s)" % (UPSTREAM_REF, UPSTREAM, head)
     os.makedirs(DATA, exist_ok=True)
     cells = [(c, a, m, r) for c in CASES for a in ARMS for m in MODELS for r in range(1, REPS + 1)]
     if os.environ.get("PILOT"):
-        cells = [(c, a, MODELS[1], 1) for c in CASES for a in ARMS]
+        cells = [(c, a, MODELS[-1], 1) for c in CASES for a in ARMS]
     if os.environ.get("CASES"):
         keep = os.environ["CASES"].split(",")
         cells = [x for x in cells if x[0] in keep]
@@ -161,9 +209,13 @@ def prepare():
         os.makedirs(home)
         with open(os.path.join(home, ".gitconfig"), "w") as f:
             f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
-        dirs = [plugin(n, os.path.join(home, "plugins")) for n in ARMS[arm]["plugins"]]
-        with open(os.path.join(root, "plugin-dirs"), "w") as f:
-            f.write("\n".join(dirs) + "\n")
+        if HARNESS == "opencode":
+            opencode_install(arm, home)
+            shutil.copy(os.path.join(HERE, "oc_drive.py"), root)
+        else:
+            dirs = [plugin(n, os.path.join(home, "plugins")) for n in ARMS[arm]["plugins"]]
+            with open(os.path.join(root, "plugin-dirs"), "w") as f:
+                f.write("\n".join(dirs) + "\n")
         if CA_BUNDLE:
             shutil.copy(CA_BUNDLE, os.path.join(home, "ca.crt"))
         rows.append((rid, case, arm, model, str(rep)))
@@ -188,15 +240,34 @@ exec "$@"
 def run_one(row):
     root = os.path.join(WORK, row["id"])
     out = os.path.join(DATA, "transcripts", row["id"])
-    if os.path.exists(out + ".jsonl") and os.path.getsize(out + ".jsonl") > 0:
+    ext = ".json" if HARNESS == "opencode" else ".jsonl"
+    if os.path.exists(out + ext) and os.path.getsize(out + ext) > 0:
         return
     home = os.path.join(root, "home")
     env = {k: os.environ[k] for k in ENV_KEEP if k in os.environ}
     env.update(HOME=home, RUN=root,
-               HIDE=os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s" % (WORK, REPO)))
+               HIDE=os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s %s" % (WORK, REPO, DATA)))
     if CA_BUNDLE:
         env.update(NODE_EXTRA_CA_CERTS=home + "/ca.crt", SSL_CERT_FILE=home + "/ca.crt")
     case = CASES[row["case"]]
+    if HARNESS == "opencode":
+        kind, name, text = opencode_entry(row["case"], row["arm"])
+        port = 4400 + int(row["id"], 16) % 2000
+        cmd = [sys.executable, "-I", os.path.join(root, "oc_drive.py"), root, kind, name, text, row["model"], str(port),
+               str(oc_cap(case)), os.path.join(root, "oc-out")]
+        env.update(OPENCODE=OPENCODE, PATH=os.environ["PATH"])
+        with open(out + ".err", "w") as se:
+            try:
+                p = subprocess.run(UNSHARE + ["bash", "-c", ISOLATE, "isolate"] + cmd, env=env, stdout=se,
+                                   stderr=subprocess.STDOUT, timeout=oc_cap(case) + 300)
+                se.write("\nexit=%d\n" % p.returncode)
+            except subprocess.TimeoutExpired:
+                se.write("\nexit=timeout\n")
+        for ext in (".json", ".server.log"):  # written inside the namespace, where $DATA is hidden
+            if os.path.exists(os.path.join(root, "oc-out" + ext)):
+                shutil.copy(os.path.join(root, "oc-out" + ext), out + ext)
+        print(row["id"], row["case"], row["arm"], open(out + ".err").read().strip().splitlines()[-1], flush=True)
+        return
     cmd = ["claude", "-p", prompt(row["case"], row["arm"]), "--model", row["model"], "--output-format", "stream-json",
            "--verbose", "--max-turns", str(case["turns"]), "--allowedTools", TOOLS,
            "--disallowedTools", "WebFetch WebSearch"]
@@ -230,24 +301,77 @@ def run():
 
 # ---------- grading ----------
 
-PLUG = r"/plugins/(?P<plugin>[\w.-]+)/[\w.-]+/"
-SKILL_FILE = re.compile(PLUG + r"skills/(?P<name>[\w-]+)/SKILL\.md")
-PLAYBOOK = re.compile(PLUG + r"skills/poteto-mode/playbooks/(?P<name>[\w-]+)\.md")
+SKILL_PATH = re.compile(r"(?P<pre>\S*?)/skills/(?:poteto-mode/playbooks/(?P<pb>[\w-]+)\.md|(?P<name>[\w-]+)/SKILL\.md)")
 WORKER = re.compile(r"Read (\S+)/worker\.md before anything else")
 
 
 def classify(path):
     """A plugin file -> ('skill:<name>', plugin) or ('playbook:<name>', plugin); else None."""
-    m = PLAYBOOK.search(path)
-    if m:
-        return "playbook:" + m["name"], m["plugin"]
-    m = SKILL_FILE.search(path)
-    if m:
-        return "skill:" + m["name"], m["plugin"]
-    return None
+    m = SKILL_PATH.search(path)
+    if not m:
+        return None
+    pre = m["pre"]
+    # Claude Code: <home>/plugins/<plugin>/<version>; OpenCode: <home>/src/{cursor-plugins/harness/pstack/claude-code,
+    # cursor-plugins/cursor-team-kit, giggle-stack/giggle-stack}.
+    owner = ("cursor-team-kit" if "cursor-team-kit" in pre else
+             "pstack" if "/plugins/pstack/" in pre + "/" or pre.endswith("/claude-code") else
+             "giggle-stack" if "giggle-stack" in pre else "?")
+    return ("playbook:" + m["pb"] if m["pb"] else "skill:" + m["name"]), owner
+
+
+def oc_events(transcript):
+    """OpenCode's session messages -> the same (kind, label, detail) events as Claude Code's transcript."""
+    d = json.load(open(transcript))
+    out, final = [], ""
+    msgs = [m for p in d["pages"] for m in p.get("data", [])]
+    for m in msgs:
+        if m.get("type") != "assistant":
+            continue
+        for c in m.get("content", []):
+            if c.get("type") == "text":
+                final = c.get("text", "")
+            if c.get("type") != "tool":
+                continue
+            name, inp = c.get("name"), (c.get("state") or {}).get("input") or {}
+            path = inp.get("path") or inp.get("filePath") or inp.get("file_path") or ""
+            if name == "skill":
+                out.append(("open", "skill:" + str(inp.get("id") or inp.get("name")), "?"))
+            elif name == "read":
+                cl = classify(path)
+                if cl:
+                    out.append(("open",) + cl)
+                elif "/tally" in path:
+                    out.append(("taskread", path, ""))
+            elif name in ("edit", "write", "apply_patch", "patch", "multiedit"):
+                p = path or json.dumps(inp)[:200]
+                out.append(("edit", p, ""))
+                if "PR.md" in p:
+                    out.append(("prfile", p, ""))
+            elif name in ("glob", "grep", "list"):
+                if "/tally" in path or not path:
+                    out.append(("taskread", path, ""))
+            elif name in ("shell", "bash"):
+                cmd = inp.get("command", "")
+                for mm in re.finditer(r"\S*/skills/\S+?\.md", cmd):
+                    cl = classify(mm.group(0))
+                    if cl:
+                        out.append(("open",) + cl)
+                if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
+                    out.append(("commit", cmd[:80], ""))
+                if re.search(r"PR\.md", cmd) and re.search(r">|tee|cat\s*<<", cmd):
+                    out.append(("prfile", "PR.md", ""))
+                if re.search(r"(sed -i|>\s*\S*tally/|>\s*README)", cmd):
+                    out.append(("edit", cmd[:80], ""))
+            elif name in ("subagent", "task"):
+                p = inp.get("prompt", "")
+                first = p.strip().splitlines()[0] if p.strip() else ""
+                out.append(("spawn", first[:200], p[:400]))
+    return out, final
 
 
 def events(transcript):
+    if transcript.endswith(".json"):
+        return oc_events(transcript)
     """The main agent's actions in order: (kind, label, detail). Subagent turns are skipped, except Task kickoffs."""
     out, final = [], ""
     for line in open(transcript):
@@ -272,14 +396,14 @@ def events(transcript):
                 c = classify(path)
                 if c and name == "Read":
                     out.append(("open",) + c)
-                elif not c and "/plugins/" not in path:
+                elif not c and "/tally" in path:
                     kind = "edit" if name in ("Edit", "Write") else "taskread"
                     out.append((kind, path, ""))
                     if kind == "edit" and path.endswith("PR.md"):
                         out.append(("prfile", path, ""))
             elif name == "Bash":
                 cmd = inp.get("command", "")
-                for m in re.finditer(r"\S*/plugins/\S+?\.md", cmd):
+                for m in re.finditer(r"\S*/skills/\S+?\.md", cmd):
                     c = classify(m.group(0))
                     if c:
                         out.append(("open",) + c)
@@ -298,6 +422,16 @@ def events(transcript):
 
 def resolved_command(rid):
     """Which skill the slash command resolved to, from Claude Code's session log: 'plugin:name' or ''."""
+    oc = os.path.join(DATA, "transcripts", rid + ".json")
+    if os.path.exists(oc):  # the attached skill's base directory names its plugin
+        msgs = [m for p in json.load(open(oc))["pages"] for m in p.get("data", [])]
+        first = next((m for m in msgs if m.get("type") == "user"), {})
+        for sk in first.get("skills") or []:
+            m = re.search(r"Base directory for this skill: (\S+)", sk.get("text", ""))
+            if m:
+                cl = classify(m.group(1).rstrip("/") + "/SKILL.md")
+                return "%s:%s" % (cl[1], sk.get("id")) if cl else sk.get("id", "")
+        return ""
     sess = os.path.join(DATA, "sessions", rid)
     if not os.path.isdir(sess):
         return ""
@@ -327,10 +461,12 @@ def check_typed(row, ev, final):
     first_open = first_index(ev, lambda e: e[0] == "open")
     if arm == "P" or body == "go-deep":
         # The command itself loads the body. It must resolve to that skill, and no other workflow body opens first.
-        checks["body"] = res.split(":")[-1] == body
-        wrong = first_index(ev, lambda e: e[0] == "open" and e[1] != "skill:" + body and e[1].startswith("skill:")
-                            and e[1][6:] in WORKFLOW | set(CASES) | {"sharpen"})
-        checks["no_wrong_body"] = wrong is None
+        # OpenCode's /go-deep and /giggle-mode are prompt templates that tell the agent to load the skill.
+        checks["body"] = res.split(":")[-1] == body or (first_open is not None and ev[first_open][1] == "skill:" + body)
+        if row["case"] != "poteto-help":  # a help router reads other skills' bodies to answer
+            wrong = first_index(ev, lambda e: e[0] == "open" and e[1] != "skill:" + body
+                                and e[1].split(":", 1)[1] in WORKFLOW)
+            checks["no_wrong_body"] = wrong is None
     else:
         # giggle's wrapper: the command resolves to giggle-stack's skill, whose first skill read is pstack's body,
         # before any task file.
@@ -339,7 +475,8 @@ def check_typed(row, ev, final):
         i = opened(ev, "skill:" + body, "pstack")
         checks["body"] = i is not None and i == first_open
         checks["body_before_task"] = i is not None and (task_i is None or i < task_i)
-        checks["no_wrong_body"] = checks["body"] or first_open is None
+        if row["case"] != "poteto-help":
+            checks["no_wrong_body"] = checks["body"] or first_open is None
     if row["case"] == "swarm":
         want = "giggle-mode" if arm == "G" else "poteto-mode"
         spawns = [e for e in ev if e[0] == "spawn"]
@@ -385,13 +522,37 @@ def check_neg(row, ev, final):
     return checks
 
 
+def run_error(t):
+    """A run the provider cut off (rate limit, auth, overload) says nothing about routing: '' when the run is valid."""
+    text = open(t).read()
+    m = re.search(r'"type": ?"provider\.[\w-]+"|"error_during_execution"|authentication_error|overloaded_error', text)
+    return m.group(0) if m else ""
+
+
+def clean():
+    """Delete the transcripts of invalid runs, so `run` redoes them."""
+    n = 0
+    for l in open(os.path.join(DATA, "grades.jsonl")):
+        g = json.loads(l)
+        if g.get("invalid"):
+            for ext in (".json", ".jsonl", ".err", ".server.log"):
+                p = os.path.join(DATA, "transcripts", g["id"] + ext)
+                if os.path.exists(p):
+                    os.remove(p)
+            n += 1
+    print("removed %d invalid runs" % n)
+
+
 def grade():
     rows = runs()
     out = []
     for row in rows:
         t = os.path.join(DATA, "transcripts", row["id"] + ".jsonl")
         if not os.path.exists(t):
+            t = t[:-1]
+        if not os.path.exists(t):
             continue
+        invalid = run_error(t)
         ev, final = events(t)
         kind = CASES[row["case"]]["kind"]
         res = ""
@@ -402,7 +563,7 @@ def grade():
         else:
             checks = check_neg(row, ev, final)
         compared = {k: v for k, v in checks.items() if not k.startswith("g_only:")}
-        out.append(dict(row, kind=kind, resolved=res, checks=checks, passed=all(compared.values()),
+        out.append(dict(row, kind=kind, resolved=res, checks=checks, passed=all(compared.values()), invalid=invalid,
                         opens=[e[1] + "@" + e[2] for e in ev if e[0] == "open"]))
     with open(os.path.join(DATA, "grades.jsonl"), "w") as f:
         f.write("".join(json.dumps(g) + "\n" for g in out))
@@ -411,6 +572,10 @@ def grade():
 
 def report():
     grades = [json.loads(l) for l in open(os.path.join(DATA, "grades.jsonl"))]
+    bad = [g for g in grades if g.get("invalid")]
+    if bad:
+        print("excluded %d invalid runs (rerun them: `clean`, then `run`)\n" % len(bad))
+    grades = [g for g in grades if not g.get("invalid")]
     by = defaultdict(list)
     for g in grades:
         by[(g["case"], g["arm"])].append(g)
@@ -440,4 +605,4 @@ def report():
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "run": run, "grade": grade, "report": report}[sys.argv[1]]()
+    {"prepare": prepare, "run": run, "grade": grade, "report": report, "clean": clean}[sys.argv[1]]()

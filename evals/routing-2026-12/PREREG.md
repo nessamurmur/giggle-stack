@@ -62,3 +62,15 @@ G passes if all four hold:
 
 Anything else (per-model splits, `g_only` checks, which plugin a command resolved to) is reported as a signal, not
 scored.
+
+## Changes from the pilots (before any scored run)
+
+- `no_wrong_body` counts only `WORKFLOW` skills, and `/poteto-help` skips it: a help router reads other skills'
+  bodies to answer. The first version also counted every case name, which failed P for reading `why` to answer
+  "which command shows why code was written this way".
+- OpenCode's `/go-deep` and `/giggle-mode` are prompt templates that tell the agent to load the skill, so a typed
+  body also passes when the agent's first skill open is that skill.
+- A run the provider cut off (rate limit, auth, overload) is invalid, not a miss. `grade` marks it, `report`
+  excludes it, and `clean` then `run` redoes it. Free OpenCode models hit their usage limit within ~20 runs, so
+  the OpenCode arm runs on a model with a real quota (named in RESULTS.md).
+- OpenCode runs get a wall-clock cap of 30 s per Claude Code turn, at most 20 minutes, in place of `--max-turns`.
