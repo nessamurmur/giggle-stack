@@ -1,9 +1,10 @@
 // giggle-stack's OpenCode plugin. Add this folder to `plugins` in opencode.jsonc.
 //
 // - Commands: /giggle-mode, /giggle-squad, /go-deep, /pr-description and /setup-giggle-stack, from the templates in ./commands/.
-// - Skill commands: one per pstack, giggle-stack and (if installed) cursor-team-kit skill, as Cursor and Claude Code have, minus the principle-*
-//   leaves that poteto-mode loads itself. Each attaches its skill to the prompt, like typing @<skill>. A name that
-//   another command already has keeps that command. The list is rebuilt when OpenCode's skills change.
+// - Skill commands: one per giggle-stack and (if installed) cursor-team-kit skill, and one per pstack skill in the `wrap`
+//   group of ../pstack-commands.json, the pstack commands a user types. pstack skills that giggle-stack replaces or that
+//   only agents load get none. Each attaches its skill to the prompt, like typing @<skill>. A name that another
+//   command already has keeps that command. The list is rebuilt when OpenCode's skills change.
 // - Hook: runs ../hooks/check-pr-body.py before shell and PR/MR tool calls, feeding it the JSON Claude Code would.
 //   Exit 2 blocks the call with the script's message. Anything else, a crash included, allows it, as upstream.
 //   PR_DESCRIPTION_HOOK=off and PR_DESCRIPTION_HOOK_LOG work as the README says.
@@ -23,6 +24,7 @@ const PR_TOOL = /((create|update)_(pull|merge)|save_merge)_request$/i
 // pstack's Cursor tree (pstack/skills), its Claude Code tree (harness/pstack/claude-code/skills), giggle-stack's
 // skills, such as deslop, that have no template in ./commands/, and cursor-team-kit's for anyone who keeps it.
 const SKILL_DIR = /\/(pstack|giggle-stack|cursor-team-kit)\/(claude-code\/)?skills\//
+const WRAPPED = fileURLToPath(new URL("../pstack-commands.json", import.meta.url))
 
 // OpenCode `execute.before` event ({ tool, input }) → the Claude Code hook JSON the script reads, or undefined to skip.
 // Input the hook cannot read is skipped, so the call goes ahead, as upstream.
@@ -70,12 +72,16 @@ export default {
       }
     })
 
+    const wrapped = new Set(JSON.parse(await readFile(WRAPPED, "utf8")).wrap)
+    const offered = (skill) => {
+      const [, owner] = (skill.path ?? "").match(SKILL_DIR) ?? []
+      if (!owner || skill.id.startsWith("principle-")) return false
+      return owner !== "pstack" || wrapped.has(skill.id)
+    }
     const taken = new Set([...(await ctx.command.list()).data.map((command) => command.name), ...COMMANDS])
     let skills = []
     const refresh = async () => {
-      skills = (await ctx.skill.list()).data.filter(
-        (skill) => SKILL_DIR.test(skill.path ?? "") && !skill.id.startsWith("principle-") && !taken.has(skill.id),
-      )
+      skills = (await ctx.skill.list()).data.filter((skill) => offered(skill) && !taken.has(skill.id))
     }
     await refresh()
     await ctx.command.transform((editor) => {

@@ -2,6 +2,13 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.10.0
+
+- Commands you type come from giggle-stack. `giggle-stack/pstack-commands.json` sorts every pstack skill but the principles: `own` (giggle-stack has its replacement), `wrap` (you may type it), `agent-only` (poteto-mode runs it for you) and `drop`. A contract test fails when a pstack bump brings a skill the table doesn't sort.
+- `/why` is the first wrapper. It runs pstack's `why` with giggle-stack's rules from `giggle-stack/skills/giggle-mode/pstack-command.md`: giggle's OpenCode adapter, the `worker.md` line for every agent it starts, and pr-description PR bodies. It reads pstack's copy by path, since both have the same ID. A contract test checks every giggle-stack skill named like a pstack skill is a wrapper of this shape.
+- `/poteto-help` is wrapped the same way, so its setup and skill-picker answers name giggle-stack's commands, such as `/setup-giggle-stack` and `/go-deep`, not the pstack commands OpenCode no longer offers. `pstack-command.md` tells every wrapper to do this.
+- In OpenCode, the plugin offers a command only for pstack skills in the `wrap` group, so `/poteto-mode`, `/setup-pstack`, `/sharpen`, the agent-only skills and the dropped ones leave the `/` menu. giggle-stack's own skills and cursor-team-kit's keep their commands.
+
 ## 0.9.2
 
 - The PR body hook reads a backslash-escaped quote as part of its word, the way bash does. Before, the `'\''` idiom agents use for an apostrophe in single quotes (`--body 'can'\''t'`), and `\'` inside `$'...'`, threw off its parser. Some bad bodies went through with no note, such as `--body=$'Can\'t undo.'`, and some good bodies with an apostrophe were blocked. One quote-aware scanner and one word decoder now replace the separate quote handling in each splitter.

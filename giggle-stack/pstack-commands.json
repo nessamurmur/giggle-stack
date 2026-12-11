@@ -1,0 +1,46 @@
+{
+  "own": {
+    "poteto-mode": "giggle-mode",
+    "setup-pstack": "setup-giggle-stack",
+    "sharpen": "go-deep"
+  },
+  "wrap": [
+    "arena",
+    "automate-me",
+    "blast-radius",
+    "bro",
+    "correct",
+    "create-verification-skill",
+    "how",
+    "in-your-own-words",
+    "interrogate",
+    "ketchup",
+    "maintain-verification-skill",
+    "no-prose",
+    "poteto-help",
+    "recall",
+    "reflect",
+    "reframe",
+    "swarm",
+    "teach",
+    "why"
+  ],
+  "agent-only": [
+    "architect",
+    "benchmark-checklist",
+    "figure-it-out",
+    "no-comments",
+    "show-me-your-work",
+    "tdd",
+    "technical-writing",
+    "typescript-best-practices",
+    "unslop"
+  ],
+  "drop": [
+    "create-formal-verification-skill",
+    "ketchup-video",
+    "maintain-formal-verification-skill",
+    "make-bot-ui",
+    "statechart"
+  ]
+}

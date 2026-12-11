@@ -232,6 +232,38 @@ class Pstack(unittest.TestCase):
         self.assertTrue(theirs)
         self.assertEqual(sorted(theirs - ours), [])
 
+    def test_every_pstack_command_is_classified(self):
+        """giggle-stack/pstack-commands.json sorts every pstack skill but the principles: `own` (giggle-stack has its
+        replacement), `wrap` (the user may type it, so giggle-stack offers it), `agent-only` or `drop`. Fails when a
+        pin bump brings a skill the table doesn't name, so a new pstack command never reaches the user unsorted."""
+        table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
+        rows = [name for group in table.values() for name in group]
+        self.assertEqual(len(rows), len(set(rows)), "a skill is in two groups")
+        for harness, tree in TREES.items():
+            skills = {n for n in os.listdir(os.path.join(UPSTREAM, tree, "skills")) if not n.startswith("principle-")}
+            with self.subTest(harness=harness):
+                self.assertEqual(sorted(skills - set(rows)), [], "classify these in pstack-commands.json")
+                self.assertEqual(sorted(set(rows) - skills), [], "pstack no longer has these")
+        for theirs, ours in table["own"].items():
+            with self.subTest(own=theirs):
+                self.assertTrue(os.path.isfile(os.path.join(SKILLS, ours, "SKILL.md")))
+
+    def test_wrapped_commands_run_pstacks_copy(self):
+        """A giggle-stack skill named like a pstack skill is a wrapper: it is in the table's `wrap` group, and it runs
+        pstack's copy through giggle-mode's pstack-command.md, which reads pstack's copy by path."""
+        table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
+        upstream = set(os.listdir(os.path.join(UPSTREAM, "pstack", "skills")))
+        shared = sorted(n for n in os.listdir(SKILLS) if n in upstream)
+        self.assertIn("why", shared)
+        for name in shared:
+            with self.subTest(skill=name):
+                self.assertIn(name, table["wrap"])
+                body = read(SKILLS, name, "SKILL.md")
+                self.assertIn("Run pstack's `%s` skill as `../giggle-mode/pstack-command.md`" % name, body)
+        rules = read(SKILLS, "giggle-mode", "pstack-command.md")
+        self.assertIn("read `../<name>/SKILL.md` relative to its directory", rules)
+        self.assertIn("`setup-pstack`", rules)
+
 
 class Worker(unittest.TestCase):
     def test_worker_pr_body_passes_the_hook(self):
