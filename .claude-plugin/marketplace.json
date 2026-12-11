@@ -10,7 +10,7 @@
     {
       "name": "giggle-stack",
       "source": "./giggle-stack",
-      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /giggle-squad, /go-deep, /pr-description with a hook for PR bodies, make-verification-video, /setup-giggle-stack, and deslop, control-ui and control-cli so cursor-team-kit is not needed, and /why and /poteto-help, which run pstack's skills of those names with giggle-stack's rules.",
+      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /giggle-squad, /go-deep, /pr-description with a hook for PR bodies, make-verification-video, /setup-giggle-stack, and deslop, control-ui and control-cli so cursor-team-kit is not needed, and an entry point for each pstack command you type, such as /why, /ketchup and /swarm, that runs pstack's skill with giggle-stack's rules.",
       "dependencies": [
         "pstack"
       ]
