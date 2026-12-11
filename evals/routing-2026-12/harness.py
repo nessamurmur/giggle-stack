@@ -469,7 +469,8 @@ def events(transcript):
             final = d.get("result") or ""
         if d.get("parent_tool_use_id"):
             continue
-        for b in (d.get("message") or {}).get("content", []) if isinstance((d.get("message") or {}).get("content"), list) else []:
+        msg = d.get("message") if isinstance(d.get("message"), dict) else {}
+        for b in msg.get("content") if isinstance(msg.get("content"), list) else []:
             if d.get("type") == "assistant" and b.get("type") == "tool_use":
                 calls.append((b.get("id"), b["name"], b.get("input", {})))
             elif d.get("type") == "user" and b.get("type") == "tool_result":
@@ -502,7 +503,8 @@ def session_calls(rid):
                 e = json.loads(line)
             except ValueError:
                 continue
-            content = (e.get("message") or {}).get("content")
+            msg = e.get("message") if isinstance(e, dict) and isinstance(e.get("message"), dict) else {}
+            content = msg.get("content")
             if not isinstance(content, list):
                 continue
             for b in content:
@@ -626,7 +628,7 @@ def check_neg(row, ev, final):
 def run_error(t):
     """A run the provider cut off (rate limit, auth, overload) says nothing about routing: '' when the run is valid."""
     text = open(t).read()
-    m = re.search(r'"type": ?"provider\.[\w-]+"|"error_during_execution"|authentication_error|overloaded_error', text)
+    m = re.search(r'"type": ?"provider\.[\w-]+"|"error_during_execution"|authentication_error|overloaded_error|rate_limit_error|reached your usage limit|hit your limit', text)
     return m.group(0) if m else ""
 
 
