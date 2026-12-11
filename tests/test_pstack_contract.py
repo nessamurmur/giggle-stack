@@ -254,7 +254,7 @@ class Pstack(unittest.TestCase):
         table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
         upstream = set(os.listdir(os.path.join(UPSTREAM, "pstack", "skills")))
         shared = sorted(n for n in os.listdir(SKILLS) if n in upstream)
-        self.assertIn("why", shared)
+        self.assertEqual(shared, sorted(table["wrap"]), "every `wrap` skill has a giggle-stack wrapper, and only those")
         for name in shared:
             with self.subTest(skill=name):
                 self.assertIn(name, table["wrap"])
@@ -263,6 +263,11 @@ class Pstack(unittest.TestCase):
         rules = read(SKILLS, "giggle-mode", "pstack-command.md")
         self.assertIn("read `../<name>/SKILL.md` relative to its directory", rules)
         self.assertIn("`setup-pstack`", rules)
+        # Claude Code installs a plugin to <cache>/<marketplace>/<plugin>/<version>/, so from
+        # <cache>/giggle-stack/giggle-stack/<version>/skills/giggle-mode/ the pinned pstack is four folders up.
+        self.assertEqual(pin()["name"], "pstack")
+        self.assertIn("`../../../../pstack/%s/skills/<name>/SKILL.md`" % pin()["version"], rules,
+                      "pstack-command.md must name the Claude Code path of the pinned pstack")
 
 
 class Worker(unittest.TestCase):

@@ -97,7 +97,11 @@ class Manifests(unittest.TestCase):
         for where, text in texts.items():
             for name in public:
                 with self.subTest(where=where, skill=name):
-                    self.assertIn(name, text)
+                    if name in WRAPPED:
+                        # One phrase covers the pstack command wrappers, listed in pstack-commands.json.
+                        self.assertIn("pstack-commands" if where == "cursor plugin keywords" else "pstack command", text)
+                    else:
+                        self.assertIn(name, text)
 
     def test_layout_matches_tree(self):
         with open(os.path.join(ROOT, "README.md")) as f:

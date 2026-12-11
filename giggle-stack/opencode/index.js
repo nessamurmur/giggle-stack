@@ -4,7 +4,8 @@
 // - Skill commands: one per giggle-stack and (if installed) cursor-team-kit skill, and one per pstack skill in the `wrap`
 //   group of ../pstack-commands.json, the pstack commands a user types. pstack skills that giggle-stack replaces or that
 //   only agents load get none. Each attaches its skill to the prompt, like typing @<skill>. A name that another
-//   command already has keeps that command. The list is rebuilt when OpenCode's skills change.
+//   command already has keeps that command. The list is rebuilt when OpenCode's skills change. A command for a `wrap`
+//   skill names pstack's skills folder in its prompt, so giggle-stack's wrapper reads pstack's copy without searching.
 // - Hook: runs ../hooks/check-pr-body.py before shell and PR/MR tool calls, feeding it the JSON Claude Code would.
 //   Exit 2 blocks the call with the script's message. Anything else, a crash included, allows it, as upstream.
 //   PR_DESCRIPTION_HOOK=off and PR_DESCRIPTION_HOOK_LOG work as the README says.
@@ -80,8 +81,12 @@ export default {
     }
     const taken = new Set([...(await ctx.command.list()).data.map((command) => command.name), ...COMMANDS])
     let skills = []
+    let pstackDir
     const refresh = async () => {
-      skills = (await ctx.skill.list()).data.filter((skill) => offered(skill) && !taken.has(skill.id))
+      const all = (await ctx.skill.list()).data
+      skills = all.filter((skill) => offered(skill) && !taken.has(skill.id))
+      const one = all.find((skill) => (skill.path ?? "").match(SKILL_DIR)?.[1] === "pstack")
+      pstackDir = one && path.dirname(path.dirname(one.path))
     }
     await refresh()
     await ctx.command.transform((editor) => {
@@ -90,7 +95,8 @@ export default {
           name: id,
           description,
           execute: async ({ sessionID, prompt, delivery }) => {
-            const text = prompt?.text || `Follow the ${id} skill.`
+            let text = prompt?.text || `Follow the ${id} skill.`
+            if (wrapped.has(id) && pstackDir) text += `\n\npstack's skills folder: ${pstackDir}`
             await ctx.session.prompt({ ...prompt, sessionID, text, skills: [...(prompt?.skills ?? []), { id }], delivery })
           },
         })

@@ -2,6 +2,13 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.11.0
+
+- Every pstack command in the `wrap` group now has its giggle-stack entry point: `/arena`, `/automate-me`, `/blast-radius`, `/bro`, `/correct`, `/create-verification-skill`, `/how`, `/in-your-own-words`, `/interrogate`, `/ketchup`, `/maintain-verification-skill`, `/no-prose`, `/recall`, `/reflect`, `/reframe`, `/swarm` and `/teach`, joining `/why` and `/poteto-help`. Each runs pstack's skill with giggle-stack's rules, so `/swarm`, `/arena` and `/interrogate` give their agents giggle's `worker.md` line.
+- Wrappers read pstack's copy straight away. In Claude Code they read it from the plugin cache, beside giggle-stack, at the pinned version (a contract test keeps that path on the pin), so a moved cache works too. In OpenCode, the plugin's command for a wrapped skill puts pstack's skills folder in the prompt. Before, models searched the disk for `setup-pstack`, and in OpenCode could land on pstack's Cursor tree.
+- A wrapper that edits skills, such as `/reflect`, `/correct` or `/automate-me`, never edits an installed plugin, which an update replaces. It changes the giggle-stack repository through a pull request, with `giggle-mode` as the user's `-mode` skill.
+- The plugin manifests name the wrappers as one phrase, the pstack commands you type, in place of each name.
+
 ## 0.10.0
 
 - Commands you type come from giggle-stack. `giggle-stack/pstack-commands.json` sorts every pstack skill but the principles: `own` (giggle-stack has its replacement), `wrap` (you may type it), `agent-only` (poteto-mode runs it for you) and `drop`. A contract test fails when a pstack bump brings a skill the table doesn't sort.

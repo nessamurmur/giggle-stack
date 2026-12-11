@@ -170,6 +170,15 @@ test("a skill command attaches its skill to the prompt and keeps the user's text
   assert.ok(prompts.at(-1).text.length > 0, "an empty argument still sends text")
 })
 
+test("a wrapped pstack command names pstack's skills folder, so the wrapper reads pstack's copy without searching", async () => {
+  await commands.get("why").execute({ sessionID: "ses_3", prompt: { text: "why is the cache keyed by user?" }, delivery: "steer" })
+  const sent = prompts.at(-1)
+  assert.equal(sent.text, "why is the cache keyed by user?\n\npstack's skills folder: /x/plugins/harness/pstack/claude-code/skills")
+  assert.deepEqual(sent.skills, [{ id: "why" }])
+  await commands.get("deslop").execute({ sessionID: "ses_3", prompt: { text: "src/app.ts" }, delivery: "steer" })
+  assert.equal(prompts.at(-1).text, "src/app.ts", "a giggle-stack skill of its own gets no folder line")
+})
+
 test("rebuilds the skill commands when skills change", async () => {
   const skills = SKILLS.slice(0, 1)
   const loaded = new Map()
