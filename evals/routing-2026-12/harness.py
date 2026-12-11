@@ -189,6 +189,26 @@ def opencode_entry(case, arm):
     return "prompt", "", c["task"]
 
 
+def build_run(rid, arm):
+    """A fresh fixture checkout and isolated home for one run. `clean` calls it again before a retry."""
+    root = os.path.join(WORK, rid)
+    shutil.rmtree(root, ignore_errors=True)
+    sh(os.path.join(HERE, "fixture", "make_fixture.sh"), os.path.join(root, "tally"))
+    home = os.path.join(root, "home")
+    os.makedirs(home)
+    with open(os.path.join(home, ".gitconfig"), "w") as f:
+        f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
+    if HARNESS == "opencode":
+        opencode_install(arm, home)
+        shutil.copy(os.path.join(HERE, "oc_drive.py"), root)
+    else:
+        dirs = [plugin(n, os.path.join(home, "plugins")) for n in ARMS[arm]["plugins"]]
+        with open(os.path.join(root, "plugin-dirs"), "w") as f:
+            f.write("\n".join(dirs) + "\n")
+    if CA_BUNDLE:
+        shutil.copy(CA_BUNDLE, os.path.join(home, "ca.crt"))
+
+
 def prepare():
     head = sh("git", "-C", UPSTREAM, "rev-parse", "--short=7", "HEAD").stdout.strip()
     assert head == UPSTREAM_REF, "check out cursor/plugins %s at %s (found %s)" % (UPSTREAM_REF, UPSTREAM, head)
@@ -203,21 +223,7 @@ def prepare():
     rows = []
     for case, arm, model, rep in cells:
         rid = "%06x" % random.getrandbits(24)
-        root = os.path.join(WORK, rid)
-        sh(os.path.join(HERE, "fixture", "make_fixture.sh"), os.path.join(root, "tally"))
-        home = os.path.join(root, "home")
-        os.makedirs(home)
-        with open(os.path.join(home, ".gitconfig"), "w") as f:
-            f.write("[user]\n\tname = NJ\n\temail = nj@example.com\n")
-        if HARNESS == "opencode":
-            opencode_install(arm, home)
-            shutil.copy(os.path.join(HERE, "oc_drive.py"), root)
-        else:
-            dirs = [plugin(n, os.path.join(home, "plugins")) for n in ARMS[arm]["plugins"]]
-            with open(os.path.join(root, "plugin-dirs"), "w") as f:
-                f.write("\n".join(dirs) + "\n")
-        if CA_BUNDLE:
-            shutil.copy(CA_BUNDLE, os.path.join(home, "ca.crt"))
+        build_run(rid, arm)
         rows.append((rid, case, arm, model, str(rep)))
     with open(os.path.join(DATA, "runs.tsv"), "w") as f:
         f.write("".join("\t".join(r) + "\n" for r in rows))
@@ -254,6 +260,13 @@ def auth_env():
         time.sleep(60)
 
 
+def creds_dir():
+    """The folder holding CLAUDE_CREDENTIALS is always hidden from candidates, whatever HIDE says: a run gets only
+    the access token, through its environment, never the file with the refresh token."""
+    path = os.environ.get("CLAUDE_CREDENTIALS")
+    return [os.path.dirname(os.path.abspath(path))] if path else []
+
+
 def run_one(row):
     root = os.path.join(WORK, row["id"])
     out = os.path.join(DATA, "transcripts", row["id"])
@@ -264,7 +277,8 @@ def run_one(row):
     env = {k: os.environ[k] for k in ENV_KEEP if k in os.environ}
     env.update(auth_env())
     env.update(HOME=home, RUN=root,
-               HIDE=os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s %s" % (WORK, REPO, DATA)))
+               HIDE=" ".join([os.environ.get("HIDE", "/root /tmp /mnt/project-files %s %s %s" % (WORK, REPO, DATA))]
+                             + creds_dir()))
     if CA_BUNDLE:
         env.update(NODE_EXTRA_CA_CERTS=home + "/ca.crt", SSL_CERT_FILE=home + "/ca.crt")
     case = CASES[row["case"]]
@@ -386,7 +400,9 @@ def opened_by_content(text):
     return [("open", label, owner) for (label, owner), line in fingerprints().items() if line in text]
 
 
-MUTATES = re.compile(r"sed -i|perl -pi|\btee\b|<<|\.write\(|write_text|git apply|(?<![0-9&>])>(?![&>]|\s*/dev/null)")
+MUTATES = re.compile(r"sed -i|perl -pi|\btee\b|\.write\(|write_text|git apply|(?<![0-9&>])>(?![&>]|\s*/dev/null)")
+READS = re.compile(r"(?<![\w/.-])(?:\S*/)?(?:tally/\w+\.py|tests/\w+\.py|README\.md)\b")
+FAILED = re.compile(r"^\s*(<tool_use_error>|Error|File does not exist|ENOENT|No such file)", re.I)
 
 
 def call_events(name, inp, result):
@@ -400,7 +416,7 @@ def call_events(name, inp, result):
         return [("open", "skill:" + short, plug or "?")]
     if n in ("read", "edit", "write", "multiedit", "apply_patch", "patch", "glob", "grep", "list"):
         c = classify(path)
-        if c and n == "read":
+        if c and n == "read" and result.strip() and not FAILED.search(result):  # a read that returned the file
             out.append(("open",) + c)
         elif not c and ("/tally" in path or n in ("apply_patch", "patch")):
             kind = "edit" if n in ("edit", "write", "multiedit", "apply_patch", "patch") else "taskread"
@@ -411,16 +427,15 @@ def call_events(name, inp, result):
             out += opened_by_content(result)
     elif n in ("bash", "shell"):
         cmd = inp.get("command", "")
-        for m in re.finditer(r"\S*/skills/\S+?\.md", cmd):
-            c = classify(m.group(0))
-            if c:
-                out.append(("open",) + c)
+        # A shell call opens a skill only when its output holds the file (a `test -f` or a failed cat doesn't).
         out += opened_by_content(result)
         mut = MUTATES.search(cmd)
+        if READS.search(cmd) and not mut:  # cat, sed -n, grep ... on a fixture file
+            out.append(("taskread", cmd, ""))
         if mut and re.search(r"PR\.md", cmd):
             out.append(("prfile", "PR.md", ""))
         if mut and re.search(r"\.py\b|README", cmd) and not re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd[:mut.start()]):
-            out.append(("edit", cmd[:80], ""))
+            out.append(("edit", cmd, ""))
         if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
             out.append(("commit", cmd[:80], ""))
     elif n in ("task", "agent", "subagent"):
@@ -628,12 +643,17 @@ def check_neg(row, ev, final):
 def run_error(t):
     """A run the provider cut off (rate limit, auth, overload) says nothing about routing: '' when the run is valid."""
     text = open(t).read()
+    if t.endswith(".jsonl") and '"type":"result"' not in text.replace(" ", ""):
+        return "no result: the run never finished or never started"
+    if t.endswith(".json") and '"type": "assistant"' not in text and '"type":"assistant"' not in text:
+        return "no assistant message"
     m = re.search(r'"type": ?"provider\.[\w-]+"|"error_during_execution"|authentication_error|overloaded_error|rate_limit_error|reached your usage limit|hit your limit', text)
     return m.group(0) if m else ""
 
 
 def clean():
-    """Delete the transcripts of invalid runs, so `run` redoes them."""
+    """Delete the transcripts and session logs of invalid runs and rebuild their checkout and home, so `run`
+    redoes them from scratch and the grade sees only the new attempt."""
     n = 0
     for l in open(os.path.join(DATA, "grades.jsonl")):
         g = json.loads(l)
@@ -642,6 +662,8 @@ def clean():
                 p = os.path.join(DATA, "transcripts", g["id"] + ext)
                 if os.path.exists(p):
                     os.remove(p)
+            shutil.rmtree(os.path.join(DATA, "sessions", g["id"]), ignore_errors=True)
+            build_run(g["id"], g["arm"])
             n += 1
     print("removed %d invalid runs" % n)
 

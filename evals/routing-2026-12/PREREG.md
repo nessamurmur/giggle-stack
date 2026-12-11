@@ -83,3 +83,9 @@ scored.
   only the main agent's calls were read. Claude Code runs are now graded from their session logs, which hold the
   subagents' calls too, merged in time order. A subagent's edits, commits and skill opens count; only the main
   agent's spawns count for the `worker.md` line.
+- Review fixes, applied after the full Claude Code run and before its results were final; the run is regraded with
+  them: a shell call opens a skill only when its output holds the file, and a Read only when it returned the file;
+  shell reads of fixture files count as task reads; a heredoc alone is not an edit, only a real write is; a run
+  with no result line is invalid; `clean` deletes an invalid run's session logs and rebuilds its checkout and home
+  before the retry; the folder holding `CLAUDE_CREDENTIALS` is always hidden from candidates. `test_grader.py`
+  covers each.
