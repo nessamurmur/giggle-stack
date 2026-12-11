@@ -243,6 +243,7 @@ evals/ablation-2026-12/
 evals/giggle-squad-2026-12/
 evals/giggle-squad-v2-2026-12/
 evals/pstack-baseline-2026-12/
+evals/routing-2026-12/
 .agents/skills/verify-giggle-stack/
 .agents/skills/prove-pr-hook-parser/
 .claude/skills/
@@ -254,7 +255,7 @@ scripts/check-docs.mjs
 
 `.agents/skills/` holds skills for working on this repo, which the plugin does not ship. `verify-giggle-stack` drives the plugin in a real headless Claude Code session to prove a change works. `prove-pr-hook-parser` checks that the PR body hook judges the body bash will actually pass to `gh`, across thousands of generated commands. `.claude/skills/` links to them, so Claude Code finds them too.
 
-`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm. `giggle-squad-2026-12` compares `/giggle-squad` with `/giggle-mode` alone on two multi-part tasks from this repo's history, with a simulated user answering both.
+`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm. `giggle-squad-2026-12` compares `/giggle-squad` with `/giggle-mode` alone on two multi-part tasks from this repo's history, with a simulated user answering both. `routing-2026-12` checks that giggle-stack opens the right skill, playbook or wrapper at the right point in a task as reliably as stock pstack, from the transcripts, with no judge.
 
 CI runs the checks in `.github/workflows/`, ported from the ones [cursor/plugins](https://github.com/cursor/plugins) runs on pstack. They check out cursor/plugins at `PSTACK_REF` to read Cursor's manifest schemas and the pstack that giggle-mode builds on. [CONTRIBUTING.md](CONTRIBUTING.md) runs them locally.
 
