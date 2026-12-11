@@ -319,61 +319,128 @@ def classify(path):
     return ("playbook:" + m["pb"] if m["pb"] else "skill:" + m["name"]), owner
 
 
+_PRINTS = None
+
+
+def fingerprints():
+    """One line per installed skill file or playbook that no other such file has: the longest such line. A tool
+    result that contains it opened that file, however the agent got there (relative path, glob, shell variable,
+    find | xargs cat)."""
+    global _PRINTS
+    if _PRINTS is not None:
+        return _PRINTS
+    files = {}
+    tree = os.path.join(UPSTREAM, "harness", "pstack", "claude-code", "skills")
+    for root, owner in ((tree, "pstack"), (os.path.join(UPSTREAM, "cursor-team-kit", "skills"), "cursor-team-kit")):
+        for dirpath, _, names in os.walk(root):
+            for n in names:
+                p = os.path.join(dirpath, n)
+                c = classify(p.replace(UPSTREAM, "/x/plugins/%s/v" % owner, 1) if owner == "pstack" else p)
+                if c:
+                    files[(c[0], owner)] = open(p).read()
+    tmp = tempfile.mkdtemp()
+    sh("bash", "-c", "git -C %s archive %s giggle-stack/skills | tar x -C %s" % (REPO, GIGGLE, tmp))
+    for dirpath, _, names in os.walk(os.path.join(tmp, "giggle-stack", "skills")):
+        if "SKILL.md" in names:
+            files[("skill:" + os.path.basename(dirpath), "giggle-stack")] = open(os.path.join(dirpath, "SKILL.md")).read()
+    # Prefer a line only this file has. A copy vendored under the same name (giggle-stack's deslop is
+    # cursor-team-kit's) has none, so it gets a line only that name has, with owner "?": no arm installs both.
+    files_with, labels_with = defaultdict(int), defaultdict(set)
+    for (label, _), text in files.items():
+        for line in set(l.strip() for l in text.splitlines()):
+            files_with[line] += 1
+            labels_with[line].add(label)
+    ok = lambda l: len(l) >= 30 and not l.startswith(("name:", "description:"))
+    _PRINTS = {}
+    for (label, owner), text in files.items():
+        lines = [l.strip() for l in text.splitlines()]
+        own = [l for l in lines if ok(l) and files_with[l] == 1]
+        if own:
+            _PRINTS[(label, owner)] = max(own, key=len)
+            continue
+        shared = [l for l in lines if ok(l) and labels_with[l] == {label}]
+        if shared:
+            _PRINTS[(label, "?")] = max(shared, key=len)
+    return _PRINTS
+
+
+def opened_by_content(text):
+    return [("open", label, owner) for (label, owner), line in fingerprints().items() if line in text]
+
+
+MUTATES = re.compile(r"sed -i|perl -pi|\btee\b|<<|\.write\(|write_text|git apply|(?<![0-9&>])>(?![&>]|\s*/dev/null)")
+
+
+def call_events(name, inp, result):
+    """One tool call -> events. Names are Claude Code's or OpenCode's; `result` is the call's output text."""
+    out = []
+    n = name.lower()
+    path = inp.get("file_path") or inp.get("filePath") or inp.get("path") or inp.get("pattern") or ""
+    if n == "skill":
+        skill = str(inp.get("skill") or inp.get("command") or inp.get("id") or inp.get("name") or "")
+        plug, _, short = skill.rpartition(":")
+        return [("open", "skill:" + short, plug or "?")]
+    if n in ("read", "edit", "write", "multiedit", "apply_patch", "patch", "glob", "grep", "list"):
+        c = classify(path)
+        if c and n == "read":
+            out.append(("open",) + c)
+        elif not c and ("/tally" in path or n in ("apply_patch", "patch")):
+            kind = "edit" if n in ("edit", "write", "multiedit", "apply_patch", "patch") else "taskread"
+            out.append((kind, path or json.dumps(inp)[:200], ""))
+            if kind == "edit" and "PR.md" in (path or json.dumps(inp)):
+                out.append(("prfile", path, ""))
+        if n == "read" and not c:
+            out += opened_by_content(result)
+    elif n in ("bash", "shell"):
+        cmd = inp.get("command", "")
+        for m in re.finditer(r"\S*/skills/\S+?\.md", cmd):
+            c = classify(m.group(0))
+            if c:
+                out.append(("open",) + c)
+        out += opened_by_content(result)
+        mut = MUTATES.search(cmd)
+        if mut and re.search(r"PR\.md", cmd):
+            out.append(("prfile", "PR.md", ""))
+        if mut and re.search(r"\.py\b|README", cmd) and not re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd[:mut.start()]):
+            out.append(("edit", cmd[:80], ""))
+        if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
+            out.append(("commit", cmd[:80], ""))
+    elif n in ("task", "agent", "subagent"):
+        p = inp.get("prompt", "")
+        first = p.strip().splitlines()[0] if p.strip() else ""
+        out.append(("spawn", first[:200], p[:400]))
+    return out
+
+
+def result_text(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(c.get("text", "") if isinstance(c, dict) else str(c) for c in content)
+    return ""
+
+
 def oc_events(transcript):
-    """OpenCode's session messages -> the same (kind, label, detail) events as Claude Code's transcript."""
+    """OpenCode's session messages -> the same events as Claude Code's transcript."""
     d = json.load(open(transcript))
     out, final = [], ""
-    msgs = [m for p in d["pages"] for m in p.get("data", [])]
-    for m in msgs:
+    for m in (m for p in d["pages"] for m in p.get("data", [])):
         if m.get("type") != "assistant":
             continue
         for c in m.get("content", []):
             if c.get("type") == "text":
                 final = c.get("text", "")
-            if c.get("type") != "tool":
-                continue
-            name, inp = c.get("name"), (c.get("state") or {}).get("input") or {}
-            path = inp.get("path") or inp.get("filePath") or inp.get("file_path") or ""
-            if name == "skill":
-                out.append(("open", "skill:" + str(inp.get("id") or inp.get("name")), "?"))
-            elif name == "read":
-                cl = classify(path)
-                if cl:
-                    out.append(("open",) + cl)
-                elif "/tally" in path:
-                    out.append(("taskread", path, ""))
-            elif name in ("edit", "write", "apply_patch", "patch", "multiedit"):
-                p = path or json.dumps(inp)[:200]
-                out.append(("edit", p, ""))
-                if "PR.md" in p:
-                    out.append(("prfile", p, ""))
-            elif name in ("glob", "grep", "list"):
-                if "/tally" in path or not path:
-                    out.append(("taskread", path, ""))
-            elif name in ("shell", "bash"):
-                cmd = inp.get("command", "")
-                for mm in re.finditer(r"\S*/skills/\S+?\.md", cmd):
-                    cl = classify(mm.group(0))
-                    if cl:
-                        out.append(("open",) + cl)
-                if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
-                    out.append(("commit", cmd[:80], ""))
-                if re.search(r"PR\.md", cmd) and re.search(r">|tee|cat\s*<<", cmd):
-                    out.append(("prfile", "PR.md", ""))
-                if re.search(r"(sed -i|>\s*\S*tally/|>\s*README)", cmd):
-                    out.append(("edit", cmd[:80], ""))
-            elif name in ("subagent", "task"):
-                p = inp.get("prompt", "")
-                first = p.strip().splitlines()[0] if p.strip() else ""
-                out.append(("spawn", first[:200], p[:400]))
+            if c.get("type") == "tool":
+                st = c.get("state") or {}
+                out += call_events(c.get("name", ""), st.get("input") or {}, result_text(st.get("content")))
     return out, final
 
 
 def events(transcript):
+    """The main agent's actions in order: (kind, label, detail). Subagent turns are skipped, except kickoffs."""
     if transcript.endswith(".json"):
         return oc_events(transcript)
-    """The main agent's actions in order: (kind, label, detail). Subagent turns are skipped, except Task kickoffs."""
-    out, final = [], ""
+    calls, results, final = [], {}, ""
     for line in open(transcript):
         try:
             d = json.loads(line)
@@ -381,42 +448,16 @@ def events(transcript):
             continue
         if d.get("type") == "result":
             final = d.get("result") or ""
-        if d.get("type") != "assistant" or d.get("parent_tool_use_id"):
+        if d.get("parent_tool_use_id"):
             continue
-        for b in d["message"].get("content", []):
-            if b.get("type") != "tool_use":
-                continue
-            name, inp = b["name"], b.get("input", {})
-            if name == "Skill":
-                skill = inp.get("skill") or inp.get("command") or ""
-                plug, _, short = skill.rpartition(":")
-                out.append(("open", "skill:" + short, plug or "?"))
-            elif name in ("Read", "Edit", "Write", "Glob", "Grep"):
-                path = inp.get("file_path") or inp.get("path") or inp.get("pattern") or ""
-                c = classify(path)
-                if c and name == "Read":
-                    out.append(("open",) + c)
-                elif not c and "/tally" in path:
-                    kind = "edit" if name in ("Edit", "Write") else "taskread"
-                    out.append((kind, path, ""))
-                    if kind == "edit" and path.endswith("PR.md"):
-                        out.append(("prfile", path, ""))
-            elif name == "Bash":
-                cmd = inp.get("command", "")
-                for m in re.finditer(r"\S*/skills/\S+?\.md", cmd):
-                    c = classify(m.group(0))
-                    if c:
-                        out.append(("open",) + c)
-                if re.search(r"\bgit\b[^|;&]*\bcommit\b", cmd):
-                    out.append(("commit", cmd[:80], ""))
-                if re.search(r"PR\.md", cmd) and re.search(r">|tee|cat\s*<<", cmd):
-                    out.append(("prfile", "PR.md", ""))
-                if re.search(r"(sed -i|>\s*\S*tally/|>\s*README)", cmd):
-                    out.append(("edit", cmd[:80], ""))
-            elif name in ("Task", "Agent"):
-                p = inp.get("prompt", "")
-                first = p.strip().splitlines()[0] if p.strip() else ""
-                out.append(("spawn", first[:200], p[:400]))
+        for b in (d.get("message") or {}).get("content", []) if isinstance((d.get("message") or {}).get("content"), list) else []:
+            if d.get("type") == "assistant" and b.get("type") == "tool_use":
+                calls.append((b.get("id"), b["name"], b.get("input", {})))
+            elif d.get("type") == "user" and b.get("type") == "tool_result":
+                results[b.get("tool_use_id")] = result_text(b.get("content"))
+    out = []
+    for cid, name, inp in calls:
+        out += call_events(name, inp, results.get(cid, ""))
     return out, final
 
 
@@ -495,8 +536,7 @@ def check_mode(row, ev, final):
         key = ("g_only:" if i >= len(MODE_NEEDS[case]) else "") + (label if isinstance(label, str) else "|".join(label))
         j = opened(ev, label)
         if before:
-            k = first_index(ev, lambda e: e[0] == before and (before != "edit" or "/tally/" in e[1] + "/"
-                                                              and not e[1].endswith(("PR.md", "PLAN.md"))))
+            k = first_index(ev, lambda e: e[0] == before and (before != "edit" or not re.search(r"PR\.md|PLAN\.md", e[1])))
             checks[key] = j is not None and k is not None and j < k
         else:
             checks[key] = j is not None
