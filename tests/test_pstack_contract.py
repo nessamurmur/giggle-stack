@@ -263,10 +263,11 @@ class Pstack(unittest.TestCase):
         rules = read(SKILLS, "giggle-mode", "pstack-command.md")
         self.assertIn("read `../<name>/SKILL.md` relative to its directory", rules)
         self.assertIn("`setup-pstack`", rules)
-        # Claude Code installs a plugin to ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/.
-        marketplace = json.loads(read(ROOT, ".claude-plugin", "marketplace.json"))["name"]
-        self.assertIn("`~/.claude/plugins/cache/%s/pstack/%s/skills/<name>/SKILL.md`" % (marketplace, pin()["version"]),
-                      rules, "pstack-command.md must name the Claude Code path of the pinned pstack")
+        # Claude Code installs a plugin to <cache>/<marketplace>/<plugin>/<version>/, so from
+        # <cache>/giggle-stack/giggle-stack/<version>/skills/giggle-mode/ the pinned pstack is four folders up.
+        self.assertEqual(pin()["name"], "pstack")
+        self.assertIn("`../../../../pstack/%s/skills/<name>/SKILL.md`" % pin()["version"], rules,
+                      "pstack-command.md must name the Claude Code path of the pinned pstack")
 
 
 class Worker(unittest.TestCase):
