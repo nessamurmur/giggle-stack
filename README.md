@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. `/why` runs pstack's `why` with giggle-stack's rules, the first of the [pstack commands you type](#pstack-commands) that giggle-stack offers itself.
+Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. `/why` and `/poteto-help` run pstack's skills of those names with giggle-stack's rules, the first of the [pstack commands you type](#pstack-commands) that giggle-stack offers itself.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -98,7 +98,7 @@ Explain how this feature works.
 Every command you type comes from giggle-stack. pstack keeps what only agents load: poteto-mode, its playbooks and principles, and the skills poteto-mode runs for you. [`giggle-stack/pstack-commands.json`](giggle-stack/pstack-commands.json) sorts every pstack skill but the principles into four groups:
 
 - `own`: giggle-stack has its replacement, such as `/giggle-mode` for `/poteto-mode`.
-- `wrap`: you may type it. giggle-stack ships a command of the same name that runs pstack's copy with giggle-stack's rules ([`pstack-command.md`](giggle-stack/skills/giggle-mode/pstack-command.md)): giggle's OpenCode adapter, the `worker.md` line for every agent it starts, and pr-description PR bodies. `/why` is the first. The rest still run pstack's copy until their wrapper lands.
+- `wrap`: you may type it. giggle-stack ships a command of the same name that runs pstack's copy with giggle-stack's rules ([`pstack-command.md`](giggle-stack/skills/giggle-mode/pstack-command.md)): giggle's OpenCode adapter, the `worker.md` line for every agent it starts, and pr-description PR bodies, and it names giggle-stack's commands where pstack's text names pstack's. `/why` and `/poteto-help` are the first, and point you at giggle-stack's commands, such as `/setup-giggle-stack` in place of `/setup-pstack`. The rest still run pstack's copy until their wrapper lands.
 - `agent-only`: poteto-mode runs it when a step needs it.
 - `drop`: not offered.
 
@@ -220,6 +220,8 @@ giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
 giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
+giggle-stack/skills/poteto-help/SKILL.md
+giggle-stack/skills/poteto-help/agents/openai.yaml
 giggle-stack/skills/why/SKILL.md
 giggle-stack/skills/why/agents/openai.yaml
 evals/ablation-2026-12/

@@ -76,7 +76,11 @@ cmd_claude() {
   # VERIFY_PSTACK: a pstack plugin dir (such as .pstack/harness/pstack/claude-code) to load beside the checkout, for
   # skills that read pstack, like giggle-mode and the pstack command wrappers.
   local extra=()
-  [ -z "${VERIFY_PSTACK:-}" ] || extra=(--plugin-dir "$VERIFY_PSTACK")
+  if [ -n "${VERIFY_PSTACK:-}" ]; then
+    local pstack
+    pstack="$(CDPATH= cd -- "$VERIFY_PSTACK" && pwd -P)" || die "cannot open pstack plugin directory: $VERIFY_PSTACK"
+    extra=(--plugin-dir "$pstack")
+  fi
   : > "$out.gh.log"
   (cd "$RUN/work" && PATH="$RUN/bin:$PATH" GH_SHIM_LOG="$out.gh.log" \
     timeout "${VERIFY_TIMEOUT:-300}" claude -p \
