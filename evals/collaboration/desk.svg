@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" viewBox="0 0 432 314" role="img" aria-labelledby="title desc">
+  <title id="title">The pager rang but its reply was lost</title>
+  <desc id="desc">Closing before paging keeps the order closed. Paging first skips the write on timeout, so a second ready event pages the customer again.</desc>
+  <rect width="432" height="314" fill="#fbfaf6"/>
+  <g text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" fill="#182c39">
+    <text x="216" y="32" font-weight="600">The pager rings. Its reply is lost.</text>
+    <path d="M16 49H416 M216 64V171 M216 220V294 M16 195H148 M284 195H416" fill="none" stroke="#bdc5c5"/>
+    <g fill="none" stroke="#53646a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M108 119v17m-5 -5 5 5 5 -5 M324 119v17m-5 -5 5 5 5 -5"/>
+    </g>
+    <text x="216" y="201" font-weight="600" font-size="17">Next ready</text>
+    <g transform="translate(108)">
+      <text y="79" fill="#08634e" font-weight="700">Close first</text>
+      <text y="108">Save “closed”</text>
+      <text y="162">Pager times out</text>
+      <text y="240">Already closed</text>
+      <text y="277" fill="#08634e" font-size="24" font-weight="700">1 ring total</text>
+    </g>
+    <g transform="translate(324)">
+      <text y="79" fill="#a33c18" font-weight="700">Page first</text>
+      <text y="108">Pager times out</text>
+      <text y="162">Skip the write</text>
+      <text y="240">Still waiting</text>
+      <text y="277" fill="#a33c18" font-size="24" font-weight="700">2 rings total</text>
+    </g>
+  </g>
+</svg>

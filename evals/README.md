@@ -6,6 +6,8 @@ In the [first Elixir pair](allocation-2026-12/RESULTS.md), Astra 6.3 caught the 
 
 ## Evaluate a handoff
 
+If an answer includes a drawing, [check what the reader sees](collaboration/DIAGRAMS.md). A correct graph can arrive as a block of source.
+
 Run `./eval replay collaboration --reply A` or use `B` to read one archived walkthrough and its optional follow-up offline. Hide the other reply. Save the reader's prediction and the line they would inspect. Then run `./eval replay collaboration` to check the answer against the program. That command also replays both agents' pager observations and separate usage examples. Read the [decision rules](collaboration/PREREG.md) first and the [pilot results](collaboration/RESULTS.md) after the exercise.
 
 For a local pair, use `./eval run collaboration --model astra --dry-run` first. The [same limits](#run-one-subscription-comparison) apply. Drop `--dry-run` only for an eligible comparison. The runner randomly assigns `A/reply.md` and `B/reply.md`. Have a reader try one before revealing the other. Keep `result.json`, command traces and execution order hidden until then. If an answer names a skill that reveals the assignment, mark the review unblinded. Preserve the original wording.
