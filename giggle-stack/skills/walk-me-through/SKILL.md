@@ -5,14 +5,12 @@ description: "Walks a teammate through a change, design decision, failure or arc
 
 # Walk me through it
 
-Apply [Leave your pair more capable](../principle-leave-your-pair-more-capable/SKILL.md). Start with the decision your teammate faces. Read the relevant code. Use the history for intent. If you only know what the code does, say what you infer.
+Apply [Leave your pair more capable](../principle-leave-your-pair-more-capable/SKILL.md). Read the code for behavior and history for intent. Label inferences.
 
 Trace one example. For a choice, run both paths on the same input when safe and cheap. Show where they diverge and what the next step sees. Give a way to repeat the check. Mark predictions and limits.
 
-Choose the clearest way to share it.
+- Draw or act out a sequence. Put alternatives side by side.
+- For architecture, draw only the relevant path. Label arrows with actions and show the evidence for each. Check structure against source, syntax trees or compiler output. Use traces for runtime order. Mark proposals and proof assumptions. Check readability at viewing size.
+- For a working interface, rehearse the action and visible result before recording with [make-verification-video](../make-verification-video/SKILL.md). Narrate what changes for the user.
 
-- For a sequence, act it out as the participants or draw the events in order. For a choice, put the two outcomes side by side.
-- For architecture, draw the smallest view that answers the question. Label arrows with actions. Check each against the source, compiler output or a trace. Distinguish a proposed connection. A dependency alone cannot establish runtime order. A proof covers only its stated assumptions.
-- For a working interface, show the action and the visible result with [make-verification-video](../make-verification-video/SKILL.md). Narrate the consequence. Check the scene before recording.
-
-Give your teammate the next useful move. Stop once they have it.
+Give your teammate the next move and when to reconsider. Stop there.
