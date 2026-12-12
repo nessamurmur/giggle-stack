@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.12.1
+
+- When Mermaid support is uncertain or a reader sees code, Giggle Mode now asks for an embedded picture. Text-only replies get a short trace. The [diagram check](evals/collaboration/DIAGRAMS.md) previews a saved answer at two widths.
+
 ## 0.12.0
 
 - Giggle Mode adds Leave your pair more capable. Lead with the consequence, point to the deciding code and explain when to reconsider. Keep lookups short.
