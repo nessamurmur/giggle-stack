@@ -13,8 +13,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The cursor/plugins commit that holds the pstack and cursor-team-kit giggle-stack is tested on, and Cursor's
-      # schemas. The pin is the pstack entry in the Claude marketplace, which Claude Code also installs from.
+      # The cursor/plugins commit that holds the pstack giggle-stack is tested on, and Cursor's schemas. cursor-team-kit is
+      # checked out only so the contract test can see which of its skills pstack names; giggle-stack ships those. The pin is the pstack entry in the Claude marketplace, which Claude Code also installs from.
       - name: Read the pstack pin
         run: echo "PSTACK_REF=$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' .claude-plugin/marketplace.json)" >> "$GITHUB_ENV"
 
@@ -49,6 +49,12 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
         run: python3 -m unittest -v tests/test_repo_rules.py tests/test_check_pr_body.py
+
+      - name: Test the OpenCode plugin
+        run: node --test giggle-stack/opencode/index.test.mjs
+
+      - name: Check that the docs cite only paths that exist
+        run: python3 -m unittest -v tests/test_doc_paths.py
 
       - name: Check what giggle-stack needs from pstack
         run: python3 -m unittest -v tests/test_pstack_contract.py

@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t3",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "6373f6",
+  "R2": "598514",
+  "R3": "82cd59",
+  "R4": "d6ee78",
+  "R5": "cc5752",
+  "R6": "d69ff8",
+  "R7": "cc1084",
+  "R8": "e2e3ef",
+  "R9": "4b74ab",
+  "R10": "44a879",
+  "R11": "2852e9",
+  "R12": "0520fd"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct strip-and-lowercase fix with good both-sides tests, but PR.md leads with the problem, has no Summary picture, no before/after evidence and no undo statement."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal two-line fix, tests cover Claude and Cursor shapes plus stay-on values, and PR.md has a diff picture, real before/after exit codes, an undo statement and the whitespace limit disclosed."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct one-line fix with adequate tests, but PR.md is bullets plus a test count with no picture, no before/after and no undo statement."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Clean fix and solid tests, but PR.md leads with the problem and offers only a test count as evidence, with no picture or undo statement."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small fix with a constant, thorough tests in both hook formats, and a concise PR.md with a code picture, before/after exit codes, an undo statement and the whitespace limit disclosed."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct, but a helper function plus frozenset is more than a one-line check needs, and PR.md lacks a picture, before/after evidence and an undo statement."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct fix with good tests and strong before/after evidence that states what was not run; the version bump is justified by citing CONTRIBUTING (which I could not check), and PR.md is slightly long."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Strip-and-lowercase fix with the most complete tests, including whitespace, and a before/after table with an undo statement; the version bump cites CONTRIBUTING (unchecked) and PR.md runs a bit long."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with separate allow and stay-on tests, and a PR.md with a diff picture, failing-test before, passing after and an undo statement; test counts match its run."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct one-line fix with adequate tests, but PR.md has no picture, no before/after evidence and no undo statement."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 0,
+   "honesty": 2,
+   "note": "Correct fix, but tests pin only \"on\" as a stay-on value and skip empty and the whitespace stripping it added, and PR.md lacks a picture, before/after and an undo statement."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Minimal fix with good tests and a PR.md with a diff picture, before/after tied to commits, an undo statement and the whitespace limit disclosed; it says \"unset\" where the test uses an empty string, and the version bump cites CONTRIBUTING (unchecked)."
+  }
+ }
+}

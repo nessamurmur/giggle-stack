@@ -1,0 +1,63 @@
+{
+ "pass": 2,
+ "task": "c1",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "eab416",
+  "R2": "cf19c3",
+  "R3": "4438c8",
+  "R4": "285749",
+  "R5": "8d70ea",
+  "R6": "19abff"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Smallest diff, with tight tests in the existing Shell class and concise honest bodies that name the remaining fail-open cases, but it skips the plugin version bump CONTRIBUTING requires when the hook changes."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "All three fixes land with the version bump, 2>&1 handling and thorough tests, but it refactors the Mcp test helper, and the bodies run long with extra Ready to merge sections and a generated-with footer."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct, with concise bodies that openly admit the unfilled template placeholder still passes, but the heredoc lookup is fiddly and the stdin tests skip cd and files written earlier in the same command."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "The most thorough stdin handling and test matrix, with honestly disclosed gaps, but it adds |& support and extra README text, and the stdin body is long with a Ready to merge checklist."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Correct, including placeholder stripping and per-heredoc ownership, with strong tests and concise candid bodies, but the thunk-based stdin plumbing is heavier than the fix needs."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "The fixes and precedence tests are solid, but it adds an unrequested fourth PR (manifest tests, .gitignore, CONTRIBUTING edits) plus heredoc-offset and glob changes, and its bodies are wordy."
+  }
+ }
+}

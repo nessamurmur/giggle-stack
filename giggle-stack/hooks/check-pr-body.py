@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Block a PR or MR body that skips the pr-description template.
 
-One script for Claude Code, Codex, and Cursor. It reads the hook JSON on stdin,
-finds the body of a `gh pr create|edit`, `glab mr create|update`, or a GitHub or
-GitLab MCP create or update call, and checks for the H2 headings (## Why,
-## Summary, ## Evidence, ## Risk). A bad body is blocked: Cursor gets a JSON deny, Claude Code
-and Codex get exit code 2 with the message on stderr. Anything the script
-cannot read is allowed, and the reason goes to stderr and to the file named by
-PR_DESCRIPTION_HOOK_LOG. Set PR_DESCRIPTION_HOOK=off to turn the check off.
+One script for Claude Code, Codex, Cursor, and Antigravity. It reads the hook
+JSON on stdin, finds the body of a `gh pr create|edit`, `glab mr create|update`,
+or a GitHub or GitLab MCP create or update call, and checks for the H2 headings
+(## Why, ## Summary, ## Evidence, ## Risk). A bad body is blocked: Cursor and
+Antigravity get a JSON deny, Claude Code and Codex get exit code 2 with the
+message on stderr. Anything the script cannot read is allowed, and the reason
+goes to stderr and to the file named by PR_DESCRIPTION_HOOK_LOG. Set
+PR_DESCRIPTION_HOOK=off to turn the check off.
 """
 import json
 import os
@@ -17,7 +18,8 @@ import sys
 
 HEADINGS = ("Why", "Summary", "Evidence", "Risk")
 MCP_TOOLS = {"create_pull_request", "update_pull_request",
-             "create_merge_request", "update_merge_request"}
+             "create_merge_request", "update_merge_request",
+             "save_merge_request"}  # GitLab: creates, or updates when merge_request_iid is set
 # gh: -b body, -F file. glab: -d description, --description-file.
 FLAGS = {
     "gh": {"body": ("-b", "--body"), "file": ("-F", "--body-file"),
@@ -33,6 +35,12 @@ HEREDOC = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?)^[ \t]*\3[ \t]*$"
                      re.S | re.M)
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.*)$")
+# A link to an agent conversation: any claude.ai URL but the bare product page, a
+# Claude-Session trailer, or the projects attribution marker. tests/test_public_text.py
+# runs the same pattern over commits, tracked files, and PR text in CI.
+CONVERSATION_LINK = re.compile(
+    r"claude\.ai/(?!code/?(?![\w/-]))[\w/-]|^[ \t]*Claude-Session:|claude-projects-attrib(?:ution)",
+    re.I | re.M)
 
 
 class Undeterminable(Exception):
@@ -61,58 +69,138 @@ def split_heredocs(command):
     return HEREDOC.sub(cut, command), found
 
 
-def split_statements(text):
-    """Split on newlines and shell separators outside quotes. A backslash
-    before a newline is a continuation, not a boundary."""
-    parts, buf, quote, i, n = [], [], None, 0, len(text)
+def quoted_end(text, i):
+    """Index just past the quoted string at i: '...', "..." or $'...'. -1 if it
+    never closes. Only "..." and $'...' honor a backslash."""
+    ansi = text.startswith("$'", i)
+    q = "'" if ansi else text[i]
+    escapes = ansi or q == '"'
+    j = i + (2 if ansi else 1)
+    while j < len(text):
+        if escapes and text[j] == "\\":
+            j += 2
+            continue
+        if text[j] == q:
+            return j + 1
+        j += 1
+    return -1
+
+
+def word_end(text, i):
+    """Index just past the shell word at i. Quoted pieces and backslash escapes
+    belong to the word, as in 'can'\\''t' or --body=$'can\\'t'."""
+    n = len(text)
+    while i < n and text[i] not in " \t\n|&;<>":
+        if text[i] == "\\":
+            i += 2
+        elif text.startswith("$'", i) or text[i] in "'\"":
+            end = quoted_end(text, i)
+            i = n if end < 0 else end
+        else:
+            i += 1
+    return min(i, n)
+
+
+def quoted_piece(word):
+    """(kind, raw inner text) when the whole word is one closed quoted string."""
+    if not word or not (word.startswith("$'") or word[0] in "'\"") or quoted_end(word, 0) != len(word):
+        return None
+    if word.startswith("$'"):
+        return "ansi", word[2:-1]
+    return ("single" if word[0] == "'" else "double"), word[1:-1]
+
+
+def decode_word(word, strict=True):
+    """The value bash gives a word built from bare, quoted, and $'...' pieces.
+    With strict, a live substitution raises Undeterminable. Otherwise it stays text."""
+    out, i, n = [], 0, len(word)
     while i < n:
-        c = text[i]
-        if quote:
-            buf.append(c)
-            if c == "\\" and quote == '"' and i + 1 < n:
-                buf.append(text[i + 1])
-                i += 2
-                continue
-            if c == quote:
-                quote = None
-            i += 1
-            continue
-        if c in ("'", '"'):
-            quote, buf = c, buf + [c]
-            i += 1
-            continue
-        if c == "\\" and i + 1 < n and text[i + 1] == "\n":
+        c = word[i]
+        if c == "\\":
+            if word[i + 1:i + 2] != "\n":
+                out.append(word[i + 1:i + 2])
             i += 2
             continue
+        if word.startswith("$'", i) or c in "'\"":
+            end = quoted_end(word, i)
+            if end < 0:
+                if strict:
+                    raise Undeterminable("unbalanced quotes")
+                out.append(word[i + 1:])
+                break
+            kind, inner = quoted_piece(word[i:end])
+            if kind == "ansi":
+                out.append(decode_ansi_c(inner))
+            elif kind == "single":
+                out.append(inner)
+            elif strict and live_substitution(inner):
+                raise Undeterminable("body is a command substitution or variable")
+            else:
+                out.append(unescape_double(inner))
+            i = end
+            continue
+        if strict and live_substitution(word[i:i + 2]):
+            raise Undeterminable("body is a command substitution or variable")
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def split_statements(text, pipes=False):
+    """Split on newlines and shell separators outside quotes. A backslash
+    before a newline is a continuation, not a boundary. With pipes=True, yield
+    (statement, the statement piped into it or None) instead."""
+    parts, buf, i, n = [], [], 0, len(text)
+    seps = []
+    while i < n:
+        c = text[i]
+        if c == "\\" and i + 1 < n:
+            if text[i + 1] != "\n":
+                buf.append(text[i:i + 2])
+            i += 2
+            continue
+        if text.startswith("$'", i) or c in "'\"":
+            end = quoted_end(text, i)
+            end = n if end < 0 else end
+            buf.append(text[i:end])
+            i = end
+            continue
         if c in ("\n", ";") or text.startswith("&&", i) or text.startswith("||", i) or c in ("|", "&"):
+            if c in ("&", "\n") and not "".join(buf).strip() and seps and seps[-1] == "|":
+                i += 1  # `|&` pipes stderr too, and a pipe may wrap to the next line
+                continue
             parts.append("".join(buf))
+            seps.append("|" if c == "|" and not text.startswith("||", i) else ";")
             buf = []
             i += 2 if text.startswith(("&&", "||"), i) else 1
             continue
         buf.append(c)
         i += 1
     parts.append("".join(buf))
-    return [p for p in parts if p.strip()]
+    if not pipes:
+        return [p for p in parts if p.strip()]
+    out = []
+    for k, part in enumerate(parts):
+        if part.strip():
+            piped = parts[k - 1] if k and seps[k - 1] == "|" and parts[k - 1].strip() else None
+            out.append((part, piped))
+    return out
 
 
 def split_pipes(text):
     """Split one pipeline on unquoted `|`. Quotes stay intact."""
-    parts, buf, quote, i, n = [], [], None, 0, len(text)
+    parts, buf, i, n = [], [], 0, len(text)
     while i < n:
         c = text[i]
-        if quote:
-            buf.append(c)
-            if c == "\\" and quote == '"' and i + 1 < n:
-                buf.append(text[i + 1])
-                i += 2
-                continue
-            if c == quote:
-                quote = None
-            i += 1
+        if c == "\\" and i + 1 < n:
+            buf.append(text[i:i + 2])
+            i += 2
             continue
-        if c in ("'", '"'):
-            quote, buf = c, buf + [c]
-            i += 1
+        if text.startswith("$'", i) or c in "'\"":
+            end = quoted_end(text, i)
+            end = n if end < 0 else end
+            buf.append(text[i:end])
+            i = end
             continue
         if c == "|":
             parts.append("".join(buf))
@@ -126,41 +214,12 @@ def split_pipes(text):
 
 
 def read_word(text, i):
-    """Read one shell word. Returns (text, index after it)."""
-    n = len(text)
-    if text.startswith("$'", i):
-        j, buf = i + 2, []
-        while j < n:
-            if text[j] == "\\" and j + 1 < n:
-                buf.append(text[j:j + 2])
-                j += 2
-                continue
-            if text[j] == "'":
-                break
-            buf.append(text[j])
-            j += 1
-        return decode_ansi_c("".join(buf)), (j + 1 if j < n and text[j] == "'" else n)
-    if i < n and text[i] == "'":
-        j = text.find("'", i + 1)
-        if j < 0:
-            return text[i + 1:], n
-        return text[i + 1:j], j + 1
-    if i < n and text[i] == '"':
-        j, buf = i + 1, []
-        while j < n and text[j] != '"':
-            if text[j] == "\\" and j + 1 < n and text[j + 1] in "$`\"\\\n":
-                buf.append(text[j + 1])
-                j += 2
-            else:
-                buf.append(text[j])
-                j += 1
-        return "".join(buf), (j + 1 if j < n else n)
-    j = i
-    while j < n and text[j] not in " \t\n|&;<>":
-        j += 1
+    """Read one shell word. Returns (its value, index after it). A substitution
+    stays as text, so callers can see it."""
+    j = word_end(text, i)
     if j == i:
         return "", i + 1
-    return text[i:j], j
+    return decode_word(text[i:j], strict=False), j
 
 
 def scan_segment(seg):
@@ -295,8 +354,36 @@ def register_plain_redirects(statement, cwd, heredocs, writes):
             writes.append(("undeterminable", norm_path(target, cwd), None))
 
 
+def posix_quotes(stmt):
+    """Rewrite $'...' and substitution-free "..." as '...', so shlex reads them as
+    bash does: shlex knows no $'...', and keeps the backslash in "\\$" and "\\`"."""
+    out, i, n = [], 0, len(stmt)
+    while i < n:
+        c = stmt[i]
+        if c == "\\":
+            out.append(stmt[i:i + 2])
+            i += 2
+            continue
+        if not (stmt.startswith("$'", i) or c in "'\""):
+            out.append(c)
+            i += 1
+            continue
+        end = quoted_end(stmt, i)
+        if end < 0:
+            out.append(stmt[i:])
+            break
+        seg, i = stmt[i:end], end
+        kind, inner = quoted_piece(seg)
+        if kind == "single" or (kind == "double" and live_substitution(inner)):
+            out.append(seg)
+            continue
+        value = decode_ansi_c(inner) if kind == "ansi" else unescape_double(inner)
+        out.append("'" + value.replace("'", "'\\''") + "'")
+    return "".join(out)
+
+
 def tokenize(stmt):
-    lex = shlex.shlex(stmt, posix=True, punctuation_chars=True)
+    lex = shlex.shlex(posix_quotes(stmt), posix=True, punctuation_chars=True)
     lex.whitespace_split, lex.commenters = True, ""
     try:
         return list(lex)
@@ -377,10 +464,13 @@ def decode_ansi_c(text):
 
 
 def unescape_double(text):
+    """Bash's backslash rules in "...". A backslash-newline pair is a line
+    continuation, so both characters go."""
     out, i, n = [], 0, len(text)
     while i < n:
         if text[i] == "\\" and i + 1 < n and text[i + 1] in "$`\"\\\n":
-            out.append(text[i + 1])
+            if text[i + 1] != "\n":
+                out.append(text[i + 1])
             i += 2
         else:
             out.append(text[i])
@@ -390,47 +480,14 @@ def unescape_double(text):
 
 def iter_shell_words(text):
     """Yield (kind, text) for each word. kind is bare, single, double, ansi, or op.
-    A quoted value glued on with `=` stays inside that word (`--body='a b'`)."""
+    Only a word that is one quoted string takes its kind. A word of several pieces
+    (`--body='a b'`, `'can'\\''t'`) is bare, with its raw text."""
     i, n = 0, len(text)
     while i < n:
         while i < n and text[i] in " \t\n":
             i += 1
         if i >= n:
             return
-        if text.startswith("$'", i):
-            j, buf = i + 2, []
-            while j < n:
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
-                    j += 2
-                    continue
-                if text[j] == "'":
-                    break
-                buf.append(text[j])
-                j += 1
-            yield "ansi", "".join(buf)
-            i = j + 1 if j < n and text[j] == "'" else n
-            continue
-        if text[i] == "'":
-            j = text.find("'", i + 1)
-            if j < 0:
-                yield "single", text[i + 1:]
-                return
-            yield "single", text[i + 1:j]
-            i = j + 1
-            continue
-        if text[i] == '"':
-            j, buf = i + 1, []
-            while j < n and text[j] != '"':
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
-                    j += 2
-                else:
-                    buf.append(text[j])
-                    j += 1
-            yield "double", "".join(buf)
-            i = j + 1 if j < n else n
-            continue
         if text.startswith(("&&", "||"), i):
             yield "op", text[i:i + 2]
             i += 2
@@ -443,42 +500,13 @@ def iter_shell_words(text):
                 yield "op", text[i]
                 i += 1
             continue
-        j = i
-        while j < n and text[j] not in " \t\n|&;<>":
-            if text.startswith("$'", j):
-                k = j + 2
-                while k < n:
-                    if text[k] == "\\" and k + 1 < n:
-                        k += 2
-                        continue
-                    if text[k] == "'":
-                        break
-                    k += 1
-                j = k + 1 if k < n and text[k] == "'" else n
-                continue
-            if text[j] in "'\"":
-                q = text[j]
-                k = j + 1
-                while k < n and text[k] != q:
-                    if q == '"' and text[k] == "\\" and k + 1 < n:
-                        k += 2
-                    else:
-                        k += 1
-                j = n if k >= n else k + 1
-                continue
-            j += 1
-        yield "bare", text[i:j]
+        j = word_end(text, i)
+        yield classify_attached(text[i:j])
         i = j
 
 
 def classify_attached(rest):
-    if rest.startswith("$'") and rest.endswith("'") and len(rest) >= 3:
-        return "ansi", rest[2:-1]
-    if len(rest) >= 2 and rest[0] == rest[-1] == "'":
-        return "single", rest[1:-1]
-    if len(rest) >= 2 and rest[0] == rest[-1] == '"':
-        return "double", rest[1:-1]
-    return "bare", rest
+    return quoted_piece(rest) or ("bare", rest)
 
 
 def attached_body(text, names):
@@ -546,16 +574,35 @@ def body_from_value(value, heredocs, stmt, names):
         if live_substitution(text):
             raise Undeterminable("body is a command substitution or variable")
         return unescape_double(text)
+    if kind == "bare":
+        return decode_word(text)
     if re.search(r"\$\(|`|\$\{|\$[A-Za-z_0-9]", text):
         raise Undeterminable("body is a command substitution or variable")
     return text
 
 
-def body_from_file(path, heredocs, cwd, writes):
+def stdin_file(stmt, piped):
+    """The file a statement reads on stdin: `< file`, or `cat file |` before it."""
+    tokens = tokenize(stmt)
+    for k, t in enumerate(tokens[:-1]):
+        if t == "<":
+            return tokens[k + 1]
+    if piped:
+        words = tokenize(piped)
+        files = [w for w in words[1:] if not w.startswith("-")]
+        plain = not any(w.startswith("<") for w in words)
+        if words and os.path.basename(words[0]) == "cat" and len(files) == 1 and plain:
+            return files[0]
+    return None
+
+
+def body_from_file(path, heredocs, cwd, writes, stdin=None):
     if path == "-":
+        if stdin:
+            return body_from_file(stdin, heredocs, cwd, writes)
         if len(heredocs) == 1:
             return heredocs[0][0]
-        raise Undeterminable("body comes from stdin, not a heredoc")
+        raise Undeterminable("body comes from stdin, not a heredoc or a file")
     if path.startswith(("$", "`")) or re.search(r"[\$`]", path):
         raise Undeterminable("body file is a command substitution or variable")
     target = norm_path(path, cwd)
@@ -604,10 +651,10 @@ def shell_bodies(command, cwd):
     """Yield (what, body or None) for each PR or MR command in a shell string."""
     text, heredocs = split_heredocs(command)
     writes = []
-    for stmt in split_statements(text):
+    for stmt, piped in split_statements(text, pipes=True):
         register_writes(stmt, cwd, heredocs, writes)
         register_plain_redirects(stmt, cwd, heredocs, writes)
-        yield from statement_bodies(stmt, cwd, heredocs, writes)
+        yield from statement_bodies(stmt, cwd, heredocs, writes, stdin_file(stmt, piped))
         tokens = tokenize(stmt)
         if tokens and tokens[0] == "cd" and len(tokens) > 1:
             nxt = tokens[1]
@@ -638,7 +685,7 @@ def c_script(tokens, i):
     return None
 
 
-def statement_bodies(stmt, cwd, heredocs, writes):
+def statement_bodies(stmt, cwd, heredocs, writes, stdin=None):
     tokens = tokenize(stmt)
     for i, tok in enumerate(tokens):
         cli = os.path.basename(tok)
@@ -673,7 +720,7 @@ def statement_bodies(stmt, cwd, heredocs, writes):
             if body is not None:
                 yield what, body_from_value(body, heredocs, stmt, flags["body"])
             elif file_ is not None:
-                yield what, body_from_file(file_, heredocs, cwd, writes)
+                yield what, body_from_file(file_, heredocs, cwd, writes, stdin)
             elif fill and (creating or cli == "glab"):
                 yield what, ""  # --fill builds the body from commit messages
             elif creating:
@@ -729,11 +776,16 @@ def risk_answers_undo(body):
 
 def mcp_body(name, args):
     """Return (what, body or None), or None when the tool is not a PR tool."""
-    short = re.split(r"__|:", name)[-1].lower()
+    low = name.lower()
+    short = re.split(r"__|:", low)[-1]
     if short not in MCP_TOOLS:
+        short = next((t for t in MCP_TOOLS if low.startswith("mcp_") and low.endswith("_" + t)), None)
+    if not short:
         return None
     if isinstance(args, str):
         args = json.loads(args)
+    if short == "save_merge_request":
+        short = "update_merge_request" if "merge_request_iid" in args else "create_merge_request"
     value = next((args[k] for k in ("body", "description") if k in args), None)
     if value is None and short.startswith("update"):
         return None  # an update that leaves the body alone
@@ -742,16 +794,26 @@ def mcp_body(name, args):
 
 def check(data):
     """Return the names of the bodies that fail, as (what, missing headings)."""
-    name = data.get("tool_name") or ""
-    args = data.get("tool_input") or {}
     cwd = data.get("cwd") or os.getcwd()
-    if isinstance(args, dict) and "command" in args and not name.startswith(("mcp", "MCP")):
-        bodies = shell_bodies(args["command"], cwd)
-    elif data.get("command") and not name:  # Cursor beforeShellExecution
-        bodies = shell_bodies(data["command"], cwd)
+    tc = data.get("toolCall")
+    if isinstance(tc, dict):
+        name, args = tc.get("name") or "", tc.get("args") or {}
+        if name == "run_command" and isinstance(args, dict) and "CommandLine" in args:
+            bodies = shell_bodies(args["CommandLine"], cwd)
+        else:
+            if name == "call_mcp_tool" and isinstance(args, dict):
+                name, args = args.get("ToolName") or "", args.get("Arguments") or {}
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     else:
-        found = mcp_body(name, args) if name else None
-        bodies = [found] if found else []
+        name, args = data.get("tool_name") or "", data.get("tool_input") or {}
+        if isinstance(args, dict) and "command" in args and not name.startswith(("mcp", "MCP")):
+            bodies = shell_bodies(args["command"], cwd)
+        elif data.get("command") and not name:  # Cursor beforeShellExecution
+            bodies = shell_bodies(data["command"], cwd)
+        else:
+            found = mcp_body(name, args)
+            bodies = [found] if found else []
     failures = []
     for what, body in bodies:
         if body is None:
@@ -760,7 +822,9 @@ def check(data):
             note("allowed %s: heredoc inside a shell -c string could not be read" % what)
             continue
         missing = missing_headings(body)
-        if missing:
+        if CONVERSATION_LINK.search(body):
+            failures.append((what, "link"))
+        elif missing:
             failures.append((what, missing))
         elif not risk_answers_undo(body):
             failures.append((what, "undo"))
@@ -769,16 +833,23 @@ def check(data):
 
 def main():
     data = json.load(sys.stdin)
+    agy = isinstance(data.get("toolCall"), dict) or "hookEventName" in data
     cursor = ("cursor_version" in data or "workspace_roots" in data
               or (data.get("hook_event_name") or "P")[:1].islower()
               or ("command" in data and "tool_name" not in data))
     failures = [] if os.environ.get("PR_DESCRIPTION_HOOK") == "off" else check(data)
     if not failures:
-        if cursor:
+        if agy:
+            print(json.dumps({"decision": "allow"}))
+        elif cursor:
             print(json.dumps({"permission": "allow"}))
         return 0
     what, missing = failures[0]
-    if missing == "undo":
+    if missing == "link":
+        problem = ("It links to an agent conversation (a claude.ai session or project link, "
+                   "a Claude-Session line, or an attribution comment). Delete it: PR text never "
+                   "links to agent conversations.")
+    elif missing == "undo":
         problem = ("The ## Risk section must answer \"Can we undo it?\" with Easy to undo, "
                    "Hard to undo, or Can't undo, then say why in one sentence.")
     else:
@@ -789,6 +860,9 @@ def main():
     msg = ("The body for `%s` does not follow the pr-description skill. %s Load the "
            "pr-description skill, fix the body, then run the command again. Do not set "
            "PR_DESCRIPTION_HOOK=off to get past this." % (what, problem))
+    if agy:
+        print(json.dumps({"decision": "deny", "reason": msg}))
+        return 0
     if cursor:
         print(json.dumps({"permission": "deny", "user_message": msg, "agent_message": msg}))
         return 0

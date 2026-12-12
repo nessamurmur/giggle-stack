@@ -1,0 +1,21 @@
+name: public-text
+
+# Separate from validate.yml because it must also run when a PR's title or body
+# is edited, and on push to main, where it checks the squash commit message.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+jobs:
+  public-text:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No agent conversation links or home paths
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: python3 -m unittest -v tests/test_public_text.py

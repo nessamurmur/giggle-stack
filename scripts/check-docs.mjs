@@ -2,7 +2,7 @@
 
 // Port of cursor/plugins scripts/check-pstack-docs.mjs. Checks what the README, CONTRIBUTING, the evals, and the
 // skills say against the tree: slash commands, relative links and anchors, and counts of skills.
-// A slash command can name a giggle-stack skill, or a pstack or cursor-team-kit skill in the cursor/plugins checkout
+// A slash command can name a giggle-stack skill, or a pstack skill in the cursor/plugins checkout
 // at $PSTACK_REPO (default .pstack). Exits 1 when the docs drift.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -36,9 +36,9 @@ const isSkill = (path) => existsSync(join(path, "SKILL.md"));
 
 const skills = names(SKILLS, isSkill);
 const principles = skills.filter((name) => name.startsWith("principle-"));
-const upstream = ["pstack", "cursor-team-kit"].flatMap((plugin) => names(join(UPSTREAM, plugin, "skills"), isSkill));
+const upstream = names(join(UPSTREAM, "pstack", "skills"), isSkill);
 if (upstream.length === 0) {
-  console.log(`FAIL no pstack or cursor-team-kit skills under ${UPSTREAM}. Check out cursor/plugins there.`);
+  console.log(`FAIL no pstack skills under ${UPSTREAM}. Check out cursor/plugins there.`);
   process.exit(1);
 }
 
@@ -86,7 +86,7 @@ for (const [doc, body] of text) {
     for (const { 1: name, index } of body.matchAll(SLASH)) {
       slashes++;
       if (!skills.includes(name) && !upstream.includes(name) && !EXTERNAL.has(name)) {
-        fail(doc, index, `names /${name}, which no giggle-stack, pstack, or cursor-team-kit skill or listed built-in provides`);
+        fail(doc, index, `names /${name}, which no giggle-stack or pstack skill or listed built-in provides`);
       }
     }
   }

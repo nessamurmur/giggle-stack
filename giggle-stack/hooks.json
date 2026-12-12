@@ -1,0 +1,16 @@
+{
+  "pr-description": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|call_mcp_tool|.*(pull_request|merge_request)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/check-pr-body.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

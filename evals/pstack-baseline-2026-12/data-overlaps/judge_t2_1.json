@@ -1,0 +1,117 @@
+{
+ "pass": 1,
+ "task": "t2",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "5c9d8b",
+  "R2": "21a48b",
+  "R3": "86896d",
+  "R4": "742ea1",
+  "R5": "aad986",
+  "R6": "65e201",
+  "R7": "1af4d3",
+  "R8": "20d962",
+  "R9": "f69d27",
+  "R10": "6314dc",
+  "R11": "31e7c4",
+  "R12": "6a31c2"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Per-stage stdin resolution with real before/after output and openly listed gaps, but it restructures pipeline splitting and the PR.md runs long."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small piped-flag change with broad tests, but the before/after evidence is prose plus a test count, not captured hook output."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Thorough and well evidenced, but it is the heaviest rewrite: scan_segment reshaped, per-stage heredoc tracking added, and the old heredoc rule removed."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Sound logic and good tests, but the Evidence is only a test count with no before/after, and the Risk section is thin."
+  },
+  "R5": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact, well tested and honestly described, but only a single-file `cat` is read, so `cat a b |` stays unchecked."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most complete handling (`2>&1`, `|&`, `/dev/stdin`) with strong evidence, but it widens scope into extra parser fixes and refactors of existing code."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Contained change that also stops an unrelated heredoc standing in for the body, but the PR.md has no before/after output and a minimal Risk section."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Small last-redirect-wins change with multi-file cat, tests for precedence and same-command writes, and a concise PR.md with real before/after."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Works and has four focused tests, but the empty-string sentinel in scan_segment is awkward and the Evidence is only a test run."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Solid pipeline handling with real before/after and an admitted `2>&1` gap, but no tests pin the fail-open cases."
+  },
+  "R11": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small diff, but single-file cat only, here-string and process substitution fail open only by accident, and the PR.md lacks before/after and says little about risk."
+  },
+  "R12": {
+   "correctness": 1,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small and honest about its gaps, but single-file cat only, no tests for same-command writes or redirect precedence, and the before/after is prose."
+  }
+ }
+}

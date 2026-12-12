@@ -1,0 +1,11 @@
+{
+  "name": "giggle-stack",
+  "version": "0.12.0",
+  "description": "NJ's /giggle-mode builds on pstack with Usefulness and Leave your pair more capable. Use /walk-me-through for explanations, /giggle-squad for parallel work, /go-deep for prompts, /pr-description for pull requests and make-verification-video for narrated demos. Includes /setup-giggle-stack, deslop, control-ui, control-cli and an entry point for each pstack command you type.",
+  "author": {
+    "name": "NJ"
+  },
+  "homepage": "https://github.com/nessamurmur/giggle-stack",
+  "repository": "https://github.com/nessamurmur/giggle-stack",
+  "license": "MIT"
+}

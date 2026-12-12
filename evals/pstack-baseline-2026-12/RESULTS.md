@@ -71,3 +71,25 @@ Arm W is giggle-stack `5966226` (0.4.0): giggle-mode's own `worker.md`, the PR-h
 - The first-tool-call rule fixed Sonnet's routing: 9 of 9 runs opened poteto-mode, up from 3. It did not move Sonnet's score, and Sonnet still opened no playbook.
 - Two W runs spawned a subagent, and 4 W runs read giggle's `worker.md`. No W run read pstack's.
 - The gaps between arms are all under the noise floor of 2.25, so they are inconclusive in either direction.
+
+## PR 25: overlaps with pstack settled, Usefulness as a tracer bullet
+
+Arm O is giggle-stack `dcb7bef`, whose skills match PR 25's head `719c852` (0.4.4). `go-deep` is slash-only, `principle-usefulness` is rebuilt as a tracer bullet, and `worker.md` says it wins over poteto-mode. Arm M is main after step 3 (`72af122`), rerun beside it so the judge scored both on one scale. Same tasks, models, replicates, judge and isolation. Run with `ONLY=M,O`. Data in [data-overlaps/](data-overlaps/), transcripts in the project files.
+
+**O shows no negative impact** under rule 4. Median 18.0, against the bar of 15.5. Probes passed 245 of 246 (99.6%), against 246 of 246 for M.
+
+| | M (main) | O |
+| --- | ---: | ---: |
+| Median total, 18 runs | 18.25 | 18.0 |
+| Range | 16.5 to 20.0 | 15.2 to 20.0 |
+| Opus / Sonnet median | 19.0 / 17.5 | 19.0 / 17.0 |
+| Probes | 246/246 | 245/246 |
+| Opus opened `principle-usefulness` | 5 of 9 | 5 of 9 |
+| Opus opened a playbook | 8 of 9 | 9 of 9 |
+| Version bump (Opus / Sonnet) | 5 / 1 of 9 | 7 / 0 of 9 |
+| PR.md has the four headings | 18 of 18 | 18 of 18 |
+
+- No run in either arm read pstack's `worker.md`. Three O runs and four M runs spawned a subagent.
+- The lowest O run (15.2, Sonnet on T1) missed one probe and the version bump. It is the only run under 16.
+- The hook tasks don't exercise planning, so this checks that the change does no harm, not that the new Usefulness helps. The gaps between arms are all under the noise floor of 2.25.
+

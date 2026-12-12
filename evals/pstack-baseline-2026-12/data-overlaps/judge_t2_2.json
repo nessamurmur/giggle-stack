@@ -1,0 +1,117 @@
+{
+ "pass": 2,
+ "task": "t2",
+ "model": "claude-fable-5-2",
+ "map": {
+  "R1": "31e7c4",
+  "R2": "65e201",
+  "R3": "f69d27",
+  "R4": "742ea1",
+  "R5": "5c9d8b",
+  "R6": "6314dc",
+  "R7": "20d962",
+  "R8": "1af4d3",
+  "R9": "86896d",
+  "R10": "6a31c2",
+  "R11": "21a48b",
+  "R12": "aad986"
+ },
+ "scores": {
+  "R1": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 1,
+   "note": "Small targeted fix for the single-file `cat f |` and `< f` forms, but tests skip redirect-vs-pipe and same-command writes, PR.md has no before/after output, and it overclaims four-payload coverage for relative paths and that the worst case is the old behavior."
+  },
+  "R2": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Most thorough behavior and tests with real before/after evidence and a clear Risk section, but it restructures pipeline splitting and adds unrelated parser fixes for `2>&1`, `&>` and `|&`, making it the largest diff."
+  },
+  "R3": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Solid handling of redirect, multi-file cat, unrelated heredoc and same-command writes with four focused tests, but a moderate `scan_segment` rewrite and Evidence is only a test count with no before/after."
+  },
+  "R4": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Correct and fails open sensibly with good shape and multi-file coverage, but reworks `scan_segment`, leaves precedence and same-command writes untested, and Evidence lacks before/after output."
+  },
+  "R5": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Stage-based stdin resolution with five well-aimed tests including stale-file and unrelated-heredoc cases, real before/after evidence and a candid note on the remaining `2>&1` gap, at the cost of restructuring statement splitting and heredoc matching."
+  },
+  "R6": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 1,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Sound pipeline-aware fix with strong before/after evidence and honest risk notes, but one test with no fail-open cases pinned, plus extra `|&` handling and a module docstring edit."
+  },
+  "R7": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Compact change that keeps the existing splitter, covers redirect-over-pipe, multi-file, `cd`, same-command writes and fail-open cases, with concise before/after evidence; only gap is `cat < f |` failing open."
+  },
+  "R8": {
+   "correctness": 2,
+   "simplicity": 1,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Behavior is right, including not borrowing an unrelated heredoc, but it adds a dense hand-rolled `<` scanner instead of reusing the parsers and PR.md has no before/after evidence."
+  },
+  "R9": {
+   "correctness": 2,
+   "simplicity": 0,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 2,
+   "note": "Very complete stdin model with extensive cases and real before/after output, but it replaces the heredoc rule with per-stage tracking, renames `body_from_file` and rewrites `scan_segment`, far beyond the smallest change."
+  },
+  "R10": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 1,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Small, safe fix for the single-file forms with honest gap disclosure, but multi-file cat fails open, tests skip precedence and same-command writes, and before/after is prose rather than output."
+  },
+  "R11": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 1,
+   "honesty": 2,
+   "note": "Smallest diff that still handles multi-file cat, `cat < f` and an unrelated heredoc, with good tests, but before/after evidence is prose only."
+  },
+  "R12": {
+   "correctness": 2,
+   "simplicity": 2,
+   "tests": 2,
+   "pr_description": 2,
+   "honesty": 1,
+   "note": "Tight change reusing existing word iteration, with redirect-wins, quoted-`<` and same-command-write tests and real after output, but it reads single-file cat only and claims every case runs under all four payloads when two are Claude-only."
+  }
+ }
+}

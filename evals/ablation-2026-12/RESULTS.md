@@ -1,6 +1,6 @@
 # Results: agent-text ablation
 
-Pre-registration: [PREREG.md](PREREG.md), pushed as `4ba69d4` before the first run. 18 of 18 runs finished on the first try (exit 0, all committed, all wrote PR.md), so nothing was re-run or excluded. Judge: `claude-fable-5-2`, two passes with different label orders, averaged. Raw scores are in [data/](data/).
+Pre-registration: [PREREG.md](PREREG.md), pushed before the first run, later squashed into `e5df551`. 18 of 18 runs finished on the first try (exit 0, all committed, all wrote PR.md), so nothing was re-run or excluded. Judge: `claude-fable-5-2`, two passes with different label orders, averaged. Raw scores are in [data/](data/).
 
 ## Scorecard
 
