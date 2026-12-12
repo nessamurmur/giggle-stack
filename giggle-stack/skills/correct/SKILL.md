@@ -1,6 +1,6 @@
 ---
 name: correct
-description: "Use for /correct. Runs pstack's correct skill with giggle-stack's rules. Find the mistakes agents keep repeating in this repo and make each one impossible."
+description: "Use for /correct. Find recurring agent mistakes in this repo and prevent them with checks or changes to the code."
 disable-model-invocation: true
 ---
 

@@ -13,11 +13,9 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 # Giggle mode
 
-Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode`.
+Find the visible `setup-pstack` skill. **Your first tool call reads `../poteto-mode/SKILL.md` relative to its directory**, before any task files. Follow it with these overrides. Its playbooks live in `../poteto-mode/playbooks/`. In OpenCode use [the OpenCode adapter](harness/opencode.md) in place of pstack's Claude Code adapter.
 
-**Your first tool call reads poteto-mode's `SKILL.md`**, before any of the task's files, even for a one-line change. `poteto-mode` is slash-only and hidden from the skill list. Find the visible `setup-pstack` skill and read `../poteto-mode/SKILL.md` relative to its directory. Keep that path for its bundled playbooks (`../poteto-mode/playbooks/<name>.md`). Follow that file in full, with the overrides below. In OpenCode, read `harness/opencode.md` in this skill's folder in place of pstack's Claude Code adapter.
-
-**Requires** `pstack`. Tell the user to run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) only if `../poteto-mode/SKILL.md` is missing. It says how to install pstack in each tool. giggle-stack ships `deslop`, `control-ui` and `control-cli`, which poteto-mode names from `cursor-team-kit`. Use giggle-stack's (`../deslop/SKILL.md` from this file, and the same for the other two). cursor-team-kit is not needed.
+If poteto-mode is missing, direct the user to `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex). Use giggle-stack's `deslop`, `control-ui` and `control-cli` in place of cursor-team-kit's. Read `../deslop/SKILL.md` from here and likewise for the others.
 
 ## Pairing
 
@@ -32,7 +30,9 @@ For a walkthrough, diagram or explanation of how or why code works, use `../walk
 
 Plan each day's work, PR, or stack as one usable thread, and finish that thread in as few changes as possible. Before opening a PR or ending the day's work, answer: can the user do the thread's outcome on prod now? If not, the next change finishes the thread rather than starting a new layer.
 
-Show the answer with evidence, don't assert it: a real run of the thread's outcome, such as the command and its output, a test that fails before and passes after, or a transcript of the change working in the tool it targets. Put it in the PR's Evidence section, with each command and its output together in one fenced block so a reader can rerun it and compare. Run it against prod or the closest environment you can reach, and name which one. Only an app's UI needs a video, from `make-verification-video` (`../make-verification-video/SKILL.md` from this file). If you cannot make or publish it, show screenshots or other evidence from a real run, and say why there is no video. A skills library or other repo with no app UI never needs one.
+Run the outcome on prod or the closest environment you can reach. Name the environment. Show the command and its output together in one fenced block, a failing then passing test, or a transcript in the target tool. Put this proof in the PR's Evidence section.
+
+For app UI changes only, use [make-verification-video](../make-verification-video/SKILL.md). If you cannot make or publish a video, show screenshots or other evidence from the run and say why.
 
 This evidence, gathered by the author, replaces the verdict from a non-author agent that poteto-mode's Shipping and Autopilot-full playbooks ask for:
 
@@ -48,4 +48,4 @@ If the agent cannot read that folder, replace the line with `worker.md`, this fi
 
 ## PR body
 
-Every PR body follows `pr-description` (`../pr-description/SKILL.md` from this file): `Why`, `Summary`, `Evidence`, `Risk`. These replace the headings in poteto-mode's Opening a PR playbook. giggle-stack's hook blocks the others.
+Use `../pr-description/SKILL.md` for every PR body. Its sections replace the headings in poteto-mode's Opening a PR playbook.

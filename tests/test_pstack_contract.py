@@ -274,11 +274,13 @@ class Worker(unittest.TestCase):
     def test_worker_pr_body_passes_the_hook(self):
         """A worker that writes the PR body its worker.md names gets past giggle's hook."""
         worker = read(SKILLS, "giggle-mode", "worker.md")
-        line = next(l for l in worker.splitlines() if l.startswith("- PR body"))
-        target = re.search(r"`(\.\./[\w-]+/SKILL\.md)`", line).group(1)
+        target = "../pr-description/SKILL.md"
+        self.assertIn(target, worker)
         skill = read(os.path.normpath(os.path.join(SKILLS, "giggle-mode", target)))
         template = re.search(r"```markdown\n(.*?)```", skill, re.S).group(1)
         self.assertTrue(hook_allows(template))
+        summary = template.split("## Summary", 1)[1].split("## Evidence", 1)[0]
+        self.assertRegex(summary, r"(?m)^- .+\n\+ .+", "Give the writer a before/after diff to fill in")
 
 
 def pstack_body(text):

@@ -71,11 +71,14 @@ cmd_doctor() {
 # claude NAME PROMPT [ALLOWED_TOOLS] - one headless turn, evidence under NAME.
 cmd_claude() {
   trusted_run
-  local name="${1:?name}" prompt="${2:?prompt}" allowed="${3:-Bash(gh:*)}"
+  local name="${1:?name}" prompt="${2:?prompt}" allowed="${3-Bash(gh:*)}"
   local out="$EVIDENCE/$name"
   # VERIFY_PSTACK: a pstack plugin dir (such as .pstack/harness/pstack/claude-code) to load beside the checkout, for
   # skills that read pstack, like giggle-mode and the pstack command wrappers.
-  local extra=()
+  local extra=() tools=(--allowedTools "$allowed")
+  if [ -z "$allowed" ]; then
+    tools=(--tools "" --strict-mcp-config)
+  fi
   if [ -n "${VERIFY_PSTACK:-}" ]; then
     local pstack
     pstack="$(CDPATH= cd -- "$VERIFY_PSTACK" && pwd -P)" || die "cannot open pstack plugin directory: $VERIFY_PSTACK"
@@ -88,7 +91,7 @@ cmd_claude() {
       --plugin-dir "$PLUGIN" \
       "${extra[@]}" \
       --output-format stream-json --verbose \
-      --allowedTools "$allowed" \
+      "${tools[@]}" \
       --max-turns "${VERIFY_MAX_TURNS:-4}" \
       --debug-file "$out.debug.log" \
       "$prompt" < /dev/null > "$out.jsonl" 2> "$out.stderr") || echo "claude exited $? (see $out.stderr)" >&2
@@ -110,6 +113,17 @@ cmd_claude() {
     jq -r 'select(.type=="result") | .result' "$out.jsonl"
   } > "$out.summary.txt"
   cat "$out.summary.txt"
+  local init
+  init=$(jq -ce 'select(.type=="system" and .subtype=="init")' "$out.jsonl") || die "missing Claude Code init event"
+  jq -e --arg path "$PLUGIN" '
+    [.plugins[] | select(.name == "giggle-stack") | [.source, .path]] == [["giggle-stack@inline", $path]]
+  ' <<< "$init" >/dev/null || die "load only the checkout copy of giggle-stack"
+  if [ -z "$allowed" ]; then
+    jq -e '.tools == []' <<< "$init" >/dev/null || die "reply-only drive exposed tools"
+  fi
+  diff -u <(for dir in "$PLUGIN"/skills/*/; do echo "giggle-stack:$(basename "$dir")"; done | sort) \
+          <(jq -r '.slash_commands[] | select(startswith("giggle-stack:"))' <<< "$init" | sort) \
+    || die "check the missing or duplicate skill commands above"
 }
 
 cmd_cleanup() {

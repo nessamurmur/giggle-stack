@@ -1,15 +1,11 @@
 ---
 name: make-verification-video
-description: "Use when you need a short narrated video that proves a UI or CLI change works from a user's point of view, for a pull request, a review, or a demo. Records the change with a visible cursor and click ripples, adds a free local voice-over and captions, paces each scene so a viewer can follow it, and checks the finished MP4 for sound, pacing, and on-screen state."
+description: "Record a short narrated UI or CLI demo for a PR or review. For browser changes, check the finished MP4 against the expected screen states."
 ---
 
 # Make a verification video
 
-Make a 20 to 60 second MP4 that shows a user doing the changed thing and seeing it work. A narrator says what happens. The video passes `verify.py` before anyone sees it.
-
-This skill runs on Linux (Debian or Ubuntu) only. `setup.sh` exits on any other system. It needs Node.js 20 or newer. Playwright 1.65.2 does not start on Node 18.
-
-All paths below are relative to the directory that holds this `SKILL.md`. Call it `$SKILL`.
+Show the user doing the changed task in 20 to 60 seconds. Use Linux with Node.js 20 or newer. Set `$SKILL` to this directory.
 
 ## Pick the recording mode
 
@@ -23,27 +19,16 @@ If none fits, say so and send screenshots instead.
 
 ## Steps
 
-1. Run the one-time setup. It is safe to run again.
-
-	```sh
-	bash "$SKILL/setup.sh"
-	```
-
-	It installs Playwright with Chromium, the Kokoro voice, and the model files into `~/.cache/make-verification-video`. It installs `ffmpeg` and `tesseract` with apt when it can. It needs Node.js 20 or newer. If it prints `Not ready`, fix what it names, or report that the video cannot be made here.
+1. Run `bash "$SKILL/setup.sh"`. If it reports `Not ready`, fix the missing tools or explain why recording is unavailable.
 
 2. Find the user-facing change. Read the diff and pick the one path a user takes to see it. Start the app the way the repo's README or verify skill says, and point `base_url` at it. If the change is a static site, point `serve` at the build output folder instead.
 
-3. Write a scene script, `scenes.json`. Copy `$SKILL/fixture/sample.json` and edit it. Follow these rules:
-	- Use 3 to 6 scenes. Each scene shows one step and ends on the result of that step.
-	- Give each scene an `id` that names the step, like `generate` or `search`. Do not use letters like `A` and `B`.
-	- Write `say` as plain words to the viewer, from the user's side: "Press Generate report." Do not narrate code. Keep the narration to 20 to 45 words for a video under a minute.
-	- Put the navigation that sets up a scene in `open` and `ready`, so it happens off camera.
-	- Use a `click` for each step the user takes. Each click gets a ripple.
-	- Add a `wait_for` with a `wait_text` for any real wait, such as a spinner. The video speeds up a wait only when it lasts more than 2 seconds.
-	- List the text that proves the step worked in `expect`, and the text that must be gone in `absent`. An empty `expect` is an error. The OCR check verifies English text only. It cannot read non-English text, or text that is only a symbol such as `✓`, so an `absent` check on that text passes even when the text is on screen. OCR can read a capital I as a lower-case l, so pick text that does not depend on that letter.
-	- Mark the script `"synthetic": true` only when it records a fixture, never for a real site.
-
-	[reference.md](reference.md#scene-script) lists every field and action.
+3. Adapt `$SKILL/fixture/sample.json` as `scenes.json`. See [scene fields and actions](reference.md#scene-script).
+	- Aim for 3 to 6 scenes. Give each a descriptive `id`, one step and a visible result.
+	- In `say`, describe the action to the viewer. Aim for 20 to 45 words total. Skip code details.
+	- Set up off camera with `open` and `ready`. Show each user click. Pair a real wait with `wait_for` and `wait_text`.
+	- Choose distinctive, visible English text for `expect` and `absent`. OCR can confuse I with l. It can miss non-English text and symbols, making an absence check pass incorrectly.
+	- Set `"synthetic": true` only for fixtures.
 
 4. Make the video.
 
@@ -51,16 +36,10 @@ If none fits, say so and send screenshots instead.
 	bash "$SKILL/scripts/make_video.sh" scenes.json out/change.mp4 "$(git rev-parse --short HEAD)"
 	```
 
-	It writes `change.mp4`, captions in `change.srt`, a poster in `change.jpg`, six frames in `change.sheet.jpg`, and the check results in `change.verify.json`. The script exits with 1 when a check fails.
+5. Check `out/change.verify.json`. Fix failed scenes and repeat step 4. Never weaken the checks. For a short hold, shorten `say` or split the scene.
 
-5. Fix every failed check, then run step 4 again. A failure names the scene and the second. Change the scene script, not the checks. For example, if a hold is too short, shorten `say` or split the scene.
+6. Inspect `out/change.sheet.jpg` and each click in `out/change.work/timeline.json`. Extract each frame with `ffmpeg -ss <t> -i out/change.mp4 -frames:v 1 f.png`. Cut or reshoot any frame with credentials, private data, unintended errors or a half-loaded page.
 
-6. Look at the frames before you share the video. Open `change.sheet.jpg`. Pull a frame at each click time from `change.work/timeline.json` with `ffmpeg -ss <t> -i change.mp4 -frames:v 1 f.png`, and look at it. Cut or reshoot anything that shows a password, an email address, private data, an error you did not mean to show, or a half-loaded page.
+7. Attach the MP4 and captions to the chat or PR Evidence. Include the commit SHA, the path you proved and any limits. Check the source path in the MP4 metadata for private details. Keep the video and work directory out of git. Delete the work directory when done.
 
-7. Share the video. Attach `change.mp4` and `change.srt` to the pull request or the chat. In a pull request, put the video in the Evidence section that the `pr-description` skill sets up. Say what the video proves and what it does not prove. A smooth run proves only the path it shows. The recording keeps the page's Content-Security-Policy, so a control that the page's own policy blocks stays blocked in the video. Put the commit SHA in your message. The video has the SHA in its metadata, not on screen. The comment tag stores `source=` plus only the scheme, host, and path of `base_url`. Userinfo, query, and fragment are left out, so a token in the URL is not written into the file. Do not commit the video or the `change.work/` folder. Delete the folder when you are done.
-
-8. Confirm that it plays with sound. Play it in the user's player, or ask the user to play it. Your message that shares the video must say one of two things: that you played it with sound, and in which player, or that you could not confirm playback. In the second case, give the measured loudness from `verify.json`.
-
-## Voices
-
-The default voice is Kokoro `af_heart`. It runs on the CPU, needs no key, and has Apache-2.0 weights. To use another Kokoro voice, set `voice` in the scene script. Paid voices, such as OpenAI or ElevenLabs, need their own API key and a change to `scripts/tts.py`. This skill ships no code for them.
+8. Play the video with sound in the user's player or ask them to play it. When sharing, name the player you confirmed or say playback is unconfirmed and give the measured loudness from `out/change.verify.json`.

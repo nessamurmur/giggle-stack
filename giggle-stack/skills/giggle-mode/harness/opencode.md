@@ -1,6 +1,6 @@
 # pstack in OpenCode
 
-pstack skills use Cursor names. In OpenCode, read this file once per session in place of pstack's Claude Code adapter (`docs/harness/claude-code.md`), and skip that adapter where a pstack skill points at it. Map each Cursor name in a skill with the tables below. `<pstack>` means the folder two levels above poteto-mode's base directory, which holds `skills/` and `agents/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
+Read this adapter once per session in place of pstack's Claude Code adapter. Resolve `<pstack>` two levels above poteto-mode's directory. Report and omit unmapped fields. Respect each tool's schema.
 
 ## Tools
 
@@ -9,7 +9,7 @@ pstack skills use Cursor names. In OpenCode, read this file once per session in 
 | `Task` | The `subagent` tool. |
 | `AskQuestion` | The `question` tool. |
 | Open a todolist, or copy steps into the todolist tool | Keep the list in your reply and update it at each phase. |
-| Run another pstack skill (`/<name>` or "the **name** skill") | Load it with the `skill` tool by ID. Hidden skills still load by ID. If one does not, read `<pstack>/skills/<name>/SKILL.md`. When you tell the user to type it, write `/<name>`. giggle-stack's plugin adds a command for each skill. |
+| Run another pstack skill (`/<name>` or "the **name** skill") | Load it with the `skill` tool by ID. Hidden skills still load by ID. If one does not, read `<pstack>/skills/<name>/SKILL.md`. For commands a user can type, follow the [command map](../../../pstack-commands.json). |
 | `Grep`, `Glob` | The `glob` tool, or `shell` with `rg`. |
 
 ## Subagent fields
@@ -30,8 +30,6 @@ pstack skills use Cursor names. In OpenCode, read this file once per session in 
 
 ## Models
 
-OpenCode's `subagent` tool takes an agent, not a model. `/setup-giggle-stack` writes one agent per role, and a rule that names them.
-
 | Cursor | OpenCode |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | Never pass a slug. Spawn the role's agent from the rule below. |
@@ -42,7 +40,7 @@ OpenCode's `subagent` tool takes an agent, not a model. `/setup-giggle-stack` wr
 
 ## setup-pstack
 
-Don't run `setup-pstack` in OpenCode. It detects only Cursor's models. Run `/setup-giggle-stack`, which writes the role agents and the rule above.
+Use `/setup-giggle-stack` to write OpenCode agents and model rules.
 
 ## Paths
 

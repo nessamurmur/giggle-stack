@@ -1,6 +1,6 @@
 ---
 name: recall
-description: "Use for /recall. Runs pstack's recall skill with giggle-stack's rules. Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief."
+description: "Use for /recall. Summarize where work stands using your recent chats, live state, reports, fixes and incidents."
 disable-model-invocation: true
 ---
 

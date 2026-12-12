@@ -1,6 +1,6 @@
 ---
 name: ketchup
-description: "Use for /ketchup. Runs pstack's ketchup skill with giggle-stack's rules. Catch the user up on what changed in this chat since their last message, in plain words and small visuals."
+description: "Use for /ketchup. Summarize what changed in this chat since the user's last message with plain words and small visuals."
 disable-model-invocation: true
 ---
 

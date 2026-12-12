@@ -1,6 +1,6 @@
 ---
 name: automate-me
-description: "Use for /automate-me. Runs pstack's automate-me skill with giggle-stack's rules. Drafts or revises a personal -mode skill via create-skill + unslop, optionally pulling fresh evidence from recent transcripts."
+description: "Use for /automate-me. Draft or revise a personal -mode skill with create-skill and unslop. Use recent transcripts if needed."
 disable-model-invocation: true
 ---
 

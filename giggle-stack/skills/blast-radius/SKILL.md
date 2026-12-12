@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: "Use for /blast-radius. Runs pstack's blast-radius skill with giggle-stack's rules. Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up."
+description: "Use for /blast-radius. Find what could break outside the diff and run the code to check the assumption that makes the change safe."
 disable-model-invocation: true
 ---
 

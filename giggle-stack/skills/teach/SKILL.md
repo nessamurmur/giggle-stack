@@ -1,6 +1,6 @@
 ---
 name: teach
-description: "Use for /teach. Runs pstack's teach skill with giggle-stack's rules. Explain a body of work plainly so a person actually understands it."
+description: "Use for /teach. Explain how a change or subsystem works and why it works that way."
 disable-model-invocation: true
 ---
 

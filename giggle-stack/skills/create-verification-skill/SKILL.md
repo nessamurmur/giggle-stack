@@ -1,6 +1,6 @@
 ---
 name: create-verification-skill
-description: "Use for /create-verification-skill. Runs pstack's create-verification-skill skill with giggle-stack's rules. Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform."
+description: "Use for /create-verification-skill. Create a skill in this repo that drives the app as a user would."
 disable-model-invocation: true
 ---
 

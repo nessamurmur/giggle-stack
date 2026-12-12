@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for /how. Runs pstack's how skill with giggle-stack's rules. Explains subsystem architecture, runtime flow, onboarding mental models."
+description: "Use for /how. Explain a subsystem's architecture and trace how it runs."
 disable-model-invocation: true
 ---
 

@@ -2,6 +2,13 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.12.2
+
+- Shorter skill descriptions and guides keep the same command names and pstack routes.
+- The PR template includes a before-and-after diff. The [writing trial](evals/no-prose-2026-12/RESULTS.md) led us to remove the separate examples catalogue.
+- The video recorder rejects an explicit empty `expect` list and names the scene to fix. Scenes can still omit the field.
+- Reply-only verification runs now start Claude Code without tools.
+
 ## 0.12.1
 
 - When Mermaid support is uncertain or a reader sees code, Giggle Mode now asks for an embedded picture. Text-only replies get a short trace. The [diagram check](evals/collaboration/DIAGRAMS.md) previews a saved answer at two widths.

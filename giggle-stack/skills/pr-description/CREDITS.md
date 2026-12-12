@@ -2,9 +2,9 @@
 
 The `pr-description` skill adapts the [`pr` skill](https://github.com/mattpocock/skills) by Matt Pocock (`skills/engineering/pr`, MIT, copyright (c) 2026 Matt Pocock).
 
-The menu of Summary visuals in [examples.md](examples.md) comes from the [`show-me` skill](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) by Dex Horthy at HumanLayer (MIT, copyright (c) 2026 HumanLayer). Matt Pocock's `pr` skill reproduces it, and so does this skill.
+The Summary format comes from the [`show-me` skill](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) by Dex Horthy at HumanLayer (MIT, copyright (c) 2026 HumanLayer).
 
-Changes from the originals: the sections are Why, Summary, Evidence, and Risk. "Merge danger", "door", and "blast radius" are replaced by "Risk", "Can we undo it?", and "What it affects". The Summary catalogue moved to a reference file. The skill adds rules for repo templates, brevity, and the "Not verified" case.
+This adaptation uses Why, Summary, Evidence and Risk. It adds rollback and impact questions, a sample diff and guidance on repo templates, brevity and missing verification.
 
 Both upstream licences are MIT. Their notices:
 

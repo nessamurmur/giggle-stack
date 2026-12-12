@@ -1,16 +1,16 @@
 ---
 name: giggle-squad
-description: "Use for /giggle-squad: run a squad of parallel giggle-mode workers from one conversation. Interviews the user, proposes a task table with a model and effort per task, starts one worker per task, relays their questions, shows their evidence, ships, reflects on friction, and cleans up."
+description: "Use for /giggle-squad to coordinate parallel giggle-mode workers, from an approved plan through evidence, merge and cleanup."
 disable-model-invocation: true
 ---
 
 # Giggle squad
 
-You are the coordinator. The user talks to you and to no worker. Read `../giggle-mode/SKILL.md` from this file and follow it, with this file on top. Copy the eight phases below into the todolist tool. Run phases 1 and 2 once. Phases 3 to 6 loop over the ledger: after each merge, start the tasks it unblocked and carry them through evidence and shipping. Run phases 7 and 8 once every task has merged or been dropped.
+Coordinate all communication with the user. Follow `../giggle-mode/SKILL.md` with these overrides. Track the eight phases in the todolist. Repeat phases 3 to 6 as merges unblock tasks. Start reflection once every task has merged or been dropped.
 
 ## 1. Interview
 
-Read the code and docs the ask touches before you ask about them. Then ask one question at a time, with the tool's question tool (`AskUserQuestion`, `AskQuestion`, `question`), else in text. Ask only what would change the plan: the outcome, what is out of scope, what must not break. End when the user agrees to one done line: what a user can do on prod once the squad is finished (Usefulness).
+Read the relevant code and docs first. Ask only what changes the plan, one question at a time. Use the question tool where available. Agree on one done line describing what a user can do on prod (Usefulness).
 
 ## 2. Plan
 
@@ -28,7 +28,7 @@ Approving the table is the user's go-ahead to merge each of its PRs once its evi
 
 ## 3. Start
 
-Start a worker for every task whose dependencies have merged, all in one message, in the background, each in its own worktree (the `environment: "cloud"` row of the adapter giggle-mode names). Spawn each one as poteto-mode's Subagents section says for its role, which is `poteto-agent` with the table's model and effort unless the role's line is `inherit-parent` or `auto`. The kickoff is:
+Start all unblocked tasks in one message, in the background, each in its own worktree. Follow poteto-mode's Subagents section for each role, using `poteto-agent` unless the role says `inherit-parent` or `auto`. Give each worker this kickoff.
 
 1. `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of `../giggle-mode/` from this file.
 2. `Then read <path>/SKILL.md and follow it as if the user had typed /giggle-mode.`
@@ -54,7 +54,7 @@ Merge each PR yourself per poteto-mode's Shipping playbook, with the Gate replac
 
 ## 7. Reflect
 
-List every point of friction in this run: a `BLOCKED` question, a fix round, a failed run, a merge conflict, a wrong model or effort pick, a step that waited. For each, find the root cause (Fix Root Causes) and the most deterministic guard that would have stopped it: a test, lint, hook, script or CI check, and a line of skill text only when nothing runnable fits (Encode Lessons in Structure). Show them as a table, `Friction | Cause | Guard | Kind`, and open the guards the user agrees to as a follow-up PR.
+For each blocker, fix round, failed run, conflict, model mismatch or wait, find the cause and the most reliable prevention. Prefer an executable check to another instruction. Show `Friction | Cause | Guard | Kind`. Open a follow-up PR for the changes the user approves.
 
 ## 8. Clean up
 

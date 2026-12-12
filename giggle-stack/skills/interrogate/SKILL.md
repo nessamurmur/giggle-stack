@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "Use for /interrogate. Runs pstack's interrogate skill with giggle-stack's rules. Adversaries try to break a change or design, and only findings proven by a run survive."
+description: "Use for /interrogate. Have reviewers try to break a change or design. Report only findings they reproduce."
 disable-model-invocation: true
 ---
 

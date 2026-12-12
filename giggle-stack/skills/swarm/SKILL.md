@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "Use for /swarm. Runs pstack's swarm skill with giggle-stack's rules. Fan out N parallel workers, drain them, and return one report."
+description: "Use for /swarm. Run workers in parallel and combine their results in one report."
 disable-model-invocation: true
 ---
 
