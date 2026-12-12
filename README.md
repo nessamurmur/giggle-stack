@@ -56,7 +56,7 @@ Our pager times out. Should we move the call so the next order event retries it?
 
 The [walkthrough](giggle-stack/skills/walk-me-through/SKILL.md) starts with what a customer could experience. It points to the code behind that result and shows what would change the advice. A direct lookup stays short. [How we check collaboration](evals/collaboration/PREREG.md) explains the follow-up.
 
-In giggle-mode, this local workflow takes over ordinary explanations from pstack's teach, how and why. You can still invoke those upstream skills explicitly. The rest of the pstack dependency stays in place.
+Giggle-mode uses the local workflow for ordinary explanations. You can still invoke pstack's teach, how and why explicitly. Investigations can still use upstream history checks. See the [worked example and pilot results](evals/collaboration/RESULTS.md).
 
 ```text
 /go-deep

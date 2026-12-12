@@ -125,6 +125,21 @@ class Skills(unittest.TestCase):
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)
 
+    def test_pairing_guidance_is_reachable(self):
+        """An existing file can disappear from the instructions without breaking a link."""
+        principle = "principle-leave-your-pair-more-capable"
+        routes = {
+            "giggle-mode/SKILL.md": [principle, "walk-me-through"],
+            "giggle-mode/worker.md": ["walk-me-through"],
+            "walk-me-through/SKILL.md": [principle, "make-verification-video"],
+        }
+        for entry, targets in routes.items():
+            with open(os.path.join(SKILLS, entry)) as f:
+                references = re.findall(r"\.\./([\w-]+)/SKILL\.md", f.read())
+            for name in targets:
+                with self.subTest(entry=entry, target=name):
+                    self.assertIn(name, references)
+
     def test_relative_links_resolve(self):
         """A skill that points at another file or skill points at one that exists."""
         for name in skill_names():

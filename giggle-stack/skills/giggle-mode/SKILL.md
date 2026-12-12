@@ -26,7 +26,7 @@ After **Experience First** under Core, apply these local principles.
 - **Usefulness.** For planning and slicing work, read `../principle-usefulness/SKILL.md`. Ship one useful change first.
 - **Leave your pair more capable.** For consequential choices and handoffs, read `../principle-leave-your-pair-more-capable/SKILL.md`. Lead with the consequence. Name the principle or skill you used where you explain what it changed. A request for just the answer takes priority over a report.
 
-For a walkthrough, architecture drawing or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Honor an explicit request for an upstream skill. Keep investigations and worker evidence separate from the explanation a person sees.
+For a walkthrough, architecture drawing or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Keep upstream investigation steps for diagnosing bugs. Honor explicit requests for an upstream skill.
 
 ## Gate
 
@@ -36,7 +36,9 @@ Show the answer, don't assert it. For a UI or CLI change, the proof is a video f
 
 ## Worker
 
-giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder. If the agent cannot read that folder (a cloud agent without giggle-stack), paste in place of that line the bodies of `worker.md`, this file's Gate, the `pr-description` template, and `principle-usefulness`. Follow poteto-mode for the rest of the kickoff and how you spawn agents.
+giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder.
+
+If the agent cannot read that folder, replace the line with `worker.md`, this file's Gate, the `pr-description` template and `principle-usefulness`. For a walkthrough, include `walk-me-through` and `principle-leave-your-pair-more-capable` too. Follow poteto-mode for the rest of the kickoff.
 
 ## PR body
 

@@ -2,9 +2,11 @@
 
 Start with a decision you would change in review. A pstack file can contain several decisions. Several files can describe the same one.
 
-## Current experiment
+## Current experiments
 
-Try [Model the decision and its effects](domain-effects/rule.md) on the [pickup desk](domain-effects/PREREG.md). The draft is outside the plugin. The shipped mode still loads the pinned pstack.
+The [collaboration pilot](collaboration/RESULTS.md) compared two walkthroughs. Giggle-mode now owns explanations through [walk-me-through](../giggle-stack/skills/walk-me-through/SKILL.md). The upstream commands remain available. Recheck the archived evidence with `./eval replay collaboration` whenever you change the advice. To check actual routing without buying another pair, inspect the next ordinary walkthrough with permission. Record the skill files the agent read, the choice they affected and what the reader could do next. Keep the live comparison closed.
+
+The recurring comparison still targets [Model the decision and its effects](domain-effects/rule.md) on the [pickup desk](domain-effects/PREREG.md). That draft is outside the plugin. The shipped mode still loads the pinned pstack.
 
 The [Elixir pair](allocation-2026-12/RESULTS.md) showed two working pure functions. It gave us no way to tell who owned an effect. The next question is whether the agent can prevent a duplicate page **and** let us replay why it chose to page someone, without contacting a pager.
 
