@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: "Use for /reflect. Runs pstack's reflect skill with giggle-stack's rules. Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill."
+description: "Use for /reflect. Turn lessons from this conversation into edits to existing skills."
 disable-model-invocation: true
 ---
 

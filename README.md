@@ -10,11 +10,11 @@ The official `pstack` plugin. pstack holds `poteto-mode` and `unslop`. giggle-st
 
 ## Install
 
-Install pstack from the Cursor marketplace, and leave it installed:
-
-```text
-/add-plugin pstack
-```
+- **Claude Code**. Run `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`. This includes the pinned pstack.
+- **Codex**. Run `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack` and `codex plugin add pstack@giggle-stack`. Codex needs both commands.
+- **Cursor**. Run `/add-plugin pstack` and [import giggle-stack](#cursor-team-marketplace).
+- **OpenCode**. Follow [the local setup](#opencode).
+- **Antigravity CLI**. From a local clone, run `agy plugin install ./giggle-stack`. Giggle Mode also needs pstack.
 
 Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`, which only knows Cursor's models. It picks a model and reasoning budget for each pstack role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack and the hook's `python3` are in place, says when cursor-team-kit is still installed, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
 
@@ -24,6 +24,8 @@ giggle-stack is tested on one pstack. The pstack entry in `.claude-plugin/market
 
 - **Claude Code** installs pstack from this marketplace, at the pinned commit, when you install giggle-stack. Uninstall `pstack@cursor-plugins` if you have it, or both copies load.
 - **Cursor** has no way to pin a plugin version, so `/add-plugin pstack` installs the newest. A weekly CI job fails when cursor/plugins ships a pstack newer than the pin, so the gap shows up.
+
+### Cursor team marketplace
 
 Import this repo as a Team Marketplace (Teams or Enterprise). On Enterprise, a team admin does this.
 
@@ -144,11 +146,11 @@ A hook enforces it. The hook runs when an agent calls `gh pr create`, `gh pr edi
 | Cursor cloud agents | Unconfirmed. | Use the project hook below. Cloud agents run hooks from the repository's `.cursor/hooks.json`. |
 | OpenCode | Loads from the `skills` folders in `opencode.jsonc`. | `giggle-stack/opencode/index.js` runs it before shell calls and PR or MR tool calls. |
 
-Install in Antigravity CLI from a local clone with `agy plugin install ./giggle-stack` (alongside `pstack`). Install in Claude Code with `/plugin marketplace add nessamurmur/giggle-stack`, then `/plugin install giggle-stack@giggle-stack`, which also installs the pinned pstack. Install in Codex with `codex plugin marketplace add nessamurmur/giggle-stack`, then `codex plugin add giggle-stack@giggle-stack` and `codex plugin add pstack@giggle-stack`, which installs the pinned pstack. Codex installs no dependencies, so pstack takes its own command. Install in OpenCode as [OpenCode](#opencode) says. The hook blocks a body that skips the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) or the undo answer, or that links to an agent conversation, in Antigravity CLI, Claude Code, Codex, and OpenCode. The marketplace installs and the Cursor hook are untested.
+See [Install](#install) for each tool. The marketplace installs and Cursor hook remain unverified.
 
 To turn the hook off, set `PR_DESCRIPTION_HOOK=off` in the environment. To see why the hook allowed a call it could not read, set `PR_DESCRIPTION_HOOK_LOG` to a file path.
 
-The hook does not check `gh api` calls. It checks that the H2 headings (## Why, ## Summary, ## Evidence, ## Risk) and the undo answer exist, not that the content is good.
+Review the content yourself. The hook skips `gh api` calls.
 
 ### When the hook is not available
 
@@ -226,7 +228,6 @@ giggle-stack/skills/make-verification-video/scripts/timing.json
 giggle-stack/skills/make-verification-video/scripts/tts.py
 giggle-stack/skills/make-verification-video/scripts/verify.py
 giggle-stack/skills/pr-description/SKILL.md
-giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-leave-your-pair-more-capable/SKILL.md
 giggle-stack/skills/principle-leave-your-pair-more-capable/agents/openai.yaml
@@ -263,6 +264,7 @@ evals/MIGRATION.md
 evals/domain-effects/
 evals/allocation-2026-12/
 evals/ablation-2026-12/
+evals/no-prose-2026-12/
 evals/giggle-squad-2026-12/
 evals/giggle-squad-v2-2026-12/
 evals/pstack-baseline-2026-12/

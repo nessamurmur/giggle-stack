@@ -1,6 +1,6 @@
 ---
 name: maintain-verification-skill
-description: "Use for /maintain-verification-skill. Runs pstack's maintain-verification-skill skill with giggle-stack's rules. Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one PR of proven corrections."
+description: "Use for /maintain-verification-skill. Review the verification skill and feature map in parallel. Drive every feature in one live session and open at most one PR with proven fixes."
 disable-model-invocation: true
 ---
 

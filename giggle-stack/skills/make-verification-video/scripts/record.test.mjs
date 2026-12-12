@@ -130,6 +130,18 @@ function ffmpegFrame(video, t, vf) {
   });
 }
 
+test('an explicit empty expect cannot skip the screen check', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-scenes-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const script = path.join(dir, 'scenes.json');
+  fs.mkdirSync(path.join(dir, 'vo'));
+  fs.writeFileSync(path.join(dir, 'vo', 'durations.json'), JSON.stringify({ save: [0.4] }));
+  for (const expect of [[], 'Saved', [' '], [42]]) {
+    fs.writeFileSync(script, JSON.stringify({ scenes: [{ id: 'save', say: 'Save.', expect }] }));
+    await assert.rejects(main(script, dir), /save.*expect.*non-empty array/);
+  }
+});
+
 async function recordPage(pageName, options) {
   const app = path.resolve(new URL('../fixture/app/', import.meta.url).pathname);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvv-rec-'));

@@ -1,6 +1,6 @@
 ---
 name: poteto-help
-description: "Use for /poteto-help: guides users through setup, /giggle-mode, and picking the command, playbook, or principle for a task. Runs pstack's poteto-help with giggle-stack's rules, so it names giggle-stack's commands."
+description: "Use for /poteto-help. Guide users through setup, /giggle-mode and choosing a giggle-stack command, playbook or principle."
 disable-model-invocation: true
 ---
 

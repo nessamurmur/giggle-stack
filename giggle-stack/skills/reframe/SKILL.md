@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: "Use for /reframe. Runs pstack's reframe skill with giggle-stack's rules. Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them."
+description: "Use for /reframe. Teach terms from this field and related fields, then use them to rewrite the user's description."
 disable-model-invocation: true
 ---
 

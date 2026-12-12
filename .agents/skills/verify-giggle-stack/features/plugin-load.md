@@ -15,16 +15,9 @@ When Claude Code starts with giggle-stack installed, every skill under `giggle-s
 
 ## Driving it with verify.sh
 
-Preconditions:
-
-- `verify.sh doctor` passes. Doctor covers `load-validate`.
-
-- **Load.** Run `RUN_ID=<id> $V claude load "Reply with OK." ""`. The summary's plugin section has a line starting with `giggle-stack@inline` and ending with this repo's `giggle-stack` path. No `giggle-stack@giggle-stack` line appears.
-- **Commands.** Compare the summary's slash command section with `ls giggle-stack/skills`. Each folder appears once, as `giggle-stack:<folder>`.
-- **Proof.** Keep `load.summary.txt` and `load.jsonl`. The init event in the `.jsonl` file is the source.
+Run `$V claude load "Reply with OK." ""`. Keep `load.summary.txt` and `load.jsonl`. Inspect the init event if the drive fails.
 
 ## Gotchas
 
 - Every drive's summary shows the same plugin and command sections, so a hook or skill drive covers this too.
-- An empty third argument (`""`) means no tools are allowed. That suits a reply-only prompt.
 - A slash command that is listed has not necessarily been run. To prove a skill does what it says, use that skill's own feature file.

@@ -1,29 +1,29 @@
 ---
 name: setup-giggle-stack
-description: Set up giggle-stack on this machine, in Claude Code, Cursor or OpenCode. Picks a model for each pstack role from the models this tool can use, checks that pstack and the PR hook's python3 are in place and that cursor-team-kit is no longer needed, and offers make-verification-video's one-time install. Use for /setup-giggle-stack, "set up giggle-stack", or "configure giggle-stack".
+description: "Use for /setup-giggle-stack or to configure giggle-stack. Check pstack and PR hooks, choose role models where supported and offer video setup."
 ---
 
 # Setup giggle-stack
 
-Use this in place of `/setup-pstack`, which only knows Cursor's models. Run it once per machine, and again after a pstack bump. Every step is safe to rerun. Do the steps in order, and end with the report in step 6.
+Run these steps in order on a new machine or after a pstack update.
 
 ## 1. Find pstack
 
-Find the visible `setup-pstack` skill. Its folder is next to pstack's other skills, the same anchor `/giggle-mode` uses to find `poteto-mode`. If it is missing, say how to install pstack, skip step 2, and go on with step 3:
+Find the visible `setup-pstack` skill. If missing, give the install command for this tool and skip to step 3.
 
-- Claude Code: `/plugin install giggle-stack@giggle-stack` installs the pinned pstack with it.
-- Cursor: `/add-plugin pstack`.
-- OpenCode: the clone steps in giggle-stack's README, under OpenCode.
-- Codex: `codex plugin add pstack@giggle-stack` installs the pinned pstack from giggle-stack's marketplace. Codex installs no dependencies, so pstack takes its own command.
-- Antigravity CLI: pstack ships no plugin for it. Say that `/giggle-mode` needs pstack and won't run here until it has one.
+- Claude Code. `/plugin install giggle-stack@giggle-stack` includes the pinned pstack.
+- Cursor. `/add-plugin pstack`.
+- OpenCode. Follow the clone steps under OpenCode in giggle-stack's README.
+- Codex. Install pstack separately with `codex plugin add pstack@giggle-stack`.
+- Antigravity CLI. Explain that `/giggle-mode` requires pstack, which lacks a plugin here.
 
 In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `pstack@cursor-plugins` as well as `pstack@giggle-stack`, both copies load and the unpinned one can win. Tell the user to run `/plugin uninstall pstack@cursor-plugins`. Don't run it yourself.
 
 ## 2. Models
 
-pstack's skills give each subagent the model its role names in a rule file, and this step writes that file. Skip it in Codex with one line, since Codex can't give a subagent its own model, and in Antigravity CLI, since pstack doesn't run there.
+Skip this step in Codex and Antigravity CLI. Say why. Codex uses the session model and Antigravity lacks pstack.
 
-**Roles.** pstack's role names and its defaults, in Cursor slugs. Keep the names exactly, since pstack's skills look them up.
+Use these exact role names.
 
 | Role | Default |
 | --- | --- |
@@ -80,17 +80,15 @@ The budget line is `large (xhigh)`, `medium (high)` or `small (medium)`.
 
 ## 3. cursor-team-kit
 
-giggle-stack ships `deslop`, `control-ui` and `control-cli`, the three cursor-team-kit skills that poteto-mode names, so `/giggle-mode` does not need cursor-team-kit. If cursor-team-kit is installed, say that giggle-stack no longer needs it and that while both are installed, two copies of each of those skills load. Don't remove it yourself, since the user may use its other skills.
-
-In OpenCode, it is installed when `opencode.jsonc` lists its `skills` folder. Say to remove that entry. Until then giggle-stack's copies win, since its folder comes last.
+If cursor-team-kit is installed, report duplicate copies of `deslop`, `control-ui` and `control-cli`. Leave it installed. In OpenCode suggest removing its skills entry from `opencode.jsonc`.
 
 ## 4. PR body hook
 
-The hook that checks PR bodies runs `python3`. Run `python3 --version`. If it fails, say that the hook can't run, so every PR body goes unchecked, until Python 3 is installed. In Codex, also tell the user to open `/hooks` and trust giggle-stack's hook once, since Codex skips a hook until it is reviewed.
+Run `python3 --version`. If it fails, explain that PR bodies go unchecked until Python 3 is installed. In Codex, ask the user to review and trust the giggle-stack hook in `/hooks`.
 
 ## 5. Verification videos
 
-`/giggle-mode`'s Gate proves a change to an app's UI with a video from `make-verification-video`, which needs a one-time install. Other changes need no video. It runs on Linux (Debian or Ubuntu) only. Skip this step on other systems, and say that the Gate will name other evidence there.
+Skip this step outside Linux. Explain that the Gate accepts other evidence there.
 
 On Linux, offer once: "Want me to install or check what verification videos need? It sets up Playwright, a local voice model, ffmpeg and tesseract, and skips what is already done." On yes, run `bash setup.sh` from the `make-verification-video` skill's folder (`../make-verification-video/` from this file) and report its last line, `Ready in ...` or `Not ready. Missing: ...`. Only `Ready` counts as installed. On no, say that video readiness was not checked.
 

@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "Use for /arena. Runs pstack's arena skill with giggle-stack's rules. Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it."
+description: "Use for /arena. Run the same task in parallel and combine the strongest parts of the results."
 disable-model-invocation: true
 ---
 

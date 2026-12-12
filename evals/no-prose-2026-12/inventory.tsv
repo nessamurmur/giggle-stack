@@ -1,0 +1,81 @@
+file	group	before	after	trial_opens	claims
+.agents/skills/prove-pr-hook-parser/SKILL.md	maintainer	7392	3058	-	C generated forms, internals and repeated regression cases. E Bash oracle. J scope limits, diagnosis, rerun and update policy.
+.agents/skills/verify-giggle-stack/SKILL.md	maintainer	6350	2011	-	C run layout, flags, helper list. E private dirs, plugin path, empty tools and commands. J live proof, cost, evidence and cleanup.
+.agents/skills/verify-giggle-stack/features/README.md	maintainer	2473	1016	-	C repeated setup and verdicts. E recipe titles, order and index. J coverage limits.
+.agents/skills/verify-giggle-stack/features/go-deep.md	maintainer	1590	1221	-	C repeated questions. E no tools. J rewrite and stop.
+.agents/skills/verify-giggle-stack/features/opencode-plugin.md	maintainer	1574	1268	-	C stale command list. E mock behavior. J live gap and isolation.
+.agents/skills/verify-giggle-stack/features/plugin-load.md	maintainer	1650	1120	-	C manual command comparison. E checkout, command set and empty tools. J load versus behavior.
+.agents/skills/verify-giggle-stack/features/pr-body-hook.md	maintainer	4086	2315	-	C repeated prompt and headings. E shared command. J verdicts, allowed unreadable input and permission limits.
+.agents/skills/verify-giggle-stack/fixtures/good-body.md	excluded	203	203	-	Fixture
+.agents/skills/verify-giggle-stack/fixtures/no-undo-body.md	excluded	146	146	-	Fixture
+CHANGELOG.md	excluded	13212	13658	-	Archive
+CONTRIBUTING.md	maintainer	2914	1749	-	C CI narration. E manifest, version, doc and pin checks. J local commands, upstream gate and license boundary.
+README.md	maintainer	21331	20971	-	C repeated install and hook text. E layout, command and link checks. J installation, limits and no-hook fallback.
+evals/MIGRATION.md	maintainer	6480	6480	-	E quota guard. J migration decisions, rollout, scheduling and review.
+evals/PILOT.md	maintainer	12581	12581	-	J spending limits, study design, language selection and human review.
+evals/README.md	maintainer	8471	8471	-	J operator recipes, local evidence and historical interpretation.
+evals/ablation-2026-12/INVENTORY.md	excluded	6334	6334	-	Archive
+evals/ablation-2026-12/PREREG.md	excluded	5872	5872	-	Archive
+evals/ablation-2026-12/RESULTS.md	excluded	5631	5631	-	Archive
+evals/allocation-2026-12/Money-LICENSE.md	excluded	1059	1059	-	Archive
+evals/allocation-2026-12/PREREG.md	excluded	2860	2860	-	Archive
+evals/allocation-2026-12/RESULTS.md	excluded	3294	3294	-	Archive
+evals/collaboration/DIAGRAMS.md	maintainer	3231	3231	-	J operator checks for graph fidelity, rendering and readability.
+evals/collaboration/PREREG.md	excluded	6207	6207	-	Archive
+evals/collaboration/RESULTS.md	excluded	5269	5269	-	Archive
+evals/collaboration/desk-source.md	excluded	170	170	-	Fixture
+evals/domain-effects/PREREG.md	excluded	3726	3726	-	Archive
+evals/domain-effects/rule.md	maintainer	911	911	-	J unpublished advice under study. Freeze the input.
+evals/giggle-squad-2026-12/PREREG.md	excluded	7032	7032	-	Archive
+evals/giggle-squad-2026-12/RESULTS.md	excluded	10041	10041	-	Archive
+evals/giggle-squad-v2-2026-12/PREREG.md	excluded	9607	9607	-	Archive
+evals/giggle-squad-v2-2026-12/RESULTS.md	excluded	8024	8024	-	Archive
+evals/pstack-baseline-2026-12/PREREG.md	excluded	4967	4967	-	Archive
+evals/pstack-baseline-2026-12/RESULTS.md	excluded	7618	7618	-	Archive
+evals/routing-2026-12/PREREG.md	excluded	6093	6093	-	Archive
+evals/routing-2026-12/RESULTS.md	excluded	4290	4290	-	Archive
+giggle-stack/opencode/commands/giggle-mode.md	shipped	609	367	-	E command and argument forwarding. J tool selection, load order.
+giggle-stack/opencode/commands/giggle-squad.md	shipped	648	362	-	E command and argument forwarding. J tool selection, load order.
+giggle-stack/opencode/commands/go-deep.md	shipped	194	194	-	E command and argument forwarding. J tool selection.
+giggle-stack/opencode/commands/pr-description.md	shipped	181	181	-	E command and argument forwarding. J tool selection.
+giggle-stack/opencode/commands/setup-giggle-stack.md	shipped	185	185	-	E command and argument forwarding. J tool selection, load order.
+giggle-stack/skills/arena/SKILL.md	shipped	339	256	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/automate-me/SKILL.md	shipped	388	305	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/blast-radius/SKILL.md	shipped	437	314	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/bro/SKILL.md	shipped	287	214	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/control-cli/CREDITS.md	excluded	1711	1711	0	Attribution
+giggle-stack/skills/control-cli/SKILL.md	shipped	4334	4334	0	J upstream terminal workflow, examples, waits, credentials and cleanup.
+giggle-stack/skills/control-ui/CREDITS.md	excluded	1709	1709	0	Attribution
+giggle-stack/skills/control-ui/SKILL.md	shipped	4812	4812	0	J upstream browser selection, interaction, privacy and cleanup.
+giggle-stack/skills/correct/SKILL.md	shipped	324	282	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/create-verification-skill/SKILL.md	shipped	458	323	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/deslop/CREDITS.md	excluded	1560	1560	0	Attribution
+giggle-stack/skills/deslop/SKILL.md	shipped	719	719	0	J upstream review and scope limits.
+giggle-stack/skills/giggle-mode/SKILL.md	shipped	4723	3901	0	C hook details. E dependency paths, local overrides. J first read, pairing, worker fallback, approval and author proof.
+giggle-stack/skills/giggle-mode/harness/opencode.md	shipped	5864	5354	0	C role setup and menu claim. E mapping coverage. J tool substitutions, isolation and skips.
+giggle-stack/skills/giggle-mode/pstack-command.md	shipped	2207	1523	0	C cache explanation, examples. E pin and routing. J local worker, diagram, PR and source-only edits.
+giggle-stack/skills/giggle-mode/worker.md	shipped	2651	2317	0	C second PR pointer. E kickoff and PR template. J operator, failure, handoff, escalation and deployment boundaries.
+giggle-stack/skills/giggle-squad/SKILL.md	shipped	5857	4950	0	C repeated role details. E playbook names. J interview, dependencies, approvals, branches, evidence, merge and cleanup.
+giggle-stack/skills/go-deep/SKILL.md	shipped	1555	1042	0	C scope repetition. E slash-only. J four questions, scope, rewrite and stop.
+giggle-stack/skills/how/SKILL.md	shipped	294	228	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/in-your-own-words/SKILL.md	shipped	395	291	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/interrogate/SKILL.md	shipped	349	287	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/ketchup/SKILL.md	shipped	348	288	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/maintain-verification-skill/SKILL.md	shipped	536	408	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/make-verification-video/SKILL.md	shipped	5778	2973	0	C install, metadata and output details. E setup, explicit expect, MP4 checks. J shots, narration, OCR limits, privacy and playback.
+giggle-stack/skills/make-verification-video/reference.md	shipped	13344	7112	0	C internals, constants, file list. E target and timing checks. J field reference, sync, fallback, policy and attribution.
+giggle-stack/skills/no-prose/SKILL.md	shipped	393	299	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/poteto-help/SKILL.md	shipped	394	302	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/pr-description/CREDITS.md	excluded	1995	1749	0	Attribution
+giggle-stack/skills/pr-description/SKILL.md	shipped	3650	2095	6	C repeated headings and undo labels. E hook, template diff. J scope, evidence, policy, rollback and impact. P extra Summary guidance.
+giggle-stack/skills/pr-description/examples.md	shipped	3084	0	0	P alternative visuals and sample PR. Remove with Summary block.
+giggle-stack/skills/principle-leave-your-pair-more-capable/SKILL.md	shipped	823	823	0	J consequence, decision, credit and pace.
+giggle-stack/skills/principle-usefulness/SKILL.md	shipped	1220	1220	0	J production slice, example and adoption signals.
+giggle-stack/skills/recall/SKILL.md	shipped	422	277	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/reflect/SKILL.md	shipped	346	253	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/reframe/SKILL.md	shipped	408	283	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/setup-giggle-stack/SKILL.md	shipped	8130	6578	0	C repeated install rationale. E role names and defaults. J detection, budgets, consent, file ownership and hook trust.
+giggle-stack/skills/swarm/SKILL.md	shipped	294	243	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/teach/SKILL.md	shipped	299	245	0	C repeated wrapper description. E route, pin, visibility. J trigger.
+giggle-stack/skills/walk-me-through/SKILL.md	shipped	1511	1511	0	E reachable routes. J history, examples, evidence, readable diagrams and fallback.
+giggle-stack/skills/why/SKILL.md	shipped	381	255	0	C repeated wrapper description. E route, pin, visibility. J trigger.

@@ -263,6 +263,12 @@ export async function main(scriptPath = process.argv[2], work = process.argv[3],
   work = path.resolve(work);
   const ahead = Number.isFinite(options.aheadMs) && options.aheadMs > 0 ? options.aheadMs : 0;
   const S = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
+  for (const { id, expect } of S.scenes) {
+    if (expect === undefined) continue;
+    if (!Array.isArray(expect) || !expect.length || !expect.every(s => typeof s === 'string' && s.trim())) {
+      throw new Error(`Scene '${id}': set expect to a non-empty array of visible text, such as ["Saved"]`);
+    }
+  }
   const durations = JSON.parse(fs.readFileSync(path.join(work, 'vo', 'durations.json'), 'utf8'));
   const home = process.env.MVV_HOME || path.join(os.homedir(), '.cache', 'make-verification-video');
   const { chromium } = await import(path.join(home, 'node_modules', 'playwright', 'index.mjs'));
