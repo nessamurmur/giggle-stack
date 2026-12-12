@@ -7,7 +7,7 @@ description: "Walks a teammate through a change, design decision, failure or arc
 
 Apply [Leave your pair more capable](../principle-leave-your-pair-more-capable/SKILL.md). Start with the decision your teammate faces. Read the relevant code. Use the history for intent. If you only know what the code does, say what you infer.
 
-Follow one concrete example. Change one fact that could reverse the advice. When cheap and safe, run both versions on the same input. Show the result, how to reproduce it and the limit of what you learned. Label a prediction as a prediction.
+Trace one example. For a choice, run both paths on the same input when safe and cheap. Show where they diverge and what the next step sees. Give a way to repeat the check. Mark predictions and limits.
 
 Choose the clearest way to share it.
 
