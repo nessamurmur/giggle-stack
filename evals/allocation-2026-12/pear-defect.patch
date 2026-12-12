@@ -1,0 +1,11 @@
+--- a/lib/money.ex
++++ b/lib/money.ex
+@@ -525,7 +525,7 @@
+ 
+     recipients =
+       shares
+-      |> Enum.sort_by(fn {index, _, remainder} -> {-remainder, index} end)
++      |> Enum.sort_by(fn {index, _, _} -> index end)
+       |> Enum.take(Kernel.abs(leftover))
+       |> MapSet.new(fn {index, _, _} -> index end)
+ 

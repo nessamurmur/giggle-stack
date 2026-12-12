@@ -1,5 +1,5 @@
 ---
-description: Follow poteto-mode plus Usefulness (giggle-stack)
+description: Follow poteto-mode with Usefulness and Leave your pair more capable (giggle-stack)
 ---
 
 Load the `giggle-mode` skill with the `skill` tool and follow it in full for this session.

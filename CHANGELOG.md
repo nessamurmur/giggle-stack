@@ -2,6 +2,12 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.12.0
+
+- Giggle Mode adds Leave your pair more capable. Lead with the consequence, point to the deciding code and explain when to reconsider. Keep lookups short.
+- `/walk-me-through` explains code, tradeoffs and architecture with checkable examples. Explicit `/teach`, `/how` and `/why` commands keep their pstack behavior.
+- `./eval` replays saved Elixir changes and collaboration examples. Only an explicit local run can start a guarded pair of subscription sessions. CI uses saved and simulated inputs.
+
 ## 0.11.0
 
 - Every pstack command in the `wrap` group now has its giggle-stack entry point: `/arena`, `/automate-me`, `/blast-radius`, `/bro`, `/correct`, `/create-verification-skill`, `/how`, `/in-your-own-words`, `/interrogate`, `/ketchup`, `/maintain-verification-skill`, `/no-prose`, `/recall`, `/reflect`, `/reframe`, `/swarm` and `/teach`, joining `/why` and `/poteto-help`. Each runs pstack's skill with giggle-stack's rules, so `/swarm`, `/arena` and `/interrogate` give their agents giggle's `worker.md` line.

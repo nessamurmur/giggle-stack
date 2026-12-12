@@ -1,0 +1,101 @@
+diff --git a/lib/money.ex b/lib/money.ex
+index 67d9ca5..f8c5a93 100644
+--- a/lib/money.ex
++++ b/lib/money.ex
+@@ -496,6 +496,56 @@ defmodule Money do
+         |> Money.new(cur)
+   end
+ 
++  @spec allocate(t, nonempty_list(pos_integer())) :: [t]
++  @doc """
++  Splits money in proportion to the weights and returns shares in input order.
++
++  Shares with the largest fractional remainders get leftover minor units first.
++  Earlier weights win ties. Negating the amount negates each share.
++
++  Raises `ArgumentError` unless the weights form a nonempty list of positive integers.
++
++  ## Examples
++
++      iex> Money.allocate(Money.new(10, :USD), [1, 2, 3])
++      [%Money{amount: 2, currency: :USD}, %Money{amount: 3, currency: :USD}, %Money{amount: 5, currency: :USD}]
++  """
++  def allocate(%Money{amount: amount} = money, weights) do
++    total = weight_sum(weights, 0)
++    unit = if amount < 0, do: -1, else: 1
++
++    {shares, leftover} =
++      weights
++      |> Enum.with_index()
++      |> Enum.map_reduce(amount, fn {weight, index}, remaining ->
++        numerator = amount * weight
++        base = div(numerator, total)
++        remainder = Kernel.abs(rem(numerator, total))
++        {{index, base, remainder}, remaining - base}
++      end)
++
++    recipients =
++      shares
++      |> Enum.sort_by(fn {_, _, remainder} -> remainder end, :desc)
++      |> Enum.take(Kernel.abs(leftover))
++      |> Enum.map(&elem(&1, 0))
++      |> MapSet.new()
++
++    Enum.map(shares, fn {index, base, _} ->
++      value = if MapSet.member?(recipients, index), do: base + unit, else: base
++      %Money{money | amount: value}
++    end)
++  end
++
++  defp weight_sum([], total) when total > 0, do: total
++
++  defp weight_sum([weight | rest], total) when is_integer(weight) and weight > 0,
++    do: weight_sum(rest, total + weight)
++
++  defp weight_sum(_, _) do
++    raise ArgumentError, "weights must be a nonempty list of positive integers"
++  end
++
+   @spec divide(t, integer) :: [t]
+   @doc ~S"""
+   Divides up `Money` by an amount
+diff --git a/test/money_test.exs b/test/money_test.exs
+index dc66717..f94a481 100644
+--- a/test/money_test.exs
++++ b/test/money_test.exs
+@@ -204,6 +204,35 @@ defmodule MoneyTest do
+     end)
+   end
+ 
++  describe "allocate/2" do
++    test "awards multiple units by remainder, breaking ties in input order" do
++      weights = [2, 2, 3]
++      shares = [Money.new(1, :EUR), Money.new(0, :EUR), Money.new(1, :EUR)]
++      assert Money.allocate(Money.new(2, :EUR), weights) == shares
++      assert Money.allocate(Money.new(-2, :EUR), weights) == Enum.map(shares, &Money.neg/1)
++    end
++
++    test "distinguishes weights beyond floating-point precision" do
++      weight = 9_007_199_254_740_992
++
++      assert Money.allocate(Money.new(1, :USD), [weight, weight + 1]) ==
++               [Money.new(0, :USD), Money.new(1, :USD)]
++    end
++
++    test "equal weights agree with division" do
++      for amount <- [-7, 0, 7] do
++        money = Money.new(amount, :USD)
++        assert Money.allocate(money, [1, 1, 1]) == Money.divide(money, 3)
++      end
++    end
++
++    test "rejects empty or invalid weights even for zero amounts" do
++      for weights <- [[], [1, 0], [-1], [1.0], [nil], [1 | 2], nil, 2] do
++        assert_raise ArgumentError, fn -> Money.allocate(Money.new(0, :USD), weights) end
++      end
++    end
++  end
++
+   test "test divide" do
+     assert Money.divide(Money.new(200, :USD), 2) == [
+              usd(100),

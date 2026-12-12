@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+(
+  cd evals/runner
+  if [[ $(gleam --version 2>/dev/null) == "gleam 1.19.2" ]]; then
+    gleam build --no-print-progress --warnings-as-errors
+  elif command -v mise >/dev/null; then
+    mise exec gleam@1.19.2 -- gleam build --no-print-progress --warnings-as-errors
+  else
+    echo "Install Gleam 1.19.2 or mise to build the eval runner." >&2
+    exit 1
+  fi
+)
+exec node evals/runner/cli.mjs "$@"

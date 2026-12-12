@@ -1,0 +1,21 @@
+{
+  "experiment": "allocation-2026-12",
+  "date": "2026-12-12",
+  "model": "gpt-6.3-astra",
+  "effort": "low",
+  "client": "codex-cli 0.177.3",
+  "giggle_stack": "72af12226295feca2854432fa49da6103e53b2db",
+  "pstack": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+  "results": [
+    {
+      "arm": "default", "patch": "pear.patch", "elapsed_s": 41,
+      "usage": { "input_tokens": 55341, "cached_input_tokens": 49920, "output_tokens": 1205 },
+      "passed": true, "defect_failures": 3, "cases": 7736
+    },
+    {
+      "arm": "giggle-mode", "patch": "lime.patch", "elapsed_s": 48,
+      "usage": { "input_tokens": 107402, "cached_input_tokens": 94080, "output_tokens": 1496 },
+      "passed": true, "defect_failures": 2, "cases": 7736
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "name": "giggle-stack",
-  "version": "0.11.0",
-  "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness (tracer bullets: prod is the bar, slice by user outcome, grow from real use). Also /giggle-squad to run parallel giggle-mode workers from one conversation, /go-deep, /pr-description with a hook that checks PR bodies, make-verification-video for short narrated videos that show a change working, /setup-giggle-stack to set it all up, and deslop, control-ui and control-cli, the cursor-team-kit skills poteto-mode names, so cursor-team-kit is not needed, and an entry point for each pstack command you type, such as /why, /ketchup and /swarm, that runs pstack's skill with giggle-stack's rules.",
+  "version": "0.12.0",
+  "description": "NJ's /giggle-mode builds on pstack with Usefulness and Leave your pair more capable. Use /walk-me-through for explanations, /giggle-squad for parallel work, /go-deep for prompts, /pr-description for pull requests and make-verification-video for narrated demos. Includes /setup-giggle-stack, deslop, control-ui, control-cli and an entry point for each pstack command you type.",
   "author": {
     "name": "NJ"
   },

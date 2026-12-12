@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Each of the [pstack commands you type](#pstack-commands), such as `/why`, `/ketchup` and `/swarm`, has a giggle-stack entry point that runs pstack's skill with giggle-stack's rules.
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Each of the [pstack commands you type](#pstack-commands), such as `/why`, `/ketchup` and `/swarm`, has a giggle-stack entry point that runs pstack's skill with giggle-stack's rules.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -75,7 +75,7 @@ In chat:
 /giggle-mode
 ```
 
-The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Agents it starts read giggle-stack's own worker rules (`giggle-stack/skills/giggle-mode/worker.md`) in place of poteto-mode's. Every PR body uses the pr-description headings, including in poteto-mode's Opening a PR playbook.
+The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness and Leave your pair more capable under Core, after Experience First. Agents it starts read giggle-stack's own worker rules (`giggle-stack/skills/giggle-mode/worker.md`) in place of poteto-mode's. Every PR body uses the pr-description headings, including in poteto-mode's Opening a PR playbook.
 
 ```text
 /giggle-squad
@@ -92,6 +92,17 @@ Explain how this feature works.
 `/go-deep` rewrites the prompt you give it so the task is deeper, not bigger. It asks what a top professional would do, which raw material they would start from, which methods and tools they would use, and what independent evidence would show the result is right. It shows you the rewritten prompt and waits for you to edit it or say run. It runs only when you type it. In Codex, type `$go-deep`.
 
 `/go-deep` replaces pstack's `/sharpen`, which asks the same four questions. Use `/go-deep`. It also says to stop until you edit the prompt or say run, which `/sharpen` does not.
+
+### Leave your pair more capable
+
+```text
+/walk-me-through
+Our pager times out. Should we move the call so the next order event retries it?
+```
+
+The [walkthrough](giggle-stack/skills/walk-me-through/SKILL.md) starts with what a customer could experience. It points to the code behind that result and shows what would change the advice. A direct lookup stays short. [How we check collaboration](evals/collaboration/PREREG.md) explains the follow-up.
+
+Giggle-mode uses the local workflow for ordinary explanations. Explicit `/teach`, `/how` and `/why` commands still run pstack's skills. Investigations can still use upstream history checks. See the [worked example and pilot results](evals/collaboration/RESULTS.md).
 
 ### pstack commands
 
@@ -217,9 +228,12 @@ giggle-stack/skills/make-verification-video/scripts/verify.py
 giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
+giggle-stack/skills/principle-leave-your-pair-more-capable/SKILL.md
+giggle-stack/skills/principle-leave-your-pair-more-capable/agents/openai.yaml
 giggle-stack/skills/principle-usefulness/SKILL.md
 giggle-stack/skills/principle-usefulness/agents/openai.yaml
 giggle-stack/skills/setup-giggle-stack/SKILL.md
+giggle-stack/skills/walk-me-through/SKILL.md
 giggle-stack/skills/arena/
 giggle-stack/skills/automate-me/
 giggle-stack/skills/blast-radius/
@@ -239,6 +253,15 @@ giggle-stack/skills/reframe/
 giggle-stack/skills/swarm/
 giggle-stack/skills/teach/
 giggle-stack/skills/why/
+eval
+evals/README.md
+evals/quota.mjs
+evals/runner/
+evals/collaboration/
+evals/PILOT.md
+evals/MIGRATION.md
+evals/domain-effects/
+evals/allocation-2026-12/
 evals/ablation-2026-12/
 evals/giggle-squad-2026-12/
 evals/giggle-squad-v2-2026-12/
@@ -255,7 +278,9 @@ scripts/check-docs.mjs
 
 `.agents/skills/` holds skills for working on this repo, which the plugin does not ship. `verify-giggle-stack` drives the plugin in a real headless Claude Code session to prove a change works. `prove-pr-hook-parser` checks that the PR body hook judges the body bash will actually pass to `gh`, across thousands of generated commands. `.claude/skills/` links to them, so Claude Code finds them too.
 
-`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm. `giggle-squad-2026-12` compares `/giggle-squad` with `/giggle-mode` alone on two multi-part tasks from this repo's history, with a simulated user answering both. `routing-2026-12` checks that giggle-stack opens the right skill, playbook or wrapper at the right point in a task as reliably as stock pstack, from the transcripts, with no judge.
+Run `./eval check` to exercise the grader and quota guard or `./eval report` to see the saved results. [Run an eval](evals/README.md) covers setup and Elixir replay. [Migrating a pstack rule](evals/MIGRATION.md) explains how to try a replacement before changing the plugin. The [pstack upgrade gate](CONTRIBUTING.md#bumping-pstack) still uses `pstack-baseline-2026-12`.
+
+Each dated evaluation folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm. `giggle-squad-2026-12` compares `/giggle-squad` with `/giggle-mode` alone on two multi-part tasks from this repo's history, with a simulated user answering both. `routing-2026-12` checks that giggle-stack opens the right skill, playbook or wrapper at the right point in a task as reliably as stock pstack, from the transcripts, with no judge.
 
 CI runs the checks in `.github/workflows/`, ported from the ones [cursor/plugins](https://github.com/cursor/plugins) runs on pstack. They check out cursor/plugins at `PSTACK_REF` to read Cursor's manifest schemas and the pstack that giggle-mode builds on. [CONTRIBUTING.md](CONTRIBUTING.md) runs them locally.
 
