@@ -2,8 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createDesk } from "../domain-effects/fixtures/pure.mjs";
 import { echo, examples, pageFirst, replay } from "./desk.mjs";
-import { usageExamples } from "./replay.mjs";
-import { checkDesk, checkName, checkTransfer } from "./review.mjs";
+import { pilot, readReply, usageExamples } from "./replay.mjs";
+import { checkDesk, checkName, checkPilot, checkTransfer } from "./review.mjs";
+
+test("each reader sees one original reply without the assignment or answer key", () => {
+  for (const { label, reply } of pilot.replies) {
+    const page = readReply(label);
+    assert.ok(page.includes(reply));
+    assert.ok(!page.includes(pilot.replies.find(other => other.label !== label).reply));
+    assert.doesNotMatch(page, /pstack|giggle|astra|Calls with close first/i);
+  }
+});
+
+test("replay rejects a changed observation even when the reply sounds convincing", async () => {
+  const rows = await examples();
+  checkPilot(pilot, rows);
+  for (const [label, bad] of [["A", "true true 2 1"], ["B", "page"]]) {
+    const altered = structuredClone(pilot);
+    const log = altered.replies.find(r => r.label === label).console;
+    log[log.length - 1] = bad;
+    assert.throws(() => checkPilot(altered, rows), /recorded/);
+  }
+  const edited = structuredClone(pilot);
+  edited.replies[0].claims[3].pages = 1;
+  assert.throws(() => checkPilot(edited, rows), /counterexample/);
+  const drift = structuredClone(pilot);
+  drift.versions.source = "another desk";
+  assert.throws(() => checkPilot(drift, rows), /source changed/);
+});
 
 test("a timeout has two possible outcomes, even with the same error", async () => {
   const rows = await examples();
@@ -42,6 +68,9 @@ test("reading both replies can establish preference but cannot establish transfe
   assert.equal(await checkTransfer({ ...input, locatedDecision: false }), "fail");
   assert.equal(await checkTransfer({ ...input, calls: [1, 1] }), "fail");
   assert.equal(await checkTransfer({ ...input, singleExposure: false }), "unknown");
+  for (const calls of [[1], [1, 2, 2], [1, null]]) {
+    assert.equal(await checkTransfer({ ...input, calls }), "unknown");
+  }
   assert.equal(await checkTransfer(null), "unknown");
 });
 

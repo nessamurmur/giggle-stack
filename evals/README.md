@@ -6,9 +6,9 @@ In the [first Elixir pair](allocation-2026-12/RESULTS.md), Astra 6.3 caught the 
 
 ## Evaluate a handoff
 
-Run `./eval replay collaboration` offline to see what happens when a pager times out before or after sending. It prints the answer to a follow-up and separate usage examples. Keep this output away from someone who is about to try the [collaboration cases](collaboration/PREREG.md).
+Run `./eval replay collaboration --reply A` or use `B` to read one archived walkthrough and its optional follow-up offline. Hide the other reply. Save the reader's prediction and the line they would inspect. Then run `./eval replay collaboration` to check the answer against the program. That command also replays both agents' pager observations and separate usage examples. Read the [decision rules](collaboration/PREREG.md) first and the [pilot results](collaboration/RESULTS.md) after the exercise.
 
-For a local pair, use `./eval run collaboration --model astra --dry-run` first. The [same limits](#run-one-subscription-comparison) apply. Drop `--dry-run` only for an eligible comparison. The runner saves a randomized `A/reply.md` and `B/reply.md`. Have a reader try one before revealing the other. Both submissions still need review. Keep `result.json` and command traces hidden until then.
+For a local pair, use `./eval run collaboration --model astra --dry-run` first. The [same limits](#run-one-subscription-comparison) apply. Drop `--dry-run` only for an eligible comparison. The runner randomly assigns `A/reply.md` and `B/reply.md`. Have a reader try one before revealing the other. Keep `result.json`, command traces and execution order hidden until then. If an answer names a skill that reveals the assignment, mark the review unblinded. Preserve the original wording.
 
 ## Run the checks
 

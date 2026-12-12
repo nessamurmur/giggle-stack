@@ -3,6 +3,7 @@ pub type Command {
   Check
   Replay
   ReplayCollaboration
+  ReadReply(label: String)
   Report
   Run(experiment: String, model: String, comparison: Comparison, dry_run: Bool)
   Invalid
@@ -21,6 +22,9 @@ pub fn parse(args: List(String)) -> Command {
     ["report"] -> Report
     ["replay", "allocation-2026-12"] -> Replay
     ["replay", "collaboration"] -> ReplayCollaboration
+    ["replay", "collaboration", "--reply", label]
+      if label == "A" || label == "B"
+    -> ReadReply(label)
     ["run", experiment, "--model", "astra", ..options]
       if experiment == "domain-effects" || experiment == "collaboration"
     -> {

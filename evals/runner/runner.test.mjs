@@ -29,6 +29,17 @@ test("the unaided prompt excludes advice and grading instructions", () => {
   assert.doesNotMatch(requests.draft, /1296|PREREG|pstack/);
 });
 
+test("reading a saved answer stays offline and requires exactly one label", () => {
+  const replay = "replay collaboration";
+  assert.ok(parse(replay) instanceof core.ReplayCollaboration);
+  for (const label of ["A", "B"]) {
+    assert.deepEqual(parse(replay + " --reply " + label), new core.ReadReply(label));
+  }
+  for (const option of ["--reply", "--reply C", "--reply A --reply B", "--model astra"]) {
+    assert.ok(parse(replay + " " + option) instanceof core.Invalid);
+  }
+});
+
 test("a request for a handoff uses the same guard and keeps the follow-up hidden", async () => {
   const command = parse(pairing + " --unaided");
   assert.equal(command.experiment, "collaboration");

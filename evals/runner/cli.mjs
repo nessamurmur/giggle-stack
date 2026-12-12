@@ -8,11 +8,11 @@ import { toList } from "./build/dev/javascript/prelude.mjs";
 import * as core from "./build/dev/javascript/giggle_eval/giggle_eval.mjs";
 import { compare, pagingHistory, prompts } from "./experiment.mjs";
 import { candidate, checkGrader, limits } from "./codex.mjs";
-import { replayCollaboration } from "../collaboration/replay.mjs";
+import { pilot, readReply, replayCollaboration } from "../collaboration/replay.mjs";
 
 const help = `./eval check
 ./eval replay allocation-2026-12
-./eval replay collaboration
+./eval replay collaboration [--reply A | --reply B]
 ./eval report
 ./eval run <domain-effects | collaboration> --model astra [--reverse | --unaided] [--dry-run]
 
@@ -41,6 +41,7 @@ function report() {
   console.log(`Hook archive    ${rows.filter(r => r.committed).length}/${rows.length} commits, ${total(0)}/${total(1)} probes passed`);
   const { results, model } = saved();
   console.log(`Elixir archive  ${model}, ${results.filter(r => r.passed).length}/${results.length} caught the seeded defect`);
+  console.log(`Walkthroughs    ${pilot.model}, ${pilot.replies.length} anonymous replies. Use ./eval replay collaboration --reply A`);
   const runs = existsSync(state) ? readdirSync(state).sort() : [];
   if (!runs.length) console.log("Local runs      None recorded.");
   const history = runs.map(run => {
@@ -119,6 +120,7 @@ try {
       "evals/runner/runner.test.mjs", "evals/collaboration/cases.test.mjs"], { stdio: "inherit" });
   } else if (command instanceof core.Replay) replay();
   else if (command instanceof core.ReplayCollaboration) await replayCollaboration();
+  else if (command instanceof core.ReadReply) console.log(readReply(command.label));
   else if (command instanceof core.Report) report();
   else if (command instanceof core.Run) await live(command);
   else {
