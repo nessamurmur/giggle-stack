@@ -26,7 +26,7 @@ After **Experience First** under Core, apply these local principles.
 - **Usefulness.** For planning and slicing work, read `../principle-usefulness/SKILL.md`. Fire a tracer bullet. Ship one useful outcome to prod and grow it from real use.
 - **Leave your pair more capable.** For consequential choices and handoffs, read `../principle-leave-your-pair-more-capable/SKILL.md`. Lead with the consequence. Name the principle or skill you used where you explain what it changed. A request for just the answer takes priority over a report.
 
-For a walkthrough, architecture drawing or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Keep upstream investigation steps for diagnosing bugs. Explicit `/teach`, `/how` and `/why` commands still use their wrappers.
+For a walkthrough, diagram or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Keep upstream investigation steps for diagnosing bugs. Explicit `/teach`, `/how` and `/why` commands still use their wrappers.
 
 ## Gate
 
