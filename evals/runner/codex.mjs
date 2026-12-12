@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -156,10 +156,16 @@ export function receipt(proc) {
   return { complete, usage, items };
 }
 
-export function candidate(model, prompt, folder) {
+export function handoff(items, unchanged) {
+  if (!unchanged) return null;
+  return items.findLast(item => item.type === "agent_message" && item.phase === "final_answer")?.text?.trim() || null;
+}
+
+export function candidate(model, prompt, folder, starter) {
   const { args, work, clean } = disposable(model);
   const started = Date.now();
   try {
+    if (starter !== undefined) writeFileSync(work + "/desk.mjs", starter);
     const proc = invoke([...args, "exec", "--skip-git-repo-check", "--json", "--ephemeral",
       "--color", "never", "-m", model, "-"], prompt, 120000);
     const elapsed_ms = Date.now() - started;
@@ -177,6 +183,12 @@ export function candidate(model, prompt, folder) {
       return { elapsed_ms, usage, behavior: "unknown", evidence: proc.error?.message || "session incomplete or warning" };
     }
     const valid = lstatSync(work + "/desk.mjs", { throwIfNoEntry: false })?.isFile();
+    if (starter !== undefined) {
+      const answer = handoff(items, valid && readFileSync(work + "/desk.mjs", "utf8") === starter);
+      if (!answer) return { elapsed_ms, usage, behavior: "unknown", evidence: "missing reply or changed source" };
+      writeFileSync(folder + "/reply.md", answer + "\n");
+      return { elapsed_ms, usage, behavior: "submitted", evidence: "reply.md" };
+    }
     const result = valid ? grade(work) : { behavior: "fail", evidence: "missing desk.mjs" };
     return { elapsed_ms, usage, ...result };
   } finally {

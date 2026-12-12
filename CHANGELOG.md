@@ -2,6 +2,12 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.5.0
+
+- Giggle-mode adds Leave your pair more capable. Explain a consequential decision while a teammate can still influence it. Keep lookups short.
+- Use `/walk-me-through` for code walkthroughs and diagrams. It owns human explanations in giggle-mode. Explicit upstream commands still work.
+- The eval runner can replay collaboration cases offline or collect a pair of local Astra replies for a reader.
+
 ## 0.4.0
 
 - giggle-mode has its own worker. Agents it starts read `giggle-mode/worker.md`, not poteto-mode's. The worker keeps pstack's rules, adds Usefulness and the Gate, and asks for the `pr-description` body.

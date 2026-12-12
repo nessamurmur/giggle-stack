@@ -1,6 +1,6 @@
 # giggle-stack
 
-Thin overlay on [pstack](https://github.com/cursor/plugins/tree/main/pstack). `/giggle-mode` follows pstack's `/poteto-mode`, and adds one principle, Usefulness. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review.
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack). It adds Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/go-deep` sharpens a prompt. `/pr-description` sets the pull request format and a hook checks it. `make-verification-video` shows the change working with narration.
 
 Official pstack and cursor-team-kit stay installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -45,7 +45,18 @@ In chat:
 /giggle-mode
 ```
 
-The agent loads pstack's `poteto-mode` and follows it (principles, triggers, playbooks, subagents). It adds Usefulness under Core, after Experience First. Agents it starts read giggle-stack's own worker rules (`giggle-mode/worker.md`) in place of poteto-mode's. Every PR body uses the pr-description headings, including in poteto-mode's Opening a PR playbook.
+The agent loads pstack's `poteto-mode` with [local overrides](giggle-stack/skills/giggle-mode/SKILL.md). Workers read giggle-stack's own `giggle-mode/worker.md`. Every PR body uses the pr-description headings.
+
+### Leave your pair more capable
+
+```text
+/walk-me-through
+Our pager times out. Should we move the call so the next order event retries it?
+```
+
+The [walkthrough](giggle-stack/skills/walk-me-through/SKILL.md) starts with what a customer could experience. It points to the code behind that result and shows what would change the advice. A direct lookup stays short. [How we check collaboration](evals/collaboration/PREREG.md) explains the follow-up.
+
+In giggle-mode, this local workflow takes over ordinary explanations from pstack's teach, how and why. You can still invoke those upstream skills explicitly. The rest of the pstack dependency stays in place.
 
 ```text
 /go-deep
@@ -139,10 +150,13 @@ giggle-stack/skills/make-verification-video/scripts/verify.py
 giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
+giggle-stack/skills/principle-leave-your-pair-more-capable/SKILL.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+giggle-stack/skills/walk-me-through/SKILL.md
 eval
 evals/README.md
 evals/runner/
+evals/collaboration/
 evals/PILOT.md
 evals/MIGRATION.md
 evals/domain-effects/

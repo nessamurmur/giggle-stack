@@ -8,11 +8,13 @@ import { toList } from "./build/dev/javascript/prelude.mjs";
 import * as core from "./build/dev/javascript/giggle_eval/giggle_eval.mjs";
 import { compare, pagingHistory, prompts } from "./experiment.mjs";
 import { candidate, checkGrader, limits } from "./codex.mjs";
+import { replayCollaboration } from "../collaboration/replay.mjs";
 
 const help = `./eval check
 ./eval replay allocation-2026-12
+./eval replay collaboration
 ./eval report
-./eval run domain-effects --model astra [--reverse | --unaided] [--dry-run]
+./eval run <domain-effects | collaboration> --model astra [--reverse | --unaided] [--dry-run]
 
 Only run can start subscription sessions. --dry-run checks access without starting any.`;
 const state = resolve(process.env.XDG_STATE_HOME || resolve(homedir(), ".local/state"), "giggle-stack/evals");
@@ -40,7 +42,7 @@ function report() {
   const { results, model } = saved();
   console.log(`Elixir archive  ${model}, ${results.filter(r => r.passed).length}/${results.length} caught the seeded defect`);
   const runs = existsSync(state) ? readdirSync(state).sort() : [];
-  if (!runs.length) console.log("Pickup desk     No local runs recorded.");
+  if (!runs.length) console.log("Local runs      None recorded.");
   const history = runs.map(run => {
     const file = resolve(state, run, "result.json");
     if (!existsSync(file)) {
@@ -49,7 +51,7 @@ function report() {
     return JSON.parse(read(file));
   });
   for (const record of pagingHistory(history)) {
-    console.log(record.started, record.model, record.status, record.reason);
+    console.log(record.started, record.experiment ?? "", record.model, record.status, record.reason);
     for (const r of record.results.toSorted(byLabel)) {
       console.log(" ", r.label, r.regression ? "PAGING REGRESSION" : r.behavior, r.elapsed_ms == null ? "" : r.elapsed_ms + "ms");
     }
@@ -61,7 +63,7 @@ const byLabel = (a, b) => a.label.localeCompare(b.label);
 async function live(command) {
   const started = new Date().toISOString();
   const plan = core.pair(command.comparison);
-  const metadata = { started, experiment: "domain-effects", model: command.model, effort: "low", plan };
+  const metadata = { started, experiment: command.experiment, model: command.model, effort: "low", plan };
   let dir;
   if (!command.dry_run) {
     mkdirSync(state, { recursive: true, mode: 0o700 });
@@ -71,19 +73,19 @@ async function live(command) {
   const labels = randomInt(2) ? ["A", "B"] : ["B", "A"];
   let record;
   try {
-    const { requests, versions } = prompts(command.comparison);
+    const { requests, versions, starter } = prompts(command.comparison, command.experiment);
     metadata.versions = versions;
     metadata.revision = output("git", "rev-parse", "HEAD");
     metadata.client = output("/usr/bin/codex", "--version");
     metadata.node = output("/usr/bin/node", "--version");
-    checkGrader();
+    if (!starter) checkGrader();
     console.log(metadata.client, command.model, "low effort,", plan.join(" then "));
     record = await compare(command, {
       limits,
       candidate(arm) {
         const label = labels.shift();
         try {
-          return { label, ...candidate(command.model, requests[arm], resolve(dir, label)) };
+          return { label, ...candidate(command.model, requests[arm], resolve(dir, label), starter) };
         } catch (err) {
           return { label, behavior: "unknown", evidence: err.message };
         }
@@ -113,8 +115,10 @@ async function live(command) {
 const command = core.parse(toList(process.argv.slice(2)));
 try {
   if (command instanceof core.Check) {
-    execFileSync(process.execPath, ["--test", "--test-reporter=spec", "evals/runner/runner.test.mjs"], { stdio: "inherit" });
+    execFileSync(process.execPath, ["--test", "--test-reporter=spec",
+      "evals/runner/runner.test.mjs", "evals/collaboration/cases.test.mjs"], { stdio: "inherit" });
   } else if (command instanceof core.Replay) replay();
+  else if (command instanceof core.ReplayCollaboration) await replayCollaboration();
   else if (command instanceof core.Report) report();
   else if (command instanceof core.Run) await live(command);
   else {

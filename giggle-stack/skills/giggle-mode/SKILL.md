@@ -1,9 +1,9 @@
 ---
 name: giggle-mode
 description: >-
-  NJ's agent style on top of pstack. /giggle-mode follows poteto-mode in
-  full and adds Usefulness: thin vertical slices usable on prod, thickened
-  from use. Use for /giggle-mode or requests to work in this style.
+  NJ's agent style on top of pstack. Use for /giggle-mode or requests to
+  work in this style. Ship useful changes. Help your teammate understand
+  the next decision as you work together.
 disable-model-invocation: true
 mode: true
 icon: lightbulb
@@ -19,13 +19,14 @@ Thin router over pstack's `poteto-mode`. `/giggle-mode` works like `/poteto-mode
 
 **Requires** `pstack` and `cursor-team-kit`. Tell the user to run `/add-plugin pstack` only if `../poteto-mode/SKILL.md` is missing. `/deslop` comes from `cursor-team-kit`. It is installed when `deslop` is in the skill list. If it is missing, stop and tell the user to run `/add-plugin cursor-team-kit`.
 
-## Principle added
+## Pairing
 
-Poteto-mode's principle set, plus **Usefulness** under **Core**, immediately after **Experience First**:
+After **Experience First** under Core, apply these local principles.
 
-- **Usefulness.** Planning a product, feature, or repo, or slicing tickets and PRs. Build thin vertical slices a user can use on prod today, then thicken what usage proves.
+- **Usefulness.** For planning and slicing work, read `../principle-usefulness/SKILL.md`. Ship one useful change first.
+- **Leave your pair more capable.** For consequential choices and handoffs, read `../principle-leave-your-pair-more-capable/SKILL.md`. Lead with the consequence. Name the principle or skill you used where you explain what it changed. A request for just the answer takes priority over a report.
 
-Leaf: `principle-usefulness` (`../principle-usefulness/SKILL.md` from this file). Load it when you apply it.
+For a walkthrough, architecture drawing or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Honor an explicit request for an upstream skill. Keep investigations and worker evidence separate from the explanation a person sees.
 
 ## Gate
 

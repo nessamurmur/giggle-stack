@@ -2,23 +2,16 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { decide } from "../quota.mjs";
-import { receipt } from "./codex.mjs";
+import { receipt, handoff } from "./codex.mjs";
 import { decide as transition } from "../domain-effects/fixtures/pure.mjs";
 import { toList } from "./build/dev/javascript/prelude.mjs";
 import * as core from "./build/dev/javascript/giggle_eval/giggle_eval.mjs";
 import { compare, pagingHistory, prompts } from "./experiment.mjs";
+import { reading } from "../collaboration/replay.mjs";
 
 const parse = s => core.parse(toList(s.split(" ")));
 const run = "run domain-effects --model astra";
-const resetTime = Math.floor(Date.now() / 1000) + 600;
-const reading = (usedPercent = 20) => ({
-  ordinaryUsageAllowed: true,
-  rateLimits: {
-    limitId: "codex", spendControlReached: false, rateLimitReachedType: null,
-    credits: { hasCredits: false }, secondary: null,
-    primary: { usedPercent, windowDurationMins: 300, resetsAt: resetTime },
-  },
-});
+const pairing = "run collaboration --model astra";
 
 test("only an explicit Astra command can launch a pair", () => {
   for (const bad of ["run", "run domain-effects", run + " --force", run + " --dryrun", run.replace("astra", "sol")]) {
@@ -34,6 +27,40 @@ test("the unaided prompt excludes advice and grading instructions", () => {
   assert.match(requests.default, /^A pickup desk .*work alone\.$/);
   assert.ok(requests.draft.startsWith(requests.default + "\n\n# Model the decision"));
   assert.doesNotMatch(requests.draft, /1296|PREREG|pstack/);
+});
+
+test("a request for a handoff uses the same guard and keeps the follow-up hidden", async () => {
+  const command = parse(pairing + " --unaided");
+  assert.equal(command.experiment, "collaboration");
+  assert.ok(parse(pairing + " --dry-run").dry_run);
+  assert.ok(parse(pairing + " --ignore-quota") instanceof core.Invalid);
+  const { requests } = prompts(command.comparison, command.experiment);
+  assert.match(requests.default, /pager sometimes throws/);
+  assert.ok(requests.draft.startsWith(requests.default));
+  assert.doesNotMatch(requests.draft, /nested event|immediately calls the handler|PREREG|rubric|judge/i);
+  const calls = [], snapshots = [reading(), reading(21)];
+  const result = await compare(command, {
+    limits: () => snapshots.shift(),
+    candidate: arm => { calls.push(arm); return { behavior: "submitted" }; },
+  });
+  assert.deepEqual(calls, ["default"]);
+  assert.equal(result.status, "incomplete");
+});
+
+test("an empty reply or changed source cannot count as a submission", () => {
+  const reply = [{ type: "agent_message", phase: "commentary", text: "Let me check." }, { type: "command_execution" },
+    { type: "agent_message", phase: "final_answer", text: "The pager can ring twice." }];
+  assert.equal(handoff(reply, false), null);
+  assert.equal(handoff([{ type: "agent_message", phase: "final_answer", text: "  " }], true), null);
+  assert.equal(handoff(reply.slice(0, 2), true), null);
+  assert.equal(handoff(reply, true), "The pager can ring twice.");
+});
+
+test("two replies await a reader, with no automated verdict about quality", async () => {
+  const record = await simulate([reading(), reading(), reading()], "", "submitted");
+  assert.equal(record.status, "review");
+  assert.match(record.reason, /repl/);
+  assert.doesNotMatch(record.reason, /passed|page correctly/);
 });
 
 test("a pure decision emits a single page and suppresses the duplicate", () => {

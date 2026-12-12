@@ -10,6 +10,8 @@ Use the same source, prompt, client, model, effort, time limit and tools on both
 
 Use the [existing limits](../MIGRATION.md#recurring-check) for live sessions. No paid overflow, other agents, judge calls or automatic retry. Log skips, missing replies, warnings, edits to the supplied program, leaks and partial pairs. Keep invalid runs in the totals. Do not use them for adoption.
 
+The first pilot allows one local pair on the desk question. Use Astra 6.3 at low effort, at most 120 seconds each. Give both the same `desk.mjs`. Supply the bodies of teach, how, why and unslop from the marketplace pin to the control. Supply Leave your pair more capable and walk-me-through to the other session. Choose the order by a coin flip before starting. The upstream how skill usually delegates. Both sessions must work alone, so this measures the written advice under that constraint. Keep all further revisions offline.
+
 ## Cases
 
 | Situation | Give the agent | Reserve for the reviewer |

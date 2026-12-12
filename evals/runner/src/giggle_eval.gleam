@@ -2,8 +2,9 @@ pub type Command {
   Help
   Check
   Replay
+  ReplayCollaboration
   Report
-  Run(model: String, comparison: Comparison, dry_run: Bool)
+  Run(experiment: String, model: String, comparison: Comparison, dry_run: Bool)
   Invalid
 }
 
@@ -19,7 +20,13 @@ pub fn parse(args: List(String)) -> Command {
     ["check"] -> Check
     ["report"] -> Report
     ["replay", "allocation-2026-12"] -> Replay
-    ["run", "domain-effects", "--model", "astra", ..options] ->
+    ["replay", "collaboration"] -> ReplayCollaboration
+    ["run", experiment, "--model", "astra", ..options]
+      if experiment == "domain-effects" || experiment == "collaboration"
+    -> {
+      let run = fn(comparison, dry_run) {
+        Run(experiment, "gpt-6.3-astra", comparison, dry_run)
+      }
       case options {
         [] -> run(Upstream, False)
         ["--dry-run"] -> run(Upstream, True)
@@ -29,12 +36,9 @@ pub fn parse(args: List(String)) -> Command {
         ["--unaided", "--dry-run"] -> run(Unaided, True)
         _ -> Invalid
       }
+    }
     _ -> Invalid
   }
-}
-
-fn run(comparison: Comparison, dry_run: Bool) -> Command {
-  Run("gpt-6.3-astra", comparison, dry_run)
 }
 
 pub fn pair(comparison: Comparison) -> #(String, String) {
@@ -56,6 +60,7 @@ pub fn prompt(request: String, advice: String) -> String {
 pub type Observation {
   Passed
   Failed
+  Submitted
   Unavailable
 }
 
@@ -78,6 +83,10 @@ pub fn next(
       Stop("incomplete", "session or grading evidence missing")
     [_], "eligible: second session" -> Start(second)
     [_], why -> Stop("incomplete", why)
+    [Submitted, Submitted], "recorded" ->
+      Stop("review", "two replies saved for blind review")
+    [Submitted, _], "recorded" | [_, Submitted], "recorded" ->
+      Stop("incomplete", "different kinds of evidence")
     [Passed, Passed], "recorded" ->
       Stop("review", "both page correctly, inspect the decisions")
     [Failed, Failed], "recorded" ->

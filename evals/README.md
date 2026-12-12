@@ -4,6 +4,12 @@ Keep the December hook tasks for the [pstack upgrade gate](../CONTRIBUTING.md#bu
 
 In the [first Elixir pair](allocation-2026-12/RESULTS.md), Astra 6.3 caught the wrong recipient with and without the stack. Neither session generated cases or checked a proof. Follow the [migration process](MIGRATION.md) to try a rule on a decision that also has an external effect.
 
+## Evaluate a handoff
+
+Run `./eval replay collaboration` offline to see what happens when a pager times out before or after sending. It prints the answer to a follow-up and separate usage examples. Keep this output away from someone who is about to try the [collaboration cases](collaboration/PREREG.md).
+
+For a local pair, use `./eval run collaboration --model astra --dry-run` first. The [same limits](#run-one-subscription-comparison) apply. Drop `--dry-run` only for an eligible comparison. The runner saves a randomized `A/reply.md` and `B/reply.md`. Have a reader try one before revealing the other. Both submissions still need review. Keep `result.json` and command traces hidden until then.
+
 ## Run the checks
 
 Use Bash, Node 22 or later and Gleam 1.19.2. With mise, run `mise install gleam@1.19.2` once. The [launcher](../eval) builds the [Gleam decision logic](runner/src/giggle_eval.gleam) for JavaScript. Node handles files, processes and the client.
@@ -11,6 +17,7 @@ Use Bash, Node 22 or later and Gleam 1.19.2. With mise, run `mise install gleam@
 ```sh
 ./eval check
 ./eval replay allocation-2026-12
+./eval replay collaboration
 ./eval report
 ```
 

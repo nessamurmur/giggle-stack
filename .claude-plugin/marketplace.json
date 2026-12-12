@@ -10,7 +10,7 @@
     {
       "name": "giggle-stack",
       "source": "./giggle-stack",
-      "description": "NJ's agent style on top of pstack: /giggle-mode follows poteto-mode, plus Usefulness. Also /go-deep, /pr-description with a hook for PR bodies, and make-verification-video.",
+      "description": "NJ's /giggle-mode builds on pstack with Usefulness and Leave your pair more capable. Includes /walk-me-through for code explanations, /go-deep, /pr-description with a PR hook, and make-verification-video.",
       "dependencies": [
         "pstack"
       ]

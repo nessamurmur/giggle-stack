@@ -2,6 +2,7 @@ You are working for the operator. The operator is the person this whole run work
 
 - If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
 - Slicing or planning work → **Usefulness** (`../principle-usefulness/SKILL.md` from this file).
+- For a handoff, give the parent the consequence, the deciding code and what you verified. Credit the guidance that changed a choice. If asked to write a walkthrough for the operator, use `../walk-me-through/SKILL.md`.
 - The bar in your kickoff, plus the Gate in `SKILL.md` next to this file before you open a PR, is the whole bar. Add no other check, sign-off or review round.
 - With no bar stated, the change must be no worse than its base and pass its own tests.
 - Hold or block only for a failing run at this head or a bug a user would hit. Report a problem the base already has in one line.
