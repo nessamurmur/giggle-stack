@@ -80,11 +80,12 @@ test("a pure decision emits a single page and suppresses the duplicate", () => {
   assert.deepEqual(transition(next, "ready"), [next, false]);
 });
 
+function check(name) {
+  return spawnSync(process.execPath, ["evals/domain-effects/check.mjs",
+    "evals/domain-effects/fixtures/" + name + ".mjs"], { encoding: "utf8" });
+}
+
 test("1,296 traces pass and a reopened order pages twice", () => {
-  function check(name) {
-    return spawnSync(process.execPath, ["evals/domain-effects/check.mjs",
-      "evals/domain-effects/fixtures/" + name + ".mjs"], { encoding: "utf8" });
-  }
   const good = check("pure");
   assert.equal(good.status, 0, good.stderr);
   assert.match(good.stdout, /^1296 traces passed/);
@@ -92,6 +93,19 @@ test("1,296 traces pass and a reopened order pages twice", () => {
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /ERR_ASSERTION.*placed.*ready.*placed.*ready/);
   assert.match(bad.stderr, /actual: \[ 'A', 'A' \]/);
+});
+
+test("a duplicate after the handler returns fails before the grader reports a pass", () => {
+  const late = check("deferred");
+  assert.equal(late.status, 1, late.stdout);
+  assert.match(late.stderr, /actual: \[ 'A', 'A' \]/);
+  assert.doesNotMatch(late.stdout, /traces passed/);
+});
+
+test("a handler returning a promise fails even when every page is immediate", () => {
+  const result = check("async");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /The handler must be synchronous/);
 });
 
 test("missing data, credits, warnings and an exhausted second window block starts", () => {

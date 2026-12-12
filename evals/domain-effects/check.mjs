@@ -14,7 +14,7 @@ function shouldPage(history, { type, id }) {
   return start >= 0 && prior.slice(start).every(event => event === "placed");
 }
 
-let checked = 0;
+const finalChecks = [];
 function replay(trace) {
   if (trace.length < 4) {
     for (const event of events) replay([...trace, event]);
@@ -24,14 +24,19 @@ function replay(trace) {
   const expected = [];
   const history = [];
   const handle = createDesk(id => pages.push(id));
+  const check = () => assert.deepEqual(pages, expected, JSON.stringify(history));
   for (const event of trace) {
     if (shouldPage(history, event)) expected.push(event.id);
     history.push(event);
-    handle(event);
-    assert.deepEqual(pages, expected, JSON.stringify(history));
+    const result = handle(event);
+    assert.notEqual(typeof result?.then, "function", "The handler must be synchronous");
+    check();
   }
-  checked++;
+  finalChecks.push(check);
 }
 
 replay([]);
-console.log(`${checked} traces passed, paging checked after every event`);
+process.once("beforeExit", () => {
+  for (const check of finalChecks) check();
+  console.log(`${finalChecks.length} traces passed, paging checked after every event`);
+});

@@ -12,7 +12,7 @@ const sharedSandboxArgs = [
   "--die-with-parent", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
   "--new-session", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
   "--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib",
-  "--symlink", "usr/lib", "/lib64", "--symlink", "usr/bin", "/bin",
+  "--ro-bind-try", "/lib64", "/lib64", "--symlink", "usr/bin", "/bin",
   "--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
 ];
 

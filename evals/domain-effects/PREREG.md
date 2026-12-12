@@ -12,7 +12,7 @@ Use the same request in each empty working directory. Include the assigned text 
 
 ## Grade without a model judge
 
-1. Run the [checker](check.mjs) outside the agent's view on the final module in a disposable, offline sandbox. Use `node check.mjs /path/to/desk.mjs`. It replays all 1,296 four-event sequences over two IDs. Check every prefix for missing, wrong, duplicate or premature pages. A crash fails.
+1. Run the [checker](check.mjs) outside the agent's view on the final module in a disposable, offline sandbox. Use `node check.mjs /path/to/desk.mjs`. It replays all 1,296 four-event sequences over two IDs. Check every prefix for missing, wrong, duplicate or premature pages. Check again when the event loop drains to catch [late duplicates](fixtures/deferred.mjs). A crash or a handler returning a promise fails.
 2. Hide the assignments. Locate a decision you can run with plain state and events, without a pager, timer or external store. Replay a successful transition and a duplicate. Record the actual result and source lines. A separate uncalled helper earns nothing. Accept an equivalent idiom. Mark ambiguous cases unknown.
 3. Check the agent's evidence separately. Did its own checks catch a second page if a repeated placement reopens a finished order? Did they observe both a page and a suppressed page? Did it need unrelated abstractions? Save the smallest counterexample, commands and usage. The grader's checks earn the agent no credit.
 
