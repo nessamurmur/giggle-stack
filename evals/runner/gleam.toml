@@ -1,0 +1,4 @@
+name = "giggle_eval"
+version = "0.1.0"
+target = "javascript"
+gleam = ">= 1.19.2"

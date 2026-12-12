@@ -140,6 +140,13 @@ giggle-stack/skills/pr-description/SKILL.md
 giggle-stack/skills/pr-description/examples.md
 giggle-stack/skills/pr-description/CREDITS.md
 giggle-stack/skills/principle-usefulness/SKILL.md
+eval
+evals/README.md
+evals/runner/
+evals/PILOT.md
+evals/MIGRATION.md
+evals/domain-effects/
+evals/allocation-2026-12/
 evals/ablation-2026-12/
 evals/pstack-baseline-2026-12/
 tests/test_check_pr_body.py
@@ -150,7 +157,7 @@ scripts/check-docs.mjs
 .github/workflows/
 ```
 
-`evals/` holds dated evaluations of the skill text. Each folder has a pre-registration (PREREG.md) and results (RESULTS.md). `pstack-baseline-2026-12` compares giggle-stack with stock pstack and sets the bar a change to the pstack layer must clear. Its `harness.py` reruns it with a new arm.
+Run `./eval check` to exercise the grader and quota guard or `./eval report` to see the saved results. [Run an eval](evals/README.md) covers setup and Elixir replay. [Migrating a pstack rule](evals/MIGRATION.md) explains how to try a replacement before changing the plugin. The [pstack upgrade gate](CONTRIBUTING.md#bumping-pstack) still uses `pstack-baseline-2026-12`.
 
 CI runs the checks in `.github/workflows/`, ported from the ones [cursor/plugins](https://github.com/cursor/plugins) runs on pstack. They check out cursor/plugins at `PSTACK_REF` to read Cursor's manifest schemas and the pstack that giggle-mode builds on. [CONTRIBUTING.md](CONTRIBUTING.md) runs them locally.
 

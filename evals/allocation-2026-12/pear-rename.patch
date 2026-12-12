@@ -1,0 +1,28 @@
+--- a/lib/money.ex
++++ b/lib/money.ex
+@@ -512,7 +512,7 @@
+       [%Money{amount: 3, currency: :USD}, %Money{amount: 7, currency: :USD}]
+   """
+   def allocate(%Money{amount: amount} = money, weights) do
+-    total = weight_total(weights, 0)
++    total = sum_of_weights(weights, 0)
+ 
+     {shares, leftover} =
+       weights
+@@ -537,12 +537,12 @@
+     end)
+   end
+ 
+-  defp weight_total([], total) when total > 0, do: total
++  defp sum_of_weights([], total) when total > 0, do: total
+ 
+-  defp weight_total([weight | rest], total) when is_integer(weight) and weight > 0,
+-    do: weight_total(rest, total + weight)
++  defp sum_of_weights([weight | rest], total) when is_integer(weight) and weight > 0,
++    do: sum_of_weights(rest, total + weight)
+ 
+-  defp weight_total(_, _),
++  defp sum_of_weights(_, _),
+     do: raise(ArgumentError, "weights must be a nonempty list of positive integers")
+ 
+   @spec divide(t, integer) :: [t]

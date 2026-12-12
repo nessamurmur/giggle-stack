@@ -52,3 +52,28 @@ jobs:
 
       - name: Check what giggle-stack needs from pstack
         run: python3 -m unittest -v tests/test_pstack_contract.py
+
+  evals:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Gleam
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-x86_64-unknown-linux-musl.tar.gz -o gleam.tar.gz
+          echo "2ba2afb66ca9f6dcc01a4a6e9169b6942963bad6483bec9571ddc078cfe6f41f  gleam.tar.gz" | sha256sum -c -
+          tar -xzf gleam.tar.gz gleam
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Test the checker and subscription guard without a model
+        run: |
+          gleam format --check evals/runner/src
+          ./eval check
+      - name: Replay both saved Elixir patches
+        run: ./eval replay allocation-2026-12

@@ -16,6 +16,13 @@ BASE_REF=origin/main python3 -m unittest tests/test_repo_rules.py tests/test_che
 npx @anthropic-ai/claude-code plugin validate .
 ```
 
+CI also runs the [eval checks](evals/README.md#run-the-checks) on Ubuntu 24.04 with Node 22 and Gleam 1.19.2. Neither command needs a model or a login.
+
+```sh
+./eval check
+./eval replay allocation-2026-12
+```
+
 `validate-plugins.mjs` checks the Cursor manifests against Cursor's schemas and that every manifest names the same version. `claude plugin validate` checks the Claude marketplace. `check-docs.mjs` checks slash commands, relative links, anchors, and skill counts in the docs. `test_repo_rules.py` checks the skill frontmatter, that every skill is described everywhere it is listed, and that the plugin version changes when a skill or hook changes. `test_pstack_contract.py` checks that the checkout is the pinned commit, what giggle-stack needs from pstack and cursor-team-kit, and pins their known conflict over PR headings.
 
 When `make-verification-video` changes, CI also runs `setup.sh` and its tests. Locally, run `python3 -m unittest scripts/test_fixes.py` and `node --test scripts/record.test.mjs` from its folder. The Node test needs the Playwright install from `setup.sh`.
