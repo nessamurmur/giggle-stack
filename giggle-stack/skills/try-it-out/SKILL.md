@@ -1,0 +1,29 @@
+---
+name: try-it-out
+description: "Use for /try-it-out, interactive explainers, inline HTML prototypes, and games or animations that teach how something works. Leave static diagrams and product changes to other workflows."
+---
+
+# Try it out
+
+Build a working example the reader can use or watch in the conversation. Start with the question they want to answer and a case they recognize.
+
+## Choose the experience
+
+Honor the requested format. Otherwise pick the simplest one that reveals the behavior.
+
+- **Interactive explainer.** Start at the surprising result. Let the reader change one input and see what changes. For example, move the same undo sentence between PR sections and show the hook's verdict.
+- **Inline HTML prototype.** Make the decision clickable. For a proposed import screen, let the reader resolve one conflicting field and see the record they'd save.
+- **Teaching game.** Make the rule part of play. Challenge the reader to make a pager ring twice for one order by choosing the event sequence. Show which move reopened the order and let them retry.
+- **Explanatory animation.** Show what happens over time. Follow two requests as they read and write the same value. Highlight the stale read. Let the reader pause, step and replay. Start paused for reduced motion.
+
+Use the names and units from the work. Ground outcomes in code, data or a trace. Label mock data, proposed behavior and assumptions. Keep actions local, including anything labeled Save or Send.
+
+## Show it in the conversation
+
+Keep the action and its result in view together. Leave out unrelated controls and code listings. In Codex, use the `visualize` skill when available to render the example inline.
+
+Prefer inline playback. If chat can't run it, build and link a self-contained HTML file outside the repo with the same behavior. If neither form is possible, say what blocked it. A screenshot, code block or prose walkthrough doesn't fulfill the request.
+
+Try it at chat width with a keyboard. Check the starting state and a changed result against the source. Exercise retry or replay where present. Say what you couldn't verify.
+
+Lead with the experience. In the reply, give one move to try and point to the rule that explains the result. Leave the discovery to the reader in a game.

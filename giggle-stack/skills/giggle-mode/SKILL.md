@@ -48,7 +48,7 @@ For Worktree cleanup use [cleanup.md](cleanup.md) in place of poteto-mode's play
 
 giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder.
 
-If the agent cannot read that folder, replace the line with `worker.md`, this file's Gate, the `pr-description` template and `principle-usefulness`. For cleanup, include `cleanup.md`. For a walkthrough, include `walk-me-through` and `principle-leave-your-pair-more-capable` too. Follow poteto-mode for the rest of the kickoff.
+If the agent cannot read that folder, replace the line with `worker.md`, this file's Gate, the `pr-description` template and `principle-usefulness`. For cleanup, include `cleanup.md`. For a walkthrough, include `walk-me-through` and `principle-leave-your-pair-more-capable` too. For an interactive explanation, include `try-it-out`. Follow poteto-mode for the rest of the kickoff.
 
 ## PR body
 

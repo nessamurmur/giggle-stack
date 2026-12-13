@@ -167,7 +167,7 @@ class Skills(unittest.TestCase):
         routes = {
             "giggle-mode/SKILL.md": [principle, "walk-me-through"],
             "giggle-mode/worker.md": ["walk-me-through"],
-            "walk-me-through/SKILL.md": [principle, "make-verification-video"],
+            "walk-me-through/SKILL.md": [principle, "try-it-out", "make-verification-video"],
         }
         for entry, targets in routes.items():
             with open(os.path.join(SKILLS, entry)) as f:

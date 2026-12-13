@@ -129,6 +129,22 @@ test("missing data, credits, warnings and an exhausted second window block start
   assert.match(decide([reading(), reset]), /^skip/);
 });
 
+test("50.1% usage closes one or two completed turns but blocks either start", () => {
+  const over = reading(50.1);
+  assert.equal(decide([over]), "skip: over half used");
+  assert.equal(decide([reading(50), over]), "skip: over half used");
+
+  const paid = reading();
+  paid.rateLimits.credits.hasCredits = true;
+  for (const starts of [[reading(50)], [reading(50), reading(50)]]) {
+    assert.equal(decide([...starts, over], { closing: true }), "recorded");
+    for (const invalid of [undefined, paid, reading(101)]) {
+      assert.match(decide([...starts, invalid], { closing: true }), /^skip/);
+    }
+  }
+  assert.match(decide([reading(50)], { closing: true }), /^skip/);
+});
+
 function simulate(snapshots, options = "", behavior = "pass") {
   const calls = [];
   const result = compare(parse(run + options), {

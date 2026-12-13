@@ -3,6 +3,8 @@ pub type Command {
   Check
   Replay
   ReplayCollaboration
+  ReplayTryItOut
+  ReadOpening(label: String)
   ReadReply(label: String)
   Report
   Run(experiment: String, model: String, comparison: Comparison, dry_run: Bool)
@@ -22,6 +24,9 @@ pub fn parse(args: List(String)) -> Command {
     ["report"] -> Report
     ["replay", "allocation-2026-12"] -> Replay
     ["replay", "collaboration"] -> ReplayCollaboration
+    ["replay", "try-it-out"] -> ReplayTryItOut
+    ["replay", "try-it-out", "--reply", label] if label == "A" || label == "B" ->
+      ReadOpening(label)
     ["replay", "collaboration", "--reply", label]
       if label == "A" || label == "B"
     -> ReadReply(label)

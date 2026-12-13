@@ -9,10 +9,12 @@ import * as core from "./build/dev/javascript/giggle_eval/giggle_eval.mjs";
 import { compare, pagingHistory, prompts } from "./experiment.mjs";
 import { candidate, checkGrader, limits } from "./codex.mjs";
 import { pilot, readReply, replayCollaboration } from "../collaboration/replay.mjs";
+import { readOpening, replayTryItOut } from "../try-it-out/replay.mjs";
 
 const help = `./eval check
 ./eval replay allocation-2026-12
 ./eval replay collaboration [--reply A | --reply B]
+./eval replay try-it-out [--reply A | --reply B]
 ./eval report
 ./eval run <domain-effects | collaboration> --model astra [--reverse | --unaided] [--dry-run]
 
@@ -42,6 +44,7 @@ function report() {
   const { results, model } = saved();
   console.log(`Elixir archive  ${model}, ${results.filter(r => r.passed).length}/${results.length} caught the seeded defect`);
   console.log(`Walkthroughs    ${pilot.model}, ${pilot.replies.length} anonymous replies. Use ./eval replay collaboration --reply A`);
+  console.log("Interactions    Use ./eval replay try-it-out to check the controls and wording trials.");
   const runs = existsSync(state) ? readdirSync(state).sort() : [];
   if (!runs.length) console.log("Local runs      None recorded.");
   const history = runs.map(run => {
@@ -117,9 +120,12 @@ const command = core.parse(toList(process.argv.slice(2)));
 try {
   if (command instanceof core.Check) {
     execFileSync(process.execPath, ["--test", "--test-reporter=spec",
-      "evals/runner/runner.test.mjs", "evals/collaboration/cases.test.mjs"], { stdio: "inherit" });
+      "evals/runner/runner.test.mjs", "evals/collaboration/cases.test.mjs", "evals/try-it-out/cases.test.mjs"],
+      { stdio: "inherit" });
   } else if (command instanceof core.Replay) replay();
   else if (command instanceof core.ReplayCollaboration) await replayCollaboration();
+  else if (command instanceof core.ReplayTryItOut) replayTryItOut();
+  else if (command instanceof core.ReadOpening) console.log(readOpening(command.label));
   else if (command instanceof core.ReadReply) console.log(readReply(command.label));
   else if (command instanceof core.Report) report();
   else if (command instanceof core.Run) await live(command);

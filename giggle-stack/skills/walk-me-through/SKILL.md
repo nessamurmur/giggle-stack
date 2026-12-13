@@ -9,7 +9,8 @@ Apply [Leave your pair more capable](../principle-leave-your-pair-more-capable/S
 
 Trace one example. For a choice, run both paths on the same input when safe and cheap. Show where they diverge and what the next step sees. Give a way to repeat the check. Mark predictions and limits.
 
-- Draw or act out a sequence. Put alternatives side by side.
+- For interactive explainers, inline prototypes, teaching games or animations, read and follow [try-it-out](../try-it-out/SKILL.md). Choose it when changing an input or watching the order of events reveals the rule.
+- For a static explanation, draw the sequence or put alternatives side by side.
 - For architecture, draw only the relevant path. Label arrows with actions and show the evidence for each. Check structure against source, syntax trees or compiler output. Use traces for runtime order. Mark proposals and proof assumptions.
 - For a working interface, rehearse the action and visible result before recording with [make-verification-video](../make-verification-video/SKILL.md). Narrate what changes for the user.
 
