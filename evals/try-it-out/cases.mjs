@@ -73,6 +73,8 @@ export const cases = { sheet, hook, tree, pickup };
 export const cues = {
   plain: () => "",
   interactive: () => " Make it interactive.",
+  example: () => " Show me an example.",
+  adjective: () => " Show me an interactive example.",
   action: c => " " + c.action,
   command: () => " Use $try-it-out.",
   game: () => " Make it a game where they try to cause the duplicate.",
@@ -94,6 +96,9 @@ export const variants = {
   short: "Before the visual, explain each difference.",
   keywords: "Explain each difference.",
 };
+
+// Additional controls remove the entire skill body. These never replace a discoverable skill.
+export const controls = { unaided: "", bare: variants.keywords };
 
 export function conversation(name, cue) {
   const c = cases[name];
