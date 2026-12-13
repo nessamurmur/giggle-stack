@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.14.1
+
+- `/try-it-out` names Claude's `show_widget` tool for inline examples. Without an inline renderer it publishes a private artifact before falling back to an HTML file.
+
 ## 0.14.0
 
 - `/try-it-out` adds interactive explainers, inline HTML prototypes, teaching games and explanatory animations. `/walk-me-through` can use it during an explanation.
