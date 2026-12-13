@@ -10,6 +10,7 @@ Read this adapter once per session in place of pstack's Claude Code adapter. Res
 | `AskQuestion` | The `question` tool. |
 | Open a todolist, or copy steps into the todolist tool | Keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/<name>` or "the **name** skill") | Load it with the `skill` tool by ID. Hidden skills still load by ID. If one does not, read `<pstack>/skills/<name>/SKILL.md`. For commands a user can type, follow the [command map](../../../pstack-commands.json). |
+| An inline example or widget (`show_widget`, a Visualize render) | With `opencode-show-html` installed, call `show-html_show_html` directly with self-contained HTML. The MCP App renders in OpenCode Desktop; the paired web UI gets text. For phone readers, offer a self-contained file, but call it delivered only after checking they can retrieve it on that device. |
 | `Grep`, `Glob` | The `glob` tool, or `shell` with `rg`. |
 
 ## Subagent fields

@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.14.1
+
+- `/try-it-out` can show interactive HTML inline in OpenCode Desktop through the separate `opencode-show-html` plugin. The paired web UI needs a separate HTML file.
+
 ## 0.14.0
 
 - `/try-it-out` adds interactive explainers, inline HTML prototypes, teaching games and explanatory animations. `/walk-me-through` can use it during an explanation.
