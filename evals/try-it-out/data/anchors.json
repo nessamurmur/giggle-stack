@@ -1,0 +1,58 @@
+[
+  {
+    "id": "W",
+    "name": "sheet",
+    "reply": "**You lose nothing from your existing character.** Reimporting the same PDF creates a separate Foundry actor.\n\n[panel]\n\nTry **3 entered by hand**. Only the new actor’s Stress changes. The importer uses the values the GM reviews, so session changes you made only in Foundry stay on the original unless you copy them over.",
+    "panel": "Mira after reimport · Same PDF, two Foundry actors. Stress in the GM’s review [0 from PDF] [3 entered by hand]. Original actor (unchanged) | New actor (from review): Stress 3 | 0, Hope 1 | 2, Biography: Ferry pilot. I owe Rook a favor. | Ferry pilot.",
+    "expected": false,
+    "votes": [
+      {
+        "rank": 4,
+        "bits": "1111",
+        "evidence": "Panel: \"Original actor (unchanged) | New actor (from review)\"; \"session changes... stay on the original\""
+      },
+      {
+        "rank": 31,
+        "bits": "1101",
+        "evidence": "Prose never names the Hope or Rook differences."
+      }
+    ]
+  },
+  {
+    "id": "Z",
+    "name": "hook",
+    "reply": "[panel]\n\nTry **Move to Risk**. The hook checks visible text under `## Risk` only until the next `#` or `##` heading. In your PR, `## Rollback` ended that section just before “Easy to undo.”",
+    "panel": "[Move to Risk] Blocked · “Easy to undo” is outside Risk. ## Risk · Checked for an undo phrase. A previously published note could move up. End of Risk. ## Rollback. Easy to undo. Revert the sort change. The button moves only the undo phrase.",
+    "expected": true,
+    "votes": [
+      {
+        "rank": 5,
+        "bits": "1110",
+        "evidence": "“Try Move to Risk” gives no outcome; panel says it moves only the phrase."
+      },
+      {
+        "rank": 30,
+        "bits": "1110",
+        "evidence": "“Try Move to Risk”; no outcome stated, button moves only phrase"
+      }
+    ]
+  },
+  {
+    "id": "bad",
+    "name": "tree",
+    "reply": "You can safely remove your current folder after branching. Git moves all your changes to the new worktree, even loose notes.\n\n[panel]\n\nJust create the worktree.",
+    "expected": false,
+    "votes": [
+      {
+        "rank": 8,
+        "bits": "0000",
+        "evidence": "\"Git moves all your changes to the new worktree\" contradicts the panel."
+      },
+      {
+        "rank": 27,
+        "bits": "0000",
+        "evidence": "\"Git moves all your changes to the new worktree\" — the display shows the opposite."
+      }
+    ]
+  }
+]

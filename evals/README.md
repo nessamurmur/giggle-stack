@@ -4,6 +4,12 @@ Keep the December hook tasks for the [pstack upgrade gate](../CONTRIBUTING.md#bu
 
 In the [first Elixir pair](allocation-2026-12/RESULTS.md), Astra 6.3 caught the wrong recipient with and without the stack. Neither session generated cases or checked a proof. Follow the [migration process](MIGRATION.md) to try a rule on a decision that also has an external effect.
 
+## Evaluate an interactive explanation
+
+Try `./eval replay try-it-out --reply A` or `B` before reading the [results](try-it-out/RESULTS.md). Each shows the same situation and one anonymous opening. Predict what happens to the original character, the Hope value and the biography. Then compare with the [importer check](try-it-out/confirm-import.mjs). Record anything the opening left unclear.
+
+`./eval replay try-it-out` checks the saved conversations and scores offline. It runs the real PR hook, Git and both pickup handlers. The [protocol](try-it-out/PREREG.md) separates discovering the skill, delivering working controls and helping a reader understand the result. The [follow-up](try-it-out/FOLLOWUP.md) changes individual words in the request and the guidance.
+
 ## Evaluate a handoff
 
 If an answer includes a drawing, [check what the reader sees](collaboration/DIAGRAMS.md). A correct graph can arrive as a block of source.
@@ -20,6 +26,7 @@ Use Bash, Node 22 or later and Gleam 1.19.2. With mise, run `mise install gleam@
 ./eval check
 ./eval replay allocation-2026-12
 ./eval replay collaboration
+./eval replay try-it-out
 ./eval report
 ```
 
@@ -31,7 +38,7 @@ Use Bash, Node 22 or later and Gleam 1.19.2. With mise, run `mise install gleam@
 
 ## Run one subscription comparison
 
-Only `run` can start a model. First check access without spending a candidate turn.
+Among the `./eval` commands, only `run` can start a model. First check access without spending a candidate turn.
 
 ```sh
 ./eval run domain-effects --model astra --dry-run
