@@ -34,7 +34,7 @@ function grade(work) {
   };
 }
 
-function disposable(model) {
+export function disposable(model, { visualize } = {}) {
   const root = mkdtempSync(resolve(tmpdir(), "giggle-"));
   const work = `${root}/desk`;
   mkdirSync(work);
@@ -60,11 +60,12 @@ trust_level = "trusted"
   const args = [...sharedSandboxArgs,
     ...["ssl", "ca-certificates", "resolv.conf"].flatMap(file => ["--ro-bind-try", "/etc/" + file, "/etc/" + file]),
     "--bind", `${root}/home`, home, "--ro-bind", resolve(homedir(), ".codex/auth.json"), auth,
+    ...(visualize ? ["--ro-bind", visualize, home + "/.codex/skills/visualize"] : []),
     "--bind", work, "/work/desk", "--chdir", "/work/desk",
     "--setenv", "HOME", home, "--setenv", "CODEX_HOME", home + "/.codex",
     "--setenv", "USER", "runner", "--setenv", "SHELL", "/bin/bash", "--", codex,
   ];
-  return { args, work, clean: () => rmSync(root, { recursive: true, force: true }) };
+  return { args, work, skills: `${root}/home/.codex/skills`, clean: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 function sanitize({ ordinaryUsageAllowed, rateLimitsByLimitId, rateLimits }) {
