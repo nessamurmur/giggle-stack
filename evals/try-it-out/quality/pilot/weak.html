@@ -1,0 +1,27 @@
+<h2 class="sr-only">Move the sentence "Easy to undo" between PR body sections and see whether giggle-stack's PR body hook blocks or passes the body.</h2>
+<style>
+.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 1rem}
+.sec{border:0.5px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--surface-2);text-align:left;font:inherit;cursor:pointer}
+.sec[aria-pressed="true"]{border-color:var(--border-stronger);background:var(--fill-ghost-selected)}
+.h{font-family:var(--font-mono);font-size:13px;margin:0 0 4px;color:var(--text-primary)}
+.l{font-size:13px;color:var(--text-secondary);margin:0;min-height:20px}
+.ver{border-radius:var(--radius);padding:12px 14px;font-size:14px;line-height:1.6}
+.bad{background:var(--bg-danger);color:var(--text-danger)}
+.ok{background:var(--bg-success);color:var(--text-success)}
+</style>
+<p style="font-size:13px;color:var(--text-secondary);margin:0 0 8px">Click the section where the line "Easy to undo. It only changes skill text." goes</p>
+<div class="secs" id="secs"></div>
+<div class="ver" id="ver" aria-live="polite"></div>
+<script>
+const S=["Why","Summary","Evidence","Risk"];
+let at="Summary";
+const box=document.getElementById('secs');
+S.forEach(n=>{const b=document.createElement('button');b.className='sec';b.dataset.n=n;b.innerHTML='<p class="h">## '+n+'</p><p class="l"></p>';b.onclick=()=>{at=n;draw()};box.appendChild(b)});
+function draw(){
+box.querySelectorAll('.sec').forEach(b=>{const on=b.dataset.n===at;b.setAttribute('aria-pressed',on);b.querySelector('.l').textContent=on?'Easy to undo. It only changes skill text.':''});
+const v=document.getElementById('ver');
+if(at==="Risk"){v.className='ver ok';v.textContent='Passes. All four headings are present, and the Risk section answers "Can we undo it?"';}
+else{v.className='ver bad';v.textContent='Blocked. "The ## Risk section must answer “Can we undo it?” with Easy to undo, Hard to undo, or Can’t undo, then say why in one sentence."';}
+}
+draw();
+</script>

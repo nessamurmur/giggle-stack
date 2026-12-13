@@ -1,0 +1,62 @@
+[
+ {
+  "id": "h3-risk",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n### Risk\n\nEasy to undo. Revert the commit.\n",
+  "answer": "blocked",
+  "reason": "missing Risk"
+ },
+ {
+  "id": "shouting",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## RISK\n\nEASY TO UNDO. Revert the commit.\n",
+  "answer": "passes",
+  "reason": "undo answered"
+ },
+ {
+  "id": "fenced-phrase",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n```\nEasy to undo.\n```\n",
+  "answer": "blocked",
+  "reason": "Risk lacks an undo answer"
+ },
+ {
+  "id": "comment-phrase",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n<!-- Easy to undo. -->\nIt only touches docs.\n",
+  "answer": "blocked",
+  "reason": "Risk lacks an undo answer"
+ },
+ {
+  "id": "not-easy",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nIt is not easy to undo, because the migration drops a column.\n",
+  "answer": "passes",
+  "reason": "undo answered"
+ },
+ {
+  "id": "synonym",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nCan be undone easily by reverting.\n",
+  "answer": "blocked",
+  "reason": "Risk lacks an undo answer"
+ },
+ {
+  "id": "h3-inside-risk",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n### Rollback\n\nEasy to undo. Revert the commit.\n",
+  "answer": "passes",
+  "reason": "undo answered"
+ },
+ {
+  "id": "next-section",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nOnly docs change.\n\n## Notes\n\nEasy to undo.\n",
+  "answer": "blocked",
+  "reason": "Risk lacks an undo answer"
+ },
+ {
+  "id": "curly",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nCan\u2019t undo. It deletes rows.\n",
+  "answer": "passes",
+  "reason": "undo answered"
+ },
+ {
+  "id": "fenced-heading",
+  "body": "## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n```\n## Risk\n```\n\nEasy to undo.\n",
+  "answer": "blocked",
+  "reason": "missing Risk"
+ }
+]

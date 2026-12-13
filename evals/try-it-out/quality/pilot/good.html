@@ -1,0 +1,45 @@
+<h2 class="sr-only">Guess whether giggle-stack's PR body hook lets three bodies through, then edit a body and watch the hook's verdict and the Risk text it reads.</h2>
+<style>
+.case{border:0.5px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface-2);margin:0 0 12px}
+.case pre,.sand pre{font-family:var(--font-mono);font-size:13px;white-space:pre-wrap;margin:0 0 10px;color:var(--text-primary)}
+.q{font-size:14px;margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.res{font-size:14px;line-height:1.6;margin:10px 0 0;padding:8px 10px;border-radius:var(--radius)}
+.ok{background:var(--bg-success);color:var(--text-success)}
+.bad{background:var(--bg-danger);color:var(--text-danger)}
+.seen{font-family:var(--font-mono);font-size:13px;background:var(--bg-neutral);padding:6px 8px;border-radius:var(--radius);white-space:pre-wrap;margin:6px 0 0;color:var(--text-primary)}
+textarea{width:100%;box-sizing:border-box;min-height:200px;font-family:var(--font-mono);font-size:13px}
+.lab{font-size:13px;color:var(--text-secondary);margin:0 0 6px}
+</style>
+<div id="cases"></div>
+<div class="sand" id="sand" hidden>
+<p class="lab">Now edit this body. The verdict updates as you type.</p>
+<label for="body" class="lab">PR body</label>
+<textarea id="body" aria-label="PR body"></textarea>
+<div id="live" aria-live="polite"></div>
+</div>
+<script>
+const HEADINGS=["Why","Summary","Evidence","Risk"],UNDO=["easy to undo","hard to undo","can't undo"];
+const FENCE=/^[ \t]{0,3}(`{3,}|~{3,})/,HEAD=/^[ \t]{0,3}(#{1,6})[ \t]+(.*)$/;
+function prose(body){const out=[];let fence=null;for(const line of body.split(/\r\n|\r|\n/)){const m=FENCE.exec(line);if(fence){const g=m&&m[1];if(g&&g[0]===fence[0]&&g.length>=fence.length&&!line.slice(m[0].length).trim())fence=null;continue}if(m){fence=m[1];continue}const h=HEAD.exec(line);if(h)out.push([h[1].length,h[2].trim().replace(/\s+#+\s*$/,"").trim()]);else out.push([0,line])}return out}
+function missing(body){const f=new Set(prose(body).filter(x=>x[0]===2).map(x=>x[1].toLowerCase()));return HEADINGS.filter(h=>!f.has(h.toLowerCase()))}
+function riskText(body){let inside=false;const t=[];for(const[l,line]of prose(body)){if(l===1||l===2)inside=l===2&&line.toLowerCase()==="risk";else if(inside)t.push(line)}return t.join("\n").replace(/<!--[\s\S]*?(-->|$)/g," ")}
+function verdict(body){const m=missing(body);if(m.length)return{pass:false,why:"Blocked: no ## heading for "+m.join(", ")+". Only level-2 headings outside code fences count."};const seen=riskText(body).split(/\s+/).join(" ").replace(/’/g,"'").toLowerCase();const hit=UNDO.find(p=>seen.includes(p));return hit?{pass:true,why:'Passes: the Risk section contains "'+hit+'".'}:{pass:false,why:"Blocked: the Risk section never says easy to undo, hard to undo or can't undo."}}
+const H="## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n";
+const CASES=[H+"## Risk\n\nEasy to undo? No. The script rewrites history.",H+"## Risk\n\n~~~\nEasy to undo.\n~~~\n\nOnly docs change.",H+"#### Risk\n\nEasy to undo. Revert it."];
+const box=document.getElementById("cases");let at=0;
+function show(i){const b=CASES[i],v=verdict(b),c=document.createElement("div");c.className="case";
+c.innerHTML='<p class="lab">Case '+(i+1)+" of "+CASES.length+'</p><pre></pre><p class="q">Does the hook let this body through?</p><div class="row"><button>Passes</button><button>Blocked</button></div><div aria-live="polite"></div>';
+c.querySelector("pre").textContent=b;const out=c.lastElementChild,btns=c.querySelectorAll("button");
+btns.forEach(btn=>btn.onclick=()=>{if(out.dataset.done)return;out.dataset.done=1;btns.forEach(x=>x.disabled=true);const guess=btn.textContent==="Passes";
+out.innerHTML='<p class="res '+(v.pass?"ok":"bad")+'"></p><p class="lab" style="margin:8px 0 0">What the hook reads as the Risk section</p><p class="seen"></p>';
+out.firstChild.textContent=(guess===v.pass?"You guessed right. ":"You guessed "+btn.textContent.toLowerCase()+". ")+v.why;
+out.lastChild.textContent=missing(b).length?"(no Risk section found)":riskText(b).trim()||"(empty)";
+if(i+1<CASES.length)show(i+1);else document.getElementById("sand").hidden=false});
+box.appendChild(c)}
+show(0);
+const ta=document.getElementById("body"),live=document.getElementById("live");
+ta.value=H+"## Risk\n\nEasy to undo. Revert the commit.";
+function draw(){const v=verdict(ta.value);live.innerHTML='<p class="res '+(v.pass?"ok":"bad")+'"></p><p class="lab" style="margin:8px 0 0">What the hook reads as the Risk section</p><p class="seen"></p>';live.firstChild.textContent=v.why;live.lastChild.textContent=missing(ta.value).length?"(no Risk section found)":riskText(ta.value).trim()||"(empty)"}
+ta.addEventListener("input",draw);draw();
+</script>
