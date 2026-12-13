@@ -11,8 +11,10 @@ function windows(snapshot) {
   return limit.secondary === null ? [limit.primary] : [limit.primary, limit.secondary];
 }
 
-export function decide(readings) {
-  if (!Array.isArray(readings) || ![1, 2, 3].includes(readings.length)) return "skip: missing readings";
+export function decide(readings, { closing = false } = {}) {
+  if (!Array.isArray(readings) || readings.length < (closing ? 2 : 1) || readings.length > 3) {
+    return "skip: missing readings";
+  }
   const [first, next, last] = readings.map(windows);
   if (!first || next === null || last === null) return "skip: unconfirmed allowance or credit status";
   for (const w of [...first, ...(next ?? []), ...(last ?? [])]) {
@@ -22,7 +24,7 @@ export function decide(readings) {
       return "skip: unknown or expired window";
     }
   }
-  if (last) return "recorded";
+  if (closing || last) return "recorded";
   if ([...first, ...(next ?? [])].some(w => w.usedPercent > 50)) return "skip: over half used";
   if (!next) return "eligible: first session";
   if (first.length !== next.length || first.some((w, i) =>

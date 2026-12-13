@@ -99,7 +99,7 @@ async function drive(argv) {
       if (record.turns.length === 1 && readdirSync(box.work).length !== 1) throw Error("Unexpected file");
     }
     record.readings.push(await limits(model));
-    if (decide([record.readings.at(-1)]).startsWith("skip:")) throw Error("Closing reading unavailable");
+    if (decide(record.readings, { closing: true }) !== "recorded") throw Error("Closing reading unavailable");
     record.finished = true;
   } finally {
     try {
