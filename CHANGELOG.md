@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.14.0
+
+- `/try-it-out` adds interactive explainers, inline HTML prototypes, teaching games and explanatory animations. `/walk-me-through` can use it during an explanation.
+
 ## 0.13.0
 
 - `/poteto-help` recommends commands from giggle-stack. OpenCode attaches the local skill for each command.

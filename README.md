@@ -1,6 +1,6 @@
 # giggle-stack
 
-`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/poteto-help` to choose a [pstack command](#pstack-commands) or a local skill.
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/try-it-out` lets you change an example and see the result. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/poteto-help` to choose a [pstack command](#pstack-commands) or a local skill.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -105,6 +105,17 @@ Our pager times out. Should we move the call so the next order event retries it?
 The [walkthrough](giggle-stack/skills/walk-me-through/SKILL.md) starts with what a customer could experience. It points to the code behind that result and shows what would change the advice. A direct lookup stays short. [How we check collaboration](evals/collaboration/PREREG.md) explains the follow-up.
 
 Giggle-mode uses the local workflow for ordinary explanations. Explicit `/teach`, `/how` and `/why` commands still run pstack's skills. Investigations can still use upstream history checks. See the [worked example and pilot results](evals/collaboration/RESULTS.md).
+
+### Interactive explanations
+
+```text
+/try-it-out
+My PR says "Easy to undo" and the hook still blocks it. Let me move that line between Summary and Risk.
+```
+
+In Codex, use `$giggle-stack:try-it-out`. Ask for an interactive explainer, an inline HTML prototype, a teaching game or an animation that shows how something works. A walkthrough can also choose it when changing an input or watching events unfold helps.
+
+Codex can render the example inline with OpenAI's Visualize skill. If chat can't run it, open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
 
 ### pstack commands
 
