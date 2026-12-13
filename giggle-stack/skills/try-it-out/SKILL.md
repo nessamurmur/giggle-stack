@@ -22,7 +22,7 @@ Use the names and units from the work. Ground outcomes in code, data or a trace.
 
 Keep the action and its result in view together. Leave out unrelated controls and code listings.
 
-Render it inline with the harness's widget tool: the `visualize` skill in Codex, `show_widget` in Claude (call its `read_me` first). Without one, publish it as a private artifact so it opens on a phone. If that's refused, build a self-contained HTML file outside the repo with the same behavior and send it to the reader. If no form is possible, say what blocked it. A screenshot, code block or prose walkthrough doesn't fulfill the request.
+Render it inline with the harness's widget tool: the `visualize` skill in Codex, `show_widget` in Claude (call its `read_me` first). Without one, publish it as a private artifact so it opens on a phone. If publishing is unavailable or refused, build a self-contained HTML file outside the repo with the same behavior and send it to the reader. If no form is possible, say what blocked it. A screenshot, code block or prose walkthrough doesn't fulfill the request.
 
 Try it at chat width with a keyboard. Check the starting state and a changed result against the source. Exercise retry or replay where present. Say what you couldn't verify.
 
