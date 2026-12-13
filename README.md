@@ -44,10 +44,11 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds commands for giggle-stack and any cursor-team-kit skills you keep. Each command attaches its skill to your prompt. A command that already exists keeps its name. The PR body hook needs `python3`.
 
-Clone giggle-stack, and pstack at the pinned commit:
+Clone giggle-stack, the separate HTML plugin, and pstack at the pinned commit:
 
 ```sh
 git clone https://github.com/nessamurmur/giggle-stack ~/src/giggle-stack
+git clone https://github.com/nessamurmur/opencode-show-html ~/src/opencode-show-html
 git clone --filter=blob:none --sparse https://github.com/cursor/plugins ~/src/cursor-plugins
 git -C ~/src/cursor-plugins sparse-checkout set harness/pstack
 git -C ~/src/cursor-plugins checkout "$(jq -r '.plugins[] | select(.name == "pstack") | .source.sha' ~/src/giggle-stack/.claude-plugin/marketplace.json)"
@@ -63,9 +64,15 @@ Then add this to `~/.config/opencode/opencode.jsonc`:
     "~/src/giggle-stack/giggle-stack/skills",
   ],
   // OpenCode resolves a relative plugin path from this file. Use the absolute path of your clone.
-  "plugins": ["/path/to/giggle-stack/giggle-stack/opencode"],
+  "plugins": [
+    "/path/to/giggle-stack/giggle-stack/opencode",
+    "/path/to/opencode-show-html",
+  ],
+  "experimental": { "mcp_apps": true },
 }
 ```
+
+The separate [opencode-show-html](https://github.com/nessamurmur/opencode-show-html) plugin registers a direct `show-html_show_html` tool and a `show-html` fenced-block renderer for OpenCode Desktop 2.5.1+. The tool's MCP App needs `experimental.mcp_apps`; do not call it through Code Mode's `execute`, which hides the app metadata. The paired phone web UI does not render either hook, so `/try-it-out` also provides a self-contained HTML file when needed. Pull the plugin clone to update it. OpenCode 2.5.1's Git-package installer fails to install this repo, so use the local path instead of `github:nessamurmur/opencode-show-html#main`.
 
 OpenCode picks up the config change and new skills without a restart. To move to a new pin, pull giggle-stack and run the last `checkout` line again. When a pull changes `giggle-stack/opencode/`, run `opencode service restart`, since the running service keeps the plugin code it loaded.
 
@@ -115,7 +122,7 @@ My PR says "Easy to undo" and the hook still blocks it. Let me move that line be
 
 In Codex, use `$giggle-stack:try-it-out`. Ask for an interactive explainer, an inline HTML prototype, a teaching game or an animation that shows how something works. A walkthrough can also choose it when changing an input or watching events unfold helps.
 
-Codex can render the example inline with OpenAI's Visualize skill. If chat can't run it, open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
+Codex can render the example inline with OpenAI's Visualize skill. OpenCode Desktop can show it inline with the separate `opencode-show-html` plugin; the paired phone web UI needs a self-contained HTML file opened separately. If chat can't run it, open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
 
 ### pstack commands
 
