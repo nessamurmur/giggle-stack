@@ -19,7 +19,7 @@ Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. 
 
 In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `pstack@cursor-plugins` as well as `pstack@giggle-stack`, both copies load and the unpinned one can win. Tell the user to run `/plugin uninstall pstack@cursor-plugins`. Don't run it yourself.
 
-In OpenCode, check for the separate `opencode-show-html` clone, its local path in `plugins`, and `experimental.mcp_apps: true` in `~/.config/opencode/opencode.json(c)`. If anything is missing, offer to clone it and add the entry and flag shown in the README's OpenCode setup, preserving all other config. This installs the direct HTML tool and desktop fenced-block renderer together. Say that the paired web UI cannot render them inline in OpenCode 2.5.1. Do not use the Git-package spec; it fails in OpenCode 2.5.1.
+In OpenCode, run `opencode api get /api/info` and check the running service's `version` before offering HTML setup. If it is older than 2.5.1, explain that inline HTML needs a service upgrade and leave the HTML-specific config unchanged. Otherwise check for the separate `opencode-show-html` clone, its local path in `plugins`, and `experimental.mcp_apps: true` in `~/.config/opencode/opencode.json(c)`. If anything is missing, offer to clone it and add the entry and flag shown in the README's OpenCode setup, preserving all other config. This installs the direct HTML tool and desktop fenced-block renderer together. Say that the paired web UI cannot render them inline in OpenCode 2.5.1. Do not use the Git-package spec; it failed in the tested 2.5.1 setup.
 
 ## 2. Models
 

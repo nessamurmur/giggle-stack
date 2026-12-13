@@ -72,7 +72,7 @@ Then add this to `~/.config/opencode/opencode.jsonc`:
 }
 ```
 
-The separate [opencode-show-html](https://github.com/nessamurmur/opencode-show-html) plugin registers a direct `show-html_show_html` tool and a `show-html` fenced-block renderer for OpenCode Desktop 2.5.1+. The tool's MCP App needs `experimental.mcp_apps`; do not call it through Code Mode's `execute`, which hides the app metadata. The paired phone web UI does not render either hook, so `/try-it-out` also provides a self-contained HTML file when needed. Pull the plugin clone to update it. OpenCode 2.5.1's Git-package installer fails to install this repo, so use the local path instead of `github:nessamurmur/opencode-show-html#main`.
+The separate [opencode-show-html](https://github.com/nessamurmur/opencode-show-html) plugin registers a direct `show-html_show_html` tool and a `show-html` fenced-block renderer for OpenCode Desktop 2.5.1+. Check the **running service** with `opencode api get /api/info` before setup; a desktop app on 2.5.1 can still be connected to an older service. The tool's MCP App needs `experimental.mcp_apps`; do not call it through Code Mode's `execute`, which hides the app metadata. The paired phone web UI does not render either hook. `/try-it-out` can provide a self-contained HTML file, but a host-local path is not a phone-accessible link. Pull the plugin clone to update it. The Git-package spec failed in the tested 2.5.1 setup, so use the local path.
 
 OpenCode picks up the config change and new skills without a restart. To move to a new pin, pull giggle-stack and run the last `checkout` line again. When a pull changes `giggle-stack/opencode/`, run `opencode service restart`, since the running service keeps the plugin code it loaded.
 
