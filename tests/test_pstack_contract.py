@@ -7,6 +7,7 @@ The pin is the pstack entry in .claude-plugin/marketplace.json.
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -75,21 +76,20 @@ class Pstack(unittest.TestCase):
                 with self.subTest(harness=harness, path=path):
                     self.assertTrue(os.path.exists(os.path.join(skills, path)))
 
-    def test_setup_names_pstacks_roles_and_defaults(self):
-        """pstack's skills look up a role's model by its exact name, and setup-giggle-stack maps pstack's defaults.
-
-        Fails when setup-pstack renames, adds or drops a role, changes a default, or moves to a new `# defaults:` line.
-        """
+    def test_setup_reads_the_pinned_model_rule(self):
+        """Run the setup snippet against both distributions. Only rule data may reach model selection."""
         setup = read(SKILLS, "setup-giggle-stack", "SKILL.md")
-        ours = dict(re.findall(r"(?m)^\| ([a-z][\w ,-]*?) \| (claude-[^|]+?) \|$", setup))
+        snippet = re.search(r"`(grep [^`]+)`", setup)
+        self.assertIsNotNone(snippet, "Read setup-pstack's rule instead of keeping a second model table")
         for harness, tree in TREES.items():
             with self.subTest(harness=harness):
-                upstream = read(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md")
-                block = upstream.split("### 5. Write the rule", 1)[1].split("```", 2)[1]
-                theirs = dict(re.findall(r"(?m)^([a-z][\w ,-]*?): (claude-.+)$", block))
-                self.assertTrue(theirs, "setup-pstack's rule block moved")
-                self.assertEqual(ours, theirs)
-                self.assertIn(re.search(r"# defaults: \d+", block).group(0), setup)
+                source = os.path.join(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md")
+                block = read(source).split("### 5. Write the rule", 1)[1].split("```", 2)[1]
+                expected = block[block.index("# defaults: "):]
+                data = subprocess.check_output([*shlex.split(snippet[1]), source], text=True)
+                self.assertEqual(data, expected)
+                self.assertIn("feature, refactoring:", data)
+                self.assertIn("swarm workers:", data)
 
     def test_usefulness_has_its_anchor(self):
         """giggle-mode adds Usefulness under Core, after Experience First."""
@@ -205,10 +205,8 @@ class Pstack(unittest.TestCase):
         squad = read(SKILLS, "giggle-squad", "SKILL.md")
         poteto = read(UPSTREAM, "pstack", "skills", "poteto-mode", "SKILL.md")
         playbooks = os.path.join(UPSTREAM, "pstack", "skills", "poteto-mode", "playbooks")
-        for title, file in (("Shipping", "shipping.md"), ("Worktree cleanup", "worktree-cleanup.md")):
-            with self.subTest(playbook=title):
-                self.assertIn("%s playbook" % title, squad)
-                self.assertTrue(os.path.exists(os.path.join(playbooks, file)))
+        self.assertIn("Shipping playbook", squad)
+        self.assertTrue(os.path.isfile(os.path.join(playbooks, "shipping.md")))
         self.assertIn("trunk", read(playbooks, "autopilot-full.md").split("\n5. ", 1)[1].split("\n6. ", 1)[0])
         for quote in ("Match the model to the job", "Fresh subagents by default"):
             with self.subTest(quote=quote):
@@ -232,6 +230,24 @@ class Pstack(unittest.TestCase):
         self.assertTrue(theirs)
         self.assertEqual(sorted(theirs - ours), [])
 
+    def test_cleanup_holds_untracked_and_ignored_work(self):
+        for path in (("giggle-squad", "SKILL.md"), ("giggle-mode", "worker.md"), ("giggle-mode", "SKILL.md")):
+            with self.subTest(path=path):
+                self.assertIn("cleanup.md)", read(SKILLS, *path))
+        cleanup = read(SKILLS, "giggle-mode", "cleanup.md")
+        command = shlex.split(re.search(r"`(git status [^`]+)`", cleanup)[1])
+        with tempfile.TemporaryDirectory() as repo:
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            self.assertEqual(subprocess.check_output(command, cwd=repo), b"")
+            with open(os.path.join(repo, ".gitignore"), "w") as f:
+                f.write("private\n")
+            for name in ("notes", "private"):
+                with open(os.path.join(repo, name), "w") as f:
+                    f.write("keep")
+            status = subprocess.check_output(command, cwd=repo, text=True)
+            self.assertIn("?? notes", status)
+            self.assertIn("!! private", status)
+
     def test_every_pstack_command_is_classified(self):
         """giggle-stack/pstack-commands.json sorts every pstack skill but the principles: `own` (giggle-stack has its
         replacement), `wrap` (the user may type it, so giggle-stack offers it), `agent-only` or `drop`. Fails when a
@@ -248,16 +264,28 @@ class Pstack(unittest.TestCase):
             with self.subTest(own=theirs):
                 self.assertTrue(os.path.isfile(os.path.join(SKILLS, ours, "SKILL.md")))
 
+    def test_help_uses_the_local_catalogue(self):
+        table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
+        self.assertEqual(table["own"].get("poteto-help"), "poteto-help")
+        help_text = read(SKILLS, "poteto-help", "SKILL.md")
+        for path in ("../../pstack-commands.json", "../setup-giggle-stack/SKILL.md", "../giggle-mode/SKILL.md"):
+            self.assertIn(path, help_text)
+        for entry in ("SKILL.md", "worker.md", "pstack-command.md"):
+            with self.subTest(entry=entry):
+                self.assertIn("../poteto-help/SKILL.md", read(SKILLS, "giggle-mode", entry))
+
     def test_wrapped_commands_run_pstacks_copy(self):
-        """A giggle-stack skill named like a pstack skill is a wrapper: it is in the table's `wrap` group, and it runs
-        pstack's copy through giggle-mode's pstack-command.md, which reads pstack's copy by path."""
+        """Same-name replacements stay local. Only wrappers dispatch to pstack."""
         table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
         upstream = set(os.listdir(os.path.join(UPSTREAM, "pstack", "skills")))
-        shared = sorted(n for n in os.listdir(SKILLS) if n in upstream)
-        self.assertEqual(shared, sorted(table["wrap"]), "every `wrap` skill has a giggle-stack wrapper, and only those")
-        for name in shared:
+        shared = upstream.intersection(os.listdir(SKILLS))
+        local = {name for name, target in table["own"].items() if name == target}
+        self.assertEqual(shared, set(table["wrap"]) | local)
+        for name in local:
+            with self.subTest(replacement=name):
+                self.assertNotIn("pstack-command.md", read(SKILLS, name, "SKILL.md"))
+        for name in table["wrap"]:
             with self.subTest(skill=name):
-                self.assertIn(name, table["wrap"])
                 body = read(SKILLS, name, "SKILL.md")
                 self.assertIn("Run pstack's `%s` skill as `../giggle-mode/pstack-command.md`" % name, body)
         rules = read(SKILLS, "giggle-mode", "pstack-command.md")

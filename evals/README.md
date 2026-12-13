@@ -57,15 +57,6 @@ The [worker audit](pstack-baseline-2026-12/data-step3/audit.jsonl) recorded Sonn
 
 The [baseline grader](pstack-baseline-2026-12/harness.py) awards a point for any failure when it moves the candidate's suite to the base. That can include a crash. Half the points come from a same-vendor judge. A better PR can offset worse code. None of these runs tested another language, a browser journey, or a proof. There is no Astra, Sol or Grok result here.
 
-Recount the runs, commits, passing checks and total checks from the repo root.
-
-```sh
-for file in evals/*-2026-12/data*/det.jsonl; do
-    printf '%s ' "$file"
-    jq -sc '[length, (map(select(.committed))|length), (map(.probe[0])|add), (map(.probe[1])|add)]' "$file"
-done
-```
-
 ## A bug that gets full marks on the hidden checks
 
 An undo answer in an appendix does not answer the Risk question. I changed one line in a temporary copy so only a level-two heading ended Risk. Both copies passed all 18 [T1 probes](pstack-baseline-2026-12/probe_t1.py). The [current regression test](../tests/test_check_pr_body.py) passed on the original and caught the broken copy accepting the appendix, exit 0 instead of 2.

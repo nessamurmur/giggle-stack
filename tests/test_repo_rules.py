@@ -14,7 +14,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PLUGIN = os.path.join(ROOT, "giggle-stack")
 SKILLS = os.path.join(PLUGIN, "skills")
 with open(os.path.join(PLUGIN, "pstack-commands.json")) as f:
-    WRAPPED = tuple(json.load(f)["wrap"])
+    COMMANDS = json.load(f)
+PSTACK_COMMANDS = set(COMMANDS["wrap"]) | COMMANDS["own"].keys()
 MANIFESTS = {
     "cursor plugin": "giggle-stack/.cursor-plugin/plugin.json",
     "codex plugin": "giggle-stack/.codex-plugin/plugin.json",
@@ -97,8 +98,8 @@ class Manifests(unittest.TestCase):
         for where, text in texts.items():
             for name in public:
                 with self.subTest(where=where, skill=name):
-                    if name in WRAPPED:
-                        # One phrase covers the pstack command wrappers, listed in pstack-commands.json.
+                    if name in PSTACK_COMMANDS:
+                        # One phrase covers the same-name pstack commands, listed in pstack-commands.json.
                         self.assertIn("pstack-commands" if where == "cursor plugin keywords" else "pstack command", text)
                     else:
                         self.assertIn(name, text)
@@ -144,9 +145,7 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), name)
                 self.assertTrue(fm.get("description"))
                 hidden = fm.get("disable-model-invocation") == "true"
-                # go-deep and giggle-squad stop and wait for the user, so only the user may start them. A wrapped pstack
-                # command is slash-only upstream, so its giggle-stack entry point is too.
-                if name.startswith("principle-") or name in ("giggle-mode", "giggle-squad", "go-deep") + WRAPPED:
+                if name.startswith("principle-") or name in PSTACK_COMMANDS | {"giggle-mode", "giggle-squad", "go-deep"}:
                     self.assertTrue(hidden, "%s must set disable-model-invocation: true" % name)
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)

@@ -13,22 +13,24 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 # Giggle mode
 
-Find the visible `setup-pstack` skill. **Your first tool call reads `../poteto-mode/SKILL.md` relative to its directory**, before any task files. Follow it with these overrides. Its playbooks live in `../poteto-mode/playbooks/`. In OpenCode use [the OpenCode adapter](harness/opencode.md) in place of pstack's Claude Code adapter.
+Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. **Your first tool call reads `../poteto-mode/SKILL.md` relative to its directory**, before any task files. Follow it with these overrides. Its playbooks live in `../poteto-mode/playbooks/`. In OpenCode use [the OpenCode adapter](harness/opencode.md) in place of pstack's Claude Code adapter.
 
 If poteto-mode is missing, direct the user to `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex). Use giggle-stack's `deslop`, `control-ui` and `control-cli` in place of cursor-team-kit's. Read `../deslop/SKILL.md` from here and likewise for the others.
+
+For any command you suggest, [poteto-help](../poteto-help/SKILL.md) overrides pstack's command names and prefixes. For stale model rules recommend `/setup-giggle-stack`. In Codex keep the session model.
 
 ## Pairing
 
 After **Experience First** under Core, apply these local principles.
 
-- **Usefulness.** For planning and slicing work, read `../principle-usefulness/SKILL.md`. Fire a tracer bullet. Ship one useful outcome to prod and grow it from real use.
-- **Leave your pair more capable.** For consequential choices and handoffs, read `../principle-leave-your-pair-more-capable/SKILL.md`. Lead with the consequence. Name the principle or skill you used where you explain what it changed. A request for just the answer takes priority over a report.
+- **Usefulness.** For planning and slicing work, read `../principle-usefulness/SKILL.md`.
+- **Leave your pair more capable.** For consequential choices and handoffs, read `../principle-leave-your-pair-more-capable/SKILL.md`.
 
 For a walkthrough, diagram or explanation of how or why code works, use `../walk-me-through/SKILL.md` in place of pstack's teach, how and why workflows. Keep upstream investigation steps for diagnosing bugs. Explicit `/teach`, `/how` and `/why` commands still use their wrappers.
 
 ## Gate
 
-Plan each day's work, PR, or stack as one usable thread, and finish that thread in as few changes as possible. Before opening a PR or ending the day's work, answer: can the user do the thread's outcome on prod now? If not, the next change finishes the thread rather than starting a new layer.
+Before opening a PR or ending the day, check whether the user can complete the task on prod. If they can't, finish that path next.
 
 Run the outcome on prod or the closest environment you can reach. Name the environment. Show the command and its output together in one fenced block, a failing then passing test, or a transcript in the target tool. Put this proof in the PR's Evidence section.
 
@@ -40,11 +42,13 @@ This evidence, gathered by the author, replaces the verdict from a non-author ag
 - Autopilot-full step 4: the evidence at the code-ready head replaces the swarm. Step 5 reads it as the swarm's result.
 - Green CI and the owner's go-ahead are still required.
 
+For Worktree cleanup use [cleanup.md](cleanup.md) in place of poteto-mode's playbook.
+
 ## Worker
 
 giggle-stack's `worker.md` replaces poteto-mode's. Every agent you start, subagent or cloud agent, gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this skill's folder.
 
-If the agent cannot read that folder, replace the line with `worker.md`, this file's Gate, the `pr-description` template and `principle-usefulness`. For a walkthrough, include `walk-me-through` and `principle-leave-your-pair-more-capable` too. Follow poteto-mode for the rest of the kickoff.
+If the agent cannot read that folder, replace the line with `worker.md`, this file's Gate, the `pr-description` template and `principle-usefulness`. For cleanup, include `cleanup.md`. For a walkthrough, include `walk-me-through` and `principle-leave-your-pair-more-capable` too. Follow poteto-mode for the rest of the kickoff.
 
 ## PR body
 

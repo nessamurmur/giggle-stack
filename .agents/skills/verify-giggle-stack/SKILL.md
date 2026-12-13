@@ -26,7 +26,7 @@ Keep the run ID. If `doctor` fails or a drive looks wrong, resolve the failed ch
 $V claude NAME "PROMPT" [ALLOWED_TOOLS]
 ```
 
-Use a fresh name for each drive. Omit the last argument for `gh` calls. Pass `""` for a reply without tools. Set `VERIFY_PSTACK` to a local pstack plugin directory for skills that need it. Use `VERIFY_MAX_TURNS` and `VERIFY_TIMEOUT` to adjust the turn and time limits.
+Omit the last argument for `gh` calls. Pass `""` for a reply without tools. Set `VERIFY_PSTACK` to a local pstack plugin directory for skills that need it. Use `VERIFY_MAX_TURNS` and `VERIFY_TIMEOUT` to adjust the turn and time limits.
 
 For a hook drive, pin the command exactly as in the [hook recipe](features/pr-body-hook.md). A retry or rewrite can hide the block.
 

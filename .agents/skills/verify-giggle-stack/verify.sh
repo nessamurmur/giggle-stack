@@ -84,7 +84,7 @@ cmd_claude() {
     pstack="$(CDPATH= cd -- "$VERIFY_PSTACK" && pwd -P)" || die "cannot open pstack plugin directory: $VERIFY_PSTACK"
     extra=(--plugin-dir "$pstack")
   fi
-  : > "$out.gh.log"
+  (set -C; : > "$out.gh.log") 2>/dev/null || die "cannot reserve $name in $EVIDENCE; use a fresh drive name"
   (cd "$RUN/work" && PATH="$RUN/bin:$PATH" GH_SHIM_LOG="$out.gh.log" \
     timeout "${VERIFY_TIMEOUT:-300}" claude -p \
       --setting-sources project,local \

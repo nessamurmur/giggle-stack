@@ -1,6 +1,6 @@
 # Plugin load
 
-When Claude Code starts with giggle-stack installed, every skill under `giggle-stack/skills/` shows up as a `giggle-stack:<name>` slash command, and the plugin's hooks register. A skill whose frontmatter is broken or missing doesn't show up.
+When Claude Code starts with giggle-stack installed, every skill under `giggle-stack/skills/` shows up as a `giggle-stack:<name>` slash command, and the plugin's hooks register. Local help uses giggle-stack commands. Wrappers still open the pinned skills.
 
 ## Sub-features
 
@@ -15,9 +15,16 @@ When Claude Code starts with giggle-stack installed, every skill under `giggle-s
 
 ## Driving it with verify.sh
 
-Run `$V claude load "Reply with OK." ""`. Keep `load.summary.txt` and `load.jsonl`. Inspect the init event if the drive fails.
+Every drive checks discovery. For routing, load both plugins.
+
+```sh
+export VERIFY_PSTACK="$PWD/.pstack/harness/pstack/claude-code" VERIFY_MAX_TURNS=12
+"$V" claude help "/giggle-stack:poteto-help Which command deepens a prompt?" "Read Glob Grep"
+"$V" claude wrap "/giggle-stack:in-your-own-words Explain my goal of keeping one source for roles. The pstack skills folder is $VERIFY_PSTACK/skills." "Read Glob Grep"
+```
+
+Check successful tool results in the JSONL. Help should read the local map and go-deep, recommend `/giggle-stack:go-deep` and leave upstream help unopened. The wrapper should read pstack-command.md and the pinned in-your-own-words skill.
 
 ## Gotchas
 
-- Every drive's summary shows the same plugin and command sections, so a hook or skill drive covers this too.
-- A slash command that is listed has not necessarily been run. To prove a skill does what it says, use that skill's own feature file.
+A command listing, failed read or tool request alone cannot prove the agent loaded the guide.

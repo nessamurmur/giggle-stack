@@ -2,6 +2,13 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.13.0
+
+- `/poteto-help` recommends commands from giggle-stack. OpenCode attaches the local skill for each command.
+- `/setup-giggle-stack` takes role defaults from the installed pstack. The local skill still handles model mapping and confirmation.
+- Worktree cleanup checks for untracked and ignored files. A squad limits cleanup to the worktrees it started.
+- `/correct` reports enforced rules in its reply. `/reflect` proposes plugin changes in source.
+
 ## 0.12.2
 
 - Shorter skill descriptions and guides keep the same command names and pstack routes.
