@@ -5,7 +5,7 @@ description: "Record a short narrated UI or CLI demo for a PR or review. For bro
 
 # Make a verification video
 
-Show the user doing the changed task in 20 to 60 seconds. Use Linux with Node.js 20 or newer. Set `$SKILL` to this directory.
+Show the user doing the changed task in 20 to 60 seconds. Set `$SKILL` to this directory.
 
 ## Pick the recording mode
 

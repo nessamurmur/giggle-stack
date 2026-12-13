@@ -13,9 +13,3 @@ Fire a tracer bullet: one thin thread through every part of the system, kept and
 - **Grow from real use.** What users do on prod aims the next change. Thicken what people touch, and cut what they never reach.
 
 A chat app's first tracer is one hardcoded room with no auth, where a message one user posts on prod shows up for another.
-
-Red flags:
-
-- No user can do anything until the last step of the plan
-- A ticket or PR named after a layer
-- Features nobody can reach

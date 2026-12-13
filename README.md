@@ -1,6 +1,6 @@
 # giggle-stack
 
-`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` are copies of the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Each of the [pstack commands you type](#pstack-commands), such as `/why`, `/ketchup` and `/swarm`, has a giggle-stack entry point that runs pstack's skill with giggle-stack's rules.
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/poteto-help` to choose a [pstack command](#pstack-commands) or a local skill.
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -42,7 +42,7 @@ The marketplace install hasn't been verified yet and will be checked after merge
 
 ### OpenCode
 
-OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds `/giggle-mode`, `/giggle-squad`, `/go-deep`, `/pr-description` and `/setup-giggle-stack`, and runs the PR body hook. OpenCode does not make skills into slash commands, so the plugin also adds one for each giggle-stack skill without its own command, each pstack skill in the `wrap` group of [`pstack-commands.json`](#pstack-commands), and each cursor-team-kit skill if you keep it, such as `/deslop`, `/ketchup` and `/why`. Each one attaches its skill to your prompt, as typing `@ketchup` does. It leaves out the pstack skills that giggle-stack replaces or that only agents load, such as `/poteto-mode` and `/setup-pstack`, and keeps any command that already has the name. The plugin has no dependencies. The hook needs `python3`.
+OpenCode (2.x) loads the skills from local clones and the rest from one plugin, `giggle-stack/opencode/`. The plugin adds commands for giggle-stack and any cursor-team-kit skills you keep. Each command attaches its skill to your prompt. A command that already exists keeps its name. The PR body hook needs `python3`.
 
 Clone giggle-stack, and pstack at the pinned commit:
 
@@ -108,14 +108,14 @@ Giggle-mode uses the local workflow for ordinary explanations. Explicit `/teach`
 
 ### pstack commands
 
-Every command you type comes from giggle-stack. pstack keeps what only agents load: poteto-mode, its playbooks and principles, and the skills poteto-mode runs for you. [`giggle-stack/pstack-commands.json`](giggle-stack/pstack-commands.json) sorts every pstack skill but the principles into four groups:
+Ask `/poteto-help` which command to use. Claude Code also lists upstream commands. Choose `/giggle-stack:poteto-help` for the local guide. In Codex use `$giggle-stack:poteto-help`.
 
-- `own`: giggle-stack has its replacement, such as `/giggle-mode` for `/poteto-mode`.
-- `wrap`: you may type it. giggle-stack ships a command of the same name that runs pstack's copy with giggle-stack's rules ([`pstack-command.md`](giggle-stack/skills/giggle-mode/pstack-command.md)): giggle's OpenCode adapter, the `worker.md` line for every agent it starts, and pr-description PR bodies. It names giggle-stack's commands where pstack's text names pstack's, such as `/setup-giggle-stack` in place of `/setup-pstack`, and a command that edits skills, such as `/reflect`, `/correct` or `/automate-me`, changes the giggle-stack repository through a pull request, never an installed plugin. It reads pstack's copy straight from where giggle-stack installed it: in Claude Code from the plugin cache beside giggle-stack, and in OpenCode from the folder the plugin's command puts in the prompt.
-- `agent-only`: poteto-mode runs it when a step needs it.
-- `drop`: not offered.
+The [command map](giggle-stack/pstack-commands.json) classifies each upstream skill except principles.
 
-In OpenCode, the plugin offers a command only for the `wrap` group. Claude Code still lists pstack's own next to giggle-stack's, such as `/pstack:why` and `/giggle-stack:why`. A contract test fails when a pstack bump brings a skill the table doesn't sort.
+- `own` uses a local skill. Help keeps its name. The local guide reads the commands this plugin ships.
+- `wrap` runs pstack's skill with [local rules](giggle-stack/skills/giggle-mode/pstack-command.md). For example, `/reflect` proposes plugin changes in this repository and waits for approval.
+- `agent-only` stays available to workflows.
+- `drop` stays out of giggle-stack.
 
 ### Verification videos
 
@@ -188,93 +188,15 @@ giggle-stack/pstack-commands.json
 giggle-stack/hooks.json
 giggle-stack/.cursor-plugin/plugin.json
 giggle-stack/.codex-plugin/plugin.json
-giggle-stack/hooks/check-pr-body.py
-giggle-stack/hooks/hooks.json
-giggle-stack/hooks/cursor.json
-giggle-stack/opencode/index.js
-giggle-stack/opencode/index.test.mjs
-giggle-stack/opencode/commands/giggle-mode.md
-giggle-stack/opencode/commands/giggle-squad.md
-giggle-stack/opencode/commands/go-deep.md
-giggle-stack/opencode/commands/pr-description.md
-giggle-stack/opencode/commands/setup-giggle-stack.md
-giggle-stack/skills/control-cli/SKILL.md
-giggle-stack/skills/control-cli/CREDITS.md
-giggle-stack/skills/control-ui/SKILL.md
-giggle-stack/skills/control-ui/CREDITS.md
-giggle-stack/skills/deslop/SKILL.md
-giggle-stack/skills/deslop/CREDITS.md
-giggle-stack/skills/giggle-mode/SKILL.md
-giggle-stack/skills/giggle-mode/worker.md
-giggle-stack/skills/giggle-mode/pstack-command.md
-giggle-stack/skills/giggle-mode/agents/openai.yaml
-giggle-stack/skills/giggle-mode/harness/opencode.md
-giggle-stack/skills/giggle-squad/SKILL.md
-giggle-stack/skills/giggle-squad/agents/openai.yaml
-giggle-stack/skills/go-deep/SKILL.md
-giggle-stack/skills/go-deep/agents/openai.yaml
-giggle-stack/skills/make-verification-video/SKILL.md
-giggle-stack/skills/make-verification-video/reference.md
-giggle-stack/skills/make-verification-video/setup.sh
-giggle-stack/skills/make-verification-video/fixture/app/
-giggle-stack/skills/make-verification-video/fixture/long.json
-giggle-stack/skills/make-verification-video/fixture/sample.json
-giggle-stack/skills/make-verification-video/scripts/build.py
-giggle-stack/skills/make-verification-video/scripts/make_video.sh
-giggle-stack/skills/make-verification-video/scripts/record.mjs
-giggle-stack/skills/make-verification-video/scripts/record.test.mjs
-giggle-stack/skills/make-verification-video/scripts/test_fixes.py
-giggle-stack/skills/make-verification-video/scripts/timing.json
-giggle-stack/skills/make-verification-video/scripts/tts.py
-giggle-stack/skills/make-verification-video/scripts/verify.py
-giggle-stack/skills/pr-description/SKILL.md
-giggle-stack/skills/pr-description/CREDITS.md
-giggle-stack/skills/principle-leave-your-pair-more-capable/SKILL.md
-giggle-stack/skills/principle-leave-your-pair-more-capable/agents/openai.yaml
-giggle-stack/skills/principle-usefulness/SKILL.md
-giggle-stack/skills/principle-usefulness/agents/openai.yaml
-giggle-stack/skills/setup-giggle-stack/SKILL.md
-giggle-stack/skills/walk-me-through/SKILL.md
-giggle-stack/skills/arena/
-giggle-stack/skills/automate-me/
-giggle-stack/skills/blast-radius/
-giggle-stack/skills/bro/
-giggle-stack/skills/correct/
-giggle-stack/skills/create-verification-skill/
-giggle-stack/skills/how/
-giggle-stack/skills/in-your-own-words/
-giggle-stack/skills/interrogate/
-giggle-stack/skills/ketchup/
-giggle-stack/skills/maintain-verification-skill/
-giggle-stack/skills/no-prose/
-giggle-stack/skills/poteto-help/
-giggle-stack/skills/recall/
-giggle-stack/skills/reflect/
-giggle-stack/skills/reframe/
-giggle-stack/skills/swarm/
-giggle-stack/skills/teach/
-giggle-stack/skills/why/
+giggle-stack/hooks/
+giggle-stack/opencode/
+giggle-stack/skills/
 eval
-evals/README.md
-evals/quota.mjs
-evals/runner/
-evals/collaboration/
-evals/PILOT.md
-evals/MIGRATION.md
-evals/domain-effects/
-evals/allocation-2026-12/
-evals/ablation-2026-12/
-evals/no-prose-2026-12/
-evals/giggle-squad-2026-12/
-evals/giggle-squad-v2-2026-12/
-evals/pstack-baseline-2026-12/
-evals/routing-2026-12/
-.agents/skills/verify-giggle-stack/
-.agents/skills/prove-pr-hook-parser/
+evals/
+.agents/skills/
 .claude/skills/
 tests/
-scripts/validate-plugins.mjs
-scripts/check-docs.mjs
+scripts/
 .github/workflows/
 ```
 

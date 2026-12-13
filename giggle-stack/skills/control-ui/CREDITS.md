@@ -2,7 +2,7 @@
 
 The `control-ui` skill is copied from the [`control-ui` skill](https://github.com/cursor/plugins/tree/ab87fbc2134ca71833bfb23e44ac4cb398960053/cursor-team-kit/skills/control-ui) in Cursor's `cursor-team-kit` plugin, at cursor/plugins commit `ab87fbc` (MIT, copyright (c) 2026 Cursor). pstack's `poteto-mode` names it, and giggle-stack ships it so that cursor-team-kit is not needed.
 
-Changes from the original: The line that pointed at cursor-team-kit's `verify-this` skill now points at a PR's Evidence section, since giggle-stack has no `verify-this`.
+This version skips the repeated use cases and uses local paths and evidence conventions.
 
 The upstream licence is MIT. Its notice:
 

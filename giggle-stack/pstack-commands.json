@@ -1,5 +1,6 @@
 {
   "own": {
+    "poteto-help": "poteto-help",
     "poteto-mode": "giggle-mode",
     "setup-pstack": "setup-giggle-stack",
     "sharpen": "go-deep"
@@ -17,7 +18,6 @@
     "ketchup",
     "maintain-verification-skill",
     "no-prose",
-    "poteto-help",
     "recall",
     "reflect",
     "reframe",

@@ -1,11 +1,11 @@
 // Behaviour test for the OpenCode plugin. Run from the repo root: node --test giggle-stack/opencode/index.test.mjs
 // Needs python3 on PATH, since the hook runs giggle-stack/hooks/check-pr-body.py.
 import assert from "node:assert/strict"
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { after, before, test } from "node:test"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
 import plugin from "./index.js"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -16,16 +16,14 @@ const prompts = []
 let hook
 
 const SKILLS = [
-  { id: "ketchup", description: "pstack command the user types", path: "/x/plugins/harness/pstack/claude-code/skills/ketchup/SKILL.md" },
+  { id: "ketchup", description: "giggle-stack wrapper", path: "/x/giggle-stack/skills/ketchup/SKILL.md" },
   { id: "why", description: "giggle-stack wrapper of a pstack command", path: "/x/giggle-stack/giggle-stack/skills/why/SKILL.md" },
-  { id: "statechart", description: "pstack command giggle-stack drops", path: "/x/plugins/pstack/skills/statechart/SKILL.md" },
-  { id: "new-thing", description: "pstack skill pstack-commands.json doesn't sort yet", path: "/x/plugins/pstack/skills/new-thing/SKILL.md" },
   { id: "poteto-mode", description: "poteto's agent style", path: "/x/plugins/harness/pstack/claude-code/skills/poteto-mode/SKILL.md" },
   { id: "unslop", description: "Edit prose", path: "/x/plugins/pstack/skills/unslop/SKILL.md" },
   { id: "deslop", description: "Remove AI code slop", path: "/x/giggle-stack/giggle-stack/skills/deslop/SKILL.md" },
   { id: "principle-fix-root-causes", description: "Debugging", path: "/x/plugins/harness/pstack/claude-code/skills/principle-fix-root-causes/SKILL.md" },
-  { id: "review", description: "pstack skill named like a built-in", path: "/x/plugins/pstack/skills/review/SKILL.md" },
-  { id: "go-deep", description: "giggle-stack skill", path: "/x/giggle-stack/giggle-stack/skills/go-deep/SKILL.md" },
+  { id: "review", description: "skill named like a built-in", path: "/x/giggle-stack/skills/review/SKILL.md" },
+
   { id: "docx", description: "someone else's skill", path: "/x/.claude/skills/docx/SKILL.md" },
   { id: "fix-ci", description: "cursor-team-kit skill, if still installed", path: "/x/plugins/cursor-team-kit/skills/fix-ci/SKILL.md" },
   { id: "principle-usefulness", description: "giggle-stack principle", path: "/x/giggle-stack/giggle-stack/skills/principle-usefulness/SKILL.md" },
@@ -100,28 +98,6 @@ test("allows a call whose input it cannot read", () => {
   assert.doesNotThrow(() => hook({ tool: "shell" }))
 })
 
-test("loads command templates checked out with CRLF line endings", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "giggle-opencode-crlf-"))
-  try {
-    cpSync(HERE, path.join(root, "opencode"), { recursive: true })
-    mkdirSync(path.join(root, "hooks"))
-    cpSync(path.join(HERE, "..", "hooks", "check-pr-body.py"), path.join(root, "hooks", "check-pr-body.py"))
-    cpSync(path.join(HERE, "..", "pstack-commands.json"), path.join(root, "pstack-commands.json"))
-    const dir = path.join(root, "opencode", "commands")
-    for (const name of readdirSync(dir)) {
-      const file = path.join(dir, name)
-      writeFileSync(file, readFileSync(file, "utf8").replace(/\r?\n/g, "\r\n"))
-    }
-    const { default: copy } = await import(pathToFileURL(path.join(root, "opencode", "index.js")).href)
-    const loaded = new Map()
-    await copy.setup(fakeContext(loaded, [], () => {}, { skills: [] }))
-    assert.deepEqual([...loaded.keys()].sort(), ["giggle-mode", "giggle-squad", "go-deep", "pr-description", "setup-giggle-stack"])
-    assert.equal(loaded.get("go-deep").description, "Rewrite a prompt so the task is deeper, not bigger (giggle-stack)")
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
-
 test("blocks a PR tool call with a bad body", () => {
   assert.throws(
     () => hook({ tool: "github_create_pull_request", input: { owner: "o", repo: "r", title: "t", body: "x" } }),
@@ -137,21 +113,33 @@ test("checks GitLab's save_merge_request on create and on description edits", ()
   assert.doesNotThrow(save({ title: "t", description: GOOD }))
 })
 
-test("registers the four giggle-stack commands and sends the template with the argument", async () => {
-  for (const name of ["giggle-mode", "giggle-squad", "go-deep", "pr-description", "setup-giggle-stack"]) assert.ok(commands.has(name), name)
-  for (const command of commands.values()) assert.ok(command.description, `${command.name} has a description`)
-  await commands.get("go-deep").execute({ sessionID: "ses_1", prompt: { text: "Explain the cache." }, delivery: "queue" })
-  const sent = prompts.at(-1)
-  assert.equal(sent.sessionID, "ses_1")
-  assert.equal(sent.delivery, "queue")
-  assert.match(sent.text, /Load the `go-deep` skill/)
-  assert.match(sent.text, /Explain the cache\.$/)
-  assert.doesNotMatch(sent.text, /\$ARGUMENTS|^---/)
+test("every local command attaches its own skill, preserving the request and any attachments", async () => {
+  const folder = path.join(HERE, "../skills")
+  const local = readdirSync(folder).map(id => ({ id, path: path.join(folder, id, "SKILL.md"), description: id }))
+  const loaded = new Map()
+  const pstack = SKILLS.find(skill => skill.id === "poteto-mode")
+  await plugin.setup(fakeContext(loaded, prompts, () => {}, { skills: [...local, pstack] }))
+  const names = local.map(skill => skill.id).filter(id => !id.startsWith("principle-")).sort()
+  assert.deepEqual([...loaded.keys()].sort(), names)
+  const { wrap } = JSON.parse(readFileSync(path.join(HERE, "../pstack-commands.json")))
+  for (const name of names) {
+    const prompt = { text: "Explain $ARGUMENTS.", skills: [{ id: "extra" }] }
+    await loaded.get(name).execute({ sessionID: "ses_1", prompt, delivery: "queue" })
+    const upstream = wrap.includes(name) || ["giggle-mode", "giggle-squad", "setup-giggle-stack"].includes(name)
+    const hint = upstream ? "\n\npstack's skills folder: /x/plugins/harness/pstack/claude-code/skills" : ""
+    assert.deepEqual(prompts.at(-1), {
+      sessionID: "ses_1", delivery: "queue", text: "Explain $ARGUMENTS." + hint,
+      skills: [{ id: "extra" }, { id: name }],
+    }, name)
+  }
 })
 
-test("adds a command for each giggle-stack and cursor-team-kit skill and each pstack command in the wrap group, except principles and taken names", () => {
-  // poteto-mode is owned by giggle-mode, unslop is agent-only, statechart is dropped, new-thing is unsorted.
-  assert.deepEqual([...commands.keys()].sort(), ["deslop", "fix-ci", "giggle-mode", "giggle-squad", "go-deep", "ketchup", "pr-description", "setup-giggle-stack", "why"])
+test("leaves built-ins alone and never offers a bare pstack skill as a local command", async () => {
+  const loaded = new Map()
+  const skills = ["why", "poteto-help", "poteto-mode", "statechart", "unslop", "new-thing"].map(id => ({ id, path: `/x/pstack/skills/${id}/SKILL.md` }))
+  await plugin.setup(fakeContext(loaded, [], () => {}, { skills }))
+  assert.deepEqual([...loaded.keys()], [])
+  assert.deepEqual([...commands.keys()].sort(), ["deslop", "fix-ci", "ketchup", "why"])
   assert.equal(commands.get("deslop").description, "Remove AI code slop")
 })
 

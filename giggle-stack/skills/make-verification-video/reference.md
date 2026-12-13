@@ -9,13 +9,13 @@ Top-level fields:
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `title` | yes | Written to the MP4 `title` tag. |
-| `serve` | one of `serve` or `base_url` | A folder, relative to the script, that the recorder serves on `127.0.0.1`. Folders serve their `index.html`, files get their real content type, and a missing path gets `404.html` with status 404. |
-| `base_url` | one of `serve` or `base_url` | A running app or a public site, such as `http://localhost:3000`. |
+| `serve` | one of `serve` or `base_url` | A static site folder relative to the scene script. |
+| `base_url` | one of `serve` or `base_url` | A running app or a public site. |
 | `synthetic` | no | Labels fixture footage in the video metadata. Otherwise the source includes the scheme, host and path, without credentials, query or fragment. |
-| `voice` | no | A Kokoro voice. The default is `af_heart`. |
-| `speed` | no | Speech rate. The default is `1.0`. |
-| `speedup` | no | Speed factor for long waits. The default is 5. |
-| `viewport` | no | `[width, height]`. The default is `[1280, 720]`. |
+| `voice` | no | A Kokoro voice. |
+| `speed` | no | Speech rate. |
+| `speedup` | no | Speed factor for long waits. |
+| `viewport` | no | `[width, height]`. |
 | `block` | no | Host names to block while recording. The default blocks common analytics hosts, so a recording does not count as a visit. |
 | `scenes` | yes | The list of scenes, in order. |
 
@@ -24,7 +24,7 @@ Scene fields:
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | A short name for the step, such as `search`. It names the narration files and the checks. |
-| `chapter` | no | The chapter title. The default is the `id`. Chapters are embedded only when the video runs past 60 seconds. |
+| `chapter` | no | Override the chapter title for a long video. |
 | `open` | no | A path to load off camera before the scene starts. |
 | `ready` | no | A target to wait for off camera before the scene starts. |
 | `say` | yes | The narration. Each sentence becomes one caption. |
@@ -38,12 +38,12 @@ Actions:
 
 | Action | Example | What it does |
 | --- | --- | --- |
-| `click` | `{"click": {"role": "link", "name": "Settings"}, "url": "/settings/"}` | Scrolls the target into view if needed, eases the cursor to it, pauses 0.4 seconds, and clicks with a ripple. Give `url` when the click opens a page, so the recorder waits for that page. |
+| `click` | `{"click": {"role": "link", "name": "Settings"}, "url": "/settings/"}` | For navigation, include `url` so the recorder waits for the new page. |
 | `hover` | `{"hover": {"text": "Gizmos"}}` | Eases the cursor to the target. |
-| `type` | `{"type": "giz", "into": {"role": "searchbox"}}` | Types one key at a time, 90 ms apart. Change it with `delay`. |
+| `type` | `{"type": "giz", "into": {"role": "searchbox"}}` | Set `delay` for the time between keys in milliseconds. |
 | `press` | `{"press": "Enter"}` | Presses one key or chord. |
 | `scroll` | `{"scroll": {"css": "h2"}, "at": 0.3}` or `{"scroll": 400}` | Scrolls smoothly to a target, placing it at `at` of the viewport height, or by a number of pixels. |
-| `wait_for` | `{"wait_for": {"testid": "done"}, "wait_text": "Building report"}` | Waits until the target is visible. A wait longer than 2 seconds plays at `speedup` with a badge. `wait_text` is the text `verify.py` expects during the wait. |
+| `wait_for` | `{"wait_for": {"testid": "done"}, "wait_text": "Building report"}` | Waits for a visible target. Choose `wait_text` that stays visible during the wait. |
 | `pause` | `{"pause": 1.0}` | Holds for a number of seconds. Use it rarely. The scene already holds after its last action. |
 
 ## Recording choices
@@ -52,7 +52,7 @@ Actions:
 - Give each step its own scene so a failed check points to the right action. Keep text visible in the viewport. Use the top right for the speed badge.
 - The page's Content-Security-Policy stays in force. A blocked action needs a fix in the app.
 - If the recorder cannot find its sync frame, check [record.mjs](scripts/record.mjs) before repeating a real action. A failed recording can already have changed the app.
-- Use `voice` to select another local Kokoro voice. Set `MVV_HOME` to change the install directory.
+- Set `MVV_HOME` to change the install directory.
 
 ## CLI changes
 
@@ -66,17 +66,6 @@ If the change shows up in a terminal, record it with VHS or asciinema.
 ## Desktop changes
 
 If the change is in a desktop app and a display exists, record the display with `ffmpeg -f x11grab -video_size 1280x720 -i :0.0`. Under `xvfb-run`, start the app inside the virtual display first. `verify.py` does not check these videos either.
-
-## Rejected options
-
-| Option | Licence or cost | Why not |
-| --- | --- | --- |
-| Piper TTS | GPL-3.0 code, voice licences vary by voice | Kokoro sounds more natural at the same CPU cost, and its weights have one clear licence. |
-| edge-tts | Unofficial use of a Microsoft endpoint | The endpoint can change or block use at any time. |
-| OpenAI TTS, ElevenLabs | Paid, needs an API key | The skill must work with no key. Swap them into `tts.py` if a team wants them. |
-| Remotion | Company licence for teams over a size limit | Heavy for a 30 second clip, and the licence needs a check per team. |
-| `x11grab` as the default | LGPL or GPL, with ffmpeg | Needs a display. Playwright records headless. It stays as the desktop fallback. |
-| One take cut at fixed anchors | n/a | Fixed cuts cannot identify the step that failed. |
 
 ## Licences of what setup installs
 

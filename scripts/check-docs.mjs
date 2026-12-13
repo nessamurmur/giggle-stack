@@ -2,8 +2,6 @@
 
 // Port of cursor/plugins scripts/check-pstack-docs.mjs. Checks what the README, CONTRIBUTING, the evals, and the
 // skills say against the tree: slash commands, relative links and anchors, and counts of skills.
-// A slash command can name a giggle-stack skill, or a pstack skill in the cursor/plugins checkout
-// at $PSTACK_REPO (default .pstack). Exits 1 when the docs drift.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
@@ -19,7 +17,7 @@ const EXTERNAL = new Set(["add-plugin", "demo", "hooks", "plugin"]);
 
 const SMALL = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 const CLAIM = /\b(?:(all|has|of|ships|the|with) )?(\d+|[a-z]+) (skills|principles)\b/gi;
-const SLASH = /(?<=^|[\s`(|"'>])\/(?:giggle-stack:|pstack:)?([a-z][a-z0-9-]*)(?![\w/<-]|\.\w)/gm;
+const SLASH = /(?<=^|[\s`(|"'>])(?:\/(?:giggle-stack:|pstack:)?|\$(?:giggle-stack:|pstack:))([a-z][a-z0-9-]*)(?![\w/<-]|:<|\.\w)/gm;
 const LINK = /\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
 
 function names(dir, keep) {
@@ -35,7 +33,9 @@ function walk(dir) {
 const isSkill = (path) => existsSync(join(path, "SKILL.md"));
 
 const skills = names(SKILLS, isSkill);
+const { own } = JSON.parse(readFileSync(join(ROOT, "giggle-stack/pstack-commands.json"), "utf8"));
 const principles = skills.filter((name) => name.startsWith("principle-"));
+const commands = new Set(skills.filter(name => !principles.includes(name)));
 const upstream = names(join(UPSTREAM, "pstack", "skills"), isSkill);
 if (upstream.length === 0) {
   console.log(`FAIL no pstack skills under ${UPSTREAM}. Check out cursor/plugins there.`);
@@ -83,9 +83,14 @@ for (const [doc, body] of text) {
         fail(doc, index, `says "${match}", but the tree has ${expected[noun.toLowerCase()].join(" or ")}`);
       }
     }
-    for (const { 1: name, index } of body.matchAll(SLASH)) {
+    for (const { 0: command, 1: name, index } of body.matchAll(SLASH)) {
       slashes++;
-      if (!skills.includes(name) && !upstream.includes(name) && !EXTERNAL.has(name)) {
+      if (doc.startsWith("giggle-stack/skills/") && !EXTERNAL.has(name) &&
+          (command.slice(1).startsWith("pstack:") || !commands.has(name))) {
+        const local = own[name] ?? name;
+        const fix = commands.has(local) ? `use /${local}` : "choose a command from poteto-help";
+        fail(doc, index, `${command} is not a giggle-stack command, ${fix}`);
+      } else if (!skills.includes(name) && !upstream.includes(name) && !EXTERNAL.has(name)) {
         fail(doc, index, `names /${name}, which no giggle-stack or pstack skill or listed built-in provides`);
       }
     }
@@ -103,7 +108,7 @@ for (const [doc, body] of text) {
 }
 
 console.log(`tree: ${skills.length} skills (${principles.length} principles), ${upstream.length} upstream skills`);
-console.log(`docs: ${docs.length} files, ${slashes} slash mentions, ${links} relative links`);
+console.log(`docs: ${docs.length} files, ${slashes} command mentions, ${links} relative links`);
 for (const problem of problems) console.log(`FAIL ${problem}`);
 console.log(`${problems.length} problems`);
 if (problems.length > 0) process.exit(1);

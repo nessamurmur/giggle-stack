@@ -7,8 +7,6 @@ description: Check that giggle-stack's PR body hook (giggle-stack/hooks/check-pr
 
 For each generated `gh pr create`, compare the hook's verdict on the command with its verdict on the body Bash passed to a local `gh` stub. An unreadable supported form also fails. This samples inputs. Both paths use the same body rules, so the check cannot establish those rules are correct.
 
-See [check.py](check.py) for the generator, quoting styles, prefixes and line continuations.
-
 ## Run it
 
 From the repo root with Bash and uv, run the default sample or the larger one before landing a parser change.
@@ -34,8 +32,7 @@ Set `HOOK=<path>` to check a scratch copy.
 
 ## Coverage record
 
-- The generator covers ASCII bodies in `gh pr create` shell commands. See `STYLES`, `PREFIXES` and `combos` in [check.py](check.py).
-- `tests/test_check_pr_body.py` checks body content. Its `EscapedQuotes` cases preserve the failures for escaped quotes, re-reading double-quoted `bash -c` scripts and continuations. The generator caught the first two. Review caught the third before the generator covered it.
+- See [check.py](check.py) for supported `gh pr create` forms and [the regression tests](../../../tests/test_check_pr_body.py) for body content and past parser failures.
 - Outside the generator
   - `gh pr edit`, `glab`, and the MCP and Antigravity input shapes.
   - `tee`, pipes into `-F -`, `sh`, `zsh` and the other shells.

@@ -58,6 +58,6 @@ For each blocker, fix round, failed run, conflict, model mismatch or wait, find 
 
 ## 8. Clean up
 
-Run poteto-mode's Worktree cleanup playbook on this run's worktrees only, the ones in the ledger. Stop any worker still running. Remove each worktree whose branch merged and has no uncommitted work, then delete its local branch. Show the diff of a worktree with uncommitted work and ask before you remove it. Show `git worktree list` before and after.
+Stop this run's workers. Apply [worktree cleanup](../giggle-mode/cleanup.md) only to the worktrees in the ledger. After each removal, delete its merged local branch with `git branch -d`. Report any refusal.
 
 **Reply:** whether the done line holds on prod, with its evidence, each PR and how it landed, the guards from step 7, and what cleanup removed and held back.

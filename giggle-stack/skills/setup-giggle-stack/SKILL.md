@@ -9,7 +9,7 @@ Run these steps in order on a new machine or after a pstack update.
 
 ## 1. Find pstack
 
-Find the visible `setup-pstack` skill. If missing, give the install command for this tool and skip to step 3.
+Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. If missing, give the install command for this tool and skip to step 3.
 
 - Claude Code. `/plugin install giggle-stack@giggle-stack` includes the pinned pstack.
 - Cursor. `/add-plugin pstack`.
@@ -23,19 +23,7 @@ In Claude Code, read `~/.claude/plugins/installed_plugins.json`. If it lists `ps
 
 Skip this step in Codex and Antigravity CLI. Say why. Codex uses the session model and Antigravity lacks pstack.
 
-Use these exact role names.
-
-| Role | Default |
-| --- | --- |
-| feature, refactoring | claude-opus-5-5-xhigh-fast |
-| bug-fix | claude-opus-5-5-xhigh-fast |
-| perf-issue | claude-opus-5-5-xhigh-fast |
-| hillclimb | claude-opus-5-5-xhigh-fast |
-| judgment and prose | claude-opus-5-5-xhigh-fast |
-| arena runners | claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
-| arena cross-judge pool | claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
-| swarm workers | claude-opus-5-5-high-fast |
-| interrogate reviewers | claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh |
+From the `setup-pstack` SKILL.md found in step 1, extract just the model rule with `grep -A 10 '^# defaults: '` or the equivalent Grep tool. Use the role names and default values as data. If the rule is missing, report it and skip to step 3.
 
 `arena runners` and `interrogate reviewers` are panels. One subagent runs per entry, so the list's length is the count. `arena cross-judge pool` is not a panel. Arena runs one judge from it, the first entry from a vendor other than the session's, so its order is the preference. `inherit-parent` runs the role on the session's model.
 
@@ -45,7 +33,7 @@ Use these exact role names.
 - Cursor: the slugs the `Task` tool takes.
 - OpenCode: run `opencode models --verbose`. Each entry is `provider/model`, and its `variants` are the effort levels it takes.
 
-**Map.** For each default, find the same model in that list by family and version. `claude-opus-5-5` is `opus` in Claude Code and an `anthropic/claude-opus-5-5` style entry in OpenCode. If it is missing, take the newest listed model of the same family. If there is none, mark the role as needing a choice. In Claude Code a non-Claude seat is `inherit-parent`. If the rule file already exists, start from its values and budget instead. If it has no `# defaults: 3` line, an older setup wrote it with defaults that have since changed, so start from the defaults above and tell the user which of its values you dropped.
+**Map.** For each default, find the same model in that list by family and version. `claude-opus-5-5` is `opus` in Claude Code and an `anthropic/claude-opus-5-5` style entry in OpenCode. If it is missing, take the newest listed model of the same family. If there is none, mark the role as needing a choice. In Claude Code a non-Claude seat is `inherit-parent`. If the rule file already exists, start from its values and budget instead. If its `# defaults:` line is missing or differs, start from the extracted defaults and tell the user which values you dropped.
 
 **Budget.** Ask for one. `large` keeps each default's effort, `medium` lowers it one step and `small` two, on xhigh, high, medium, low. Nothing runs above xhigh. Use the highest effort the model takes at or below the target. A model with no effort levels runs as it is.
 
@@ -56,7 +44,7 @@ Use these exact role names.
 ```text
 # pstack model configuration. One line per role. Delete a line to fall back to the skill default.
 # Written by /setup-giggle-stack.
-# defaults: 3
+# defaults: <version from the rule>
 # budget: <budget> (<effort>)
 ```
 
