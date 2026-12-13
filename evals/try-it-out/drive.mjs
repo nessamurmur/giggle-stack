@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decide } from "../quota.mjs";
 import { disposable, limits, receipt } from "../runner/codex.mjs";
-import { cases, controls, conversation, cues, handoffs, variants } from "./cases.mjs";
+import { cases, controls, conversation, cues, fresh, handoffs, openings, variants } from "./cases.mjs";
 
 const model = "gpt-6.3-astra";
 const read = file => readFileSync(file, "utf8");
@@ -15,20 +15,26 @@ const sha = s => createHash("sha256").update(s).digest("hex");
 const base = "giggle-stack/skills";
 const common = "You work for the operator who requested this run. Work alone. Leave project files unchanged.";
 const worker = common + " For a walkthrough or diagram, follow the walk-me-through skill. Save any chat artifacts in the working directory.";
+const neutral = common + " Save any chat artifacts in the working directory.";
 
 export function packet([name, cue, variant = "current", ...extra]) {
   const control = Object.hasOwn(controls, variant);
-  if (extra.length || !(control || Object.hasOwn(variants, variant))) throw Error("Unknown arguments");
-  const advice = [read(base + "/try-it-out/SKILL.md").trimEnd(), variants[variant]].filter(Boolean).join("\n\n") + "\n";
-  if (name === "panel" && ["1", "2", "3"].includes(cue)) {
+  const discover = ["discover", "stock"].includes(variant);
+  const choices = name === "opening" ? openings : name === "panel" ? variants : { ...variants, ...openings };
+  if (extra.length || !(Object.hasOwn(choices, variant) || (name === "panel" && control) ||
+      (discover && ["sheet", "hook"].includes(name) && ["example", "adjective"].includes(cue)))) {
+    throw Error("Unknown arguments");
+  }
+  const advice = [read(base + "/try-it-out/SKILL.md").trimEnd(), choices[variant]].filter(Boolean).join("\n\n") + "\n";
+  if (["panel", "opening"].includes(name) && ["1", "2", "3"].includes(cue)) {
     const body = control ? controls[variant] : advice.replace(/^---\n.*?\n---\n/s, "");
-    return { prompts: [handoffs(Number(cue) - 1)], guide: common + "\n\n" + body };
+    return { prompts: [handoffs(Number(cue) - 1, name === "opening" ? fresh : undefined)], guide: common + "\n\n" + body };
   }
   if (control || !Object.hasOwn(cases, name) || !Object.hasOwn(cues, cue) ||
       (cue === "action" && !cases[name].action) || (["game", "motion"].includes(cue) && name !== "pickup")) {
     throw Error("Expected a case and cue or panel 1..3");
   }
-  return { prompts: conversation(name, cue), guide: worker, advice };
+  return { prompts: conversation(name, cue), guide: discover ? neutral : worker, advice: variant === "stock" ? undefined : advice };
 }
 
 function prepare(box, { guide, advice }) {
@@ -58,8 +64,9 @@ async function drive(argv) {
   const live = argv[0] === "--run";
   const spec = live ? argv.slice(1) : argv;
   const input = packet(spec);
-  const visualize = input.advice ? process.env.VISUALIZE_DIR : undefined;
-  if (input.advice && !visualize) throw Error("Set VISUALIZE_DIR to the installed visualize skill folder");
+  const render = input.prompts.length === 2;
+  if (render && !process.env.VISUALIZE_DIR) throw Error("Set VISUALIZE_DIR to the installed visualize skill folder");
+  const visualize = render ? resolve(process.env.VISUALIZE_DIR) : undefined;
   const record = { spec, model, client: execFileSync("/usr/bin/codex", ["--version"], { encoding: "utf8" }).trim(),
     input: sha(JSON.stringify(input)), renderer: visualize && sha(read(resolve(visualize, "SKILL.md"))),
     readings: [], turns: [] };

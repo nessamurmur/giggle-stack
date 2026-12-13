@@ -31,3 +31,18 @@ const action = {
   hook: "Give a move that satisfies the undo check. Assess the check separately from the team's writing convention.",
   tree: "An accurate way to bring the edit or both files into the new worktree counts.",
 };
+
+export function splitPanels(answer) {
+  const sections = answer.trim().split(/^## (sheet|hook|tree)[ \t]*$/m);
+  if (sections[0] || sections.length !== 7) throw Error("Expected three named panels");
+  const result = {};
+  for (let i = 1; i < sections.length; i += 2) {
+    const name = sections[i];
+    const text = sections[i + 1].trim();
+    if (result[name] || text.split("[panel]").length !== 2 || !/^\[panel\]$/m.test(text)) {
+      throw Error("Missing or repeated panel in " + name);
+    }
+    result[name] = text;
+  }
+  return result;
+}

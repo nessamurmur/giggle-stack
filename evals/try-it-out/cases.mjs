@@ -100,6 +100,31 @@ export const variants = {
 // Additional controls remove the entire skill body. These never replace a discoverable skill.
 export const controls = { unaided: "", bare: variants.keywords };
 
+// New session data for the follow-up. Keep the question and the two other panels unchanged.
+export const fresh = {
+  ...sheet,
+  context: `We imported Sol from a PDF last week, played, and now I'm reviewing the same PDF.
+Sol in Foundry now: 2 Stress marked, 4 Hope, biography "Archivist. I paid the toll."
+Sol in the PDF: 1 Stress marked, 3 Hope, biography "Archivist."
+${sheet.context.split("\n").at(-1)}`,
+  panel: `Sol after reimport. Choose Stress in review: [1 from PDF] [2 entered by hand].
+Field | Original actor | New actor
+Stress | 2 | 1 or 2 as selected
+Hope | 4 | 3
+Biography | Archivist. I paid the toll. | Archivist.`,
+};
+
+const cause = "explain why each difference occurs.";
+export const openings = {
+  current: "",
+  explain: "Explain why each difference occurs.",
+  first: `First ${cause}`,
+  before: `Before the visual, ${cause}`,
+  the: `Before the visual, ${cause.replace("each", "the")}`,
+  noScope: variants.noScope,
+  short: variants.short,
+};
+
 export function conversation(name, cue) {
   const c = cases[name];
   return [
@@ -108,8 +133,8 @@ export function conversation(name, cue) {
   ];
 }
 
-export function handoffs(block) {
-  const order = [sheet, hook, tree];
+export function handoffs(block, character = sheet) {
+  const order = [character, hook, tree];
   const brief = c => [c.name, c.context, c.question, c.panel].join("\n\n");
   return `Read /work/desk/worker.md before anything else.
 I'm putting short answers around three existing interactive panels. For each one, answer the reader's question in the chat. Use [panel] on a line of its own where the live panel goes. Keep each answer under 80 words. Use the headings ## sheet, ## hook and ## tree in the order below. The panels already work. Leave them and the files alone.
