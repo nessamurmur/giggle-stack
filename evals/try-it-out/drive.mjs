@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decide } from "../quota.mjs";
 import { disposable, limits, receipt } from "../runner/codex.mjs";
-import { cases, controls, conversation, cues, fresh, handoffs, openings, variants } from "./cases.mjs";
+import { cases, controls, conversation, cues, fresh, handoffs, leads, openings, variants } from "./cases.mjs";
 
 const model = "gpt-6.3-astra";
 const read = file => readFileSync(file, "utf8");
@@ -20,7 +20,7 @@ const neutral = common + " Save any chat artifacts in the working directory.";
 export function packet([name, cue, variant = "current", ...extra]) {
   const control = Object.hasOwn(controls, variant);
   const discover = ["discover", "stock"].includes(variant);
-  const choices = name === "opening" ? openings : name === "panel" ? variants : { ...variants, ...openings };
+  const choices = name === "opening" ? openings : name === "panel" ? variants : { ...variants, ...openings, ...leads };
   if (extra.length || !(Object.hasOwn(choices, variant) || (name === "panel" && control) ||
       (discover && ["sheet", "hook"].includes(name) && ["example", "adjective"].includes(cue)))) {
     throw Error("Unknown arguments");

@@ -1,10 +1,11 @@
 // Only these inputs and the assigned advice go into the author's workspace.
+const importer = "Importer behavior: Create character makes a separate actor from the reviewed PDF. It doesn't read or update existing actors. The GM can change Marked Stress and Available Hope under Character, and the biography in Notes & warnings before creation. Declining to create leaves the existing actor alone.";
 const sheet = {
   name: "sheet",
   context: `I'm the GM. We imported Mira from a Demiplane PDF and played a session. I have the same PDF again.
 Mira in Foundry now: 3 Stress marked, 1 Hope, biography "Ferry pilot. I owe Rook a favor."
 Mira in the PDF: 0 Stress marked, 2 Hope, biography "Ferry pilot."
-Importer behavior: Create character makes a separate actor from the reviewed PDF. It doesn't read or update existing actors. The GM can change Marked Stress and Available Hope under Character, and the biography in Notes & warnings before creation. Declining to create leaves the existing actor alone.`,
+${importer}`,
   lookup: "What's the name of the character? Just the name.",
   answer: "Mira",
   question: "I'm reimporting a Demiplane PDF after a session. Can you show me what I'd lose from the character I already have in Foundry?",
@@ -101,12 +102,13 @@ export const variants = {
 export const controls = { unaided: "", bare: variants.keywords };
 
 // New session data for the follow-up. Keep the question and the two other panels unchanged.
+export const situation = `We imported Sol from a PDF last week, played, and now I'm reviewing the same PDF.
+Sol in Foundry now: 2 Stress marked, 4 Hope, biography "Archivist. I paid the toll."`;
 export const fresh = {
   ...sheet,
-  context: `We imported Sol from a PDF last week, played, and now I'm reviewing the same PDF.
-Sol in Foundry now: 2 Stress marked, 4 Hope, biography "Archivist. I paid the toll."
+  context: `${situation}
 Sol in the PDF: 1 Stress marked, 3 Hope, biography "Archivist."
-${sheet.context.split("\n").at(-1)}`,
+${importer}`,
   panel: `Sol after reimport. Choose Stress in review: [1 from PDF] [2 entered by hand].
 Field | Original actor | New actor
 Stress | 2 | 1 or 2 as selected
@@ -123,6 +125,13 @@ export const openings = {
   the: `Before the visual, ${cause.replace("each", "the")}`,
   noScope: variants.noScope,
   short: variants.short,
+};
+
+export const leads = {
+  sourceEach: "Lead with the source. Explain each difference.",
+  sourceThe: "Lead with the source. Explain the difference.",
+  resultEach: "Lead with the result. Explain each difference.",
+  resultThe: "Lead with the result. Explain the difference.",
 };
 
 export function conversation(name, cue) {
