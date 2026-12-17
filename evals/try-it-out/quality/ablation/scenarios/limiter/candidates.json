@@ -1,0 +1,102 @@
+[
+ {
+  "id": "fourth-in-window",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3. Which requests are allowed?",
+  "answer": "yyyn"
+ },
+ {
+  "id": "boundary",
+  "input": "One client sends requests at these times, in seconds, in this order: 8, 9, 10, 11. Which requests are allowed?",
+  "answer": "yyyy"
+ },
+ {
+  "id": "not-sliding",
+  "input": "One client sends requests at these times, in seconds, in this order: 5, 6, 7, 12. Which requests are allowed?",
+  "answer": "yyyy"
+ },
+ {
+  "id": "same-second",
+  "input": "One client sends requests at these times, in seconds, in this order: 7, 7, 7, 7, 7, 7. Which requests are allowed?",
+  "answer": "yyynnn"
+ },
+ {
+  "id": "one-rejection",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 10, 11, 12. Which requests are allowed?",
+  "answer": "yyynyyy"
+ },
+ {
+  "id": "two-rejections",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 10, 11. Which requests are allowed?",
+  "answer": "yyynnyn"
+ },
+ {
+  "id": "penalty-edge",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 19, 20, 21. Which requests are allowed?",
+  "answer": "yyynnyyy"
+ },
+ {
+  "id": "skipped-window",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 20, 21. Which requests are allowed?",
+  "answer": "yyynnyy"
+ },
+ {
+  "id": "compounding",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 10, 11, 12, 20, 21. Which requests are allowed?",
+  "answer": "yyynnynnyn"
+ },
+ {
+  "id": "penalty-one-reject",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 10, 11, 20, 21, 22. Which requests are allowed?",
+  "answer": "yyynnynyyy"
+ },
+ {
+  "id": "recovers",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 10, 20, 21, 22, 23. Which requests are allowed?",
+  "answer": "yyynnyyyyn"
+ },
+ {
+  "id": "three-rejections",
+  "input": "One client sends requests at these times, in seconds, in this order: 20, 21, 22, 23, 24, 29, 30, 31. Which requests are allowed?",
+  "answer": "yyynnnyn"
+ },
+ {
+  "id": "late",
+  "input": "One client sends requests at these times, in seconds, in this order: 10, 11, 5, 12, 13. Which requests are allowed?",
+  "answer": "yynyn"
+ },
+ {
+  "id": "late-penalty",
+  "input": "One client sends requests at these times, in seconds, in this order: 10, 3, 4, 20, 21. Which requests are allowed?",
+  "answer": "ynnyn"
+ },
+ {
+  "id": "late-one",
+  "input": "One client sends requests at these times, in seconds, in this order: 10, 11, 3, 12, 20, 21, 22. Which requests are allowed?",
+  "answer": "yynyyyy"
+ },
+ {
+  "id": "late-same-window",
+  "input": "One client sends requests at these times, in seconds, in this order: 12, 11, 13, 14. Which requests are allowed?",
+  "answer": "yyyn"
+ },
+ {
+  "id": "big-times",
+  "input": "One client sends requests at these times, in seconds, in this order: 1008, 1009, 1010, 1011, 1012, 1013. Which requests are allowed?",
+  "answer": "yyyyyn"
+ },
+ {
+  "id": "under-limit",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 9, 10, 19, 20. Which requests are allowed?",
+  "answer": "yyyyy"
+ },
+ {
+  "id": "boundary-penalty",
+  "input": "One client sends requests at these times, in seconds, in this order: 7, 8, 9, 9, 9, 10, 10. Which requests are allowed?",
+  "answer": "yyynnyn"
+ },
+ {
+  "id": "long-gap",
+  "input": "One client sends requests at these times, in seconds, in this order: 0, 1, 2, 3, 4, 100, 101, 102. Which requests are allowed?",
+  "answer": "yyynnyyy"
+ }
+]

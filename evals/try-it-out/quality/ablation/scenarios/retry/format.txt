@@ -1,0 +1,1 @@
+Answer with the wait in milliseconds before each retry, comma-separated, then ok if a request finally succeeds or giveup if the client stops retrying (for example 7,13,ok or 7,giveup).

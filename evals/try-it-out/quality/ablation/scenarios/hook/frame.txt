@@ -1,0 +1,1 @@
+A repository has a check that blocks some pull request descriptions (bodies) before they are submitted.

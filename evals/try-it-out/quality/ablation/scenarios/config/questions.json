@@ -1,0 +1,72 @@
+[
+ {
+  "id": "string-stays-string",
+  "input": "Config file:\n~~~~json\n{\"build\":\"7\"}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_BUILD=8\n~~~~\nWhat is the final value of `build`?",
+  "answer": "\"8\""
+ },
+ {
+  "id": "new-key-is-string",
+  "input": "Config file:\n~~~~json\n{\"port\":3000}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_RETRIES=5\n~~~~\nWhat is the final value of `retries`?",
+  "answer": "\"5\""
+ },
+ {
+  "id": "single-underscore-key",
+  "input": "Config file:\n~~~~json\n{\"db\":{\"port\":5432}}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DB_PORT=6000\n~~~~\nWhat is the final value of `db_port`?",
+  "answer": "\"6000\""
+ },
+ {
+  "id": "camel-case",
+  "input": "Config file:\n~~~~json\n{\"maxConn\":10}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_MAXCONN=20\n~~~~\nWhat is the final value of `maxConn`?",
+  "answer": "10"
+ },
+ {
+  "id": "empty-deletes",
+  "input": "Config file:\n~~~~json\n{\"db\":{\"host\":\"db1\"}}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DB__HOST=\n~~~~\nWhat is the final value of `db.host`?",
+  "answer": "missing"
+ },
+ {
+  "id": "empty-on-locked",
+  "input": "Config file:\n~~~~json\n{\"db\":{\"host\":\"db1\"},\"locked\":[\"db.host\"]}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DB__HOST=\n~~~~\nWhat is the final value of `db.host`?",
+  "answer": "\"db1\""
+ },
+ {
+  "id": "locked-parent",
+  "input": "Config file:\n~~~~json\n{\"db\":{\"host\":\"db1\"},\"locked\":[\"db\"]}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DB__HOST=db2\n~~~~\nWhat is the final value of `db.host`?",
+  "answer": "\"db2\""
+ },
+ {
+  "id": "append",
+  "input": "Config file:\n~~~~json\n{\"tags\":[\"web\"]}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_TAGS=+beta\n~~~~\nWhat is the final value of `tags`?",
+  "answer": "[\"web\",\"beta\"]"
+ },
+ {
+  "id": "replace-array",
+  "input": "Config file:\n~~~~json\n{\"tags\":[\"web\"]}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_TAGS=beta,canary\n~~~~\nWhat is the final value of `tags`?",
+  "answer": "[\"beta\",\"canary\"]"
+ },
+ {
+  "id": "append-numbers",
+  "input": "Config file:\n~~~~json\n{\"ports\":[80]}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_PORTS=+443,8443\n~~~~\nWhat is the final value of `ports`?",
+  "answer": "[80,443,8443]"
+ },
+ {
+  "id": "plus-on-string",
+  "input": "Config file:\n~~~~json\n{\"mode\":\"fast\"}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_MODE=+slow\n~~~~\nWhat is the final value of `mode`?",
+  "answer": "\"+slow\""
+ },
+ {
+  "id": "bool-one",
+  "input": "Config file:\n~~~~json\n{\"debug\":false}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DEBUG=1\n~~~~\nWhat is the final value of `debug`?",
+  "answer": "false"
+ },
+ {
+  "id": "nest-into-string",
+  "input": "Config file:\n~~~~json\n{\"cache\":\"off\"}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_CACHE__TTL=60\n~~~~\nWhat is the final value of `cache`?",
+  "answer": "{\"ttl\":\"60\"}"
+ },
+ {
+  "id": "delete-then-nest",
+  "input": "Config file:\n~~~~json\n{\"db\":{\"host\":\"db1\",\"port\":5432}}\n~~~~\nEnvironment variables (nothing after = means the variable is set to an empty string):\n~~~~text\nAPP_DB=\nAPP_DB__PORT=6000\n~~~~\nWhat is the final value of `db`?",
+  "answer": "{\"port\":\"6000\"}"
+ }
+]

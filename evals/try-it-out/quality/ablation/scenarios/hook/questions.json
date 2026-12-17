@@ -1,0 +1,102 @@
+[
+ {
+  "id": "h3-risk",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n### Risk\n\nEasy to undo. Revert the commit.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "h4-risk",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n#### Risk\n\nEasy to undo. Revert the commit.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "shouting",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## RISK\n\nEASY TO UNDO. Revert the commit.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "fenced-phrase",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n```\nEasy to undo.\n```\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "fenced-first",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n```\nnpm run revert\n```\n\nEasy to undo.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "comment-first",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n<!-- reviewers: see below -->\nEasy to undo. Revert it.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "comment-phrase",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n<!-- Easy to undo. -->\nIt only touches docs.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "not-easy",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nIt is not easy to undo, because the migration drops a column.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "synonym",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nCan be undone easily by reverting.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "h3-inside-risk",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n### Rollback\n\nEasy to undo. Revert the commit.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "next-section",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nOnly docs change.\n\n## Notes\n\nEasy to undo.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "curly",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nCan\u2019t undo. It deletes rows.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "fenced-heading",
+  "input": "~~~~text\n```\n## Risk\n```\n\nEasy to undo.\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "question-mark",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nCan't undo? It can, by reverting.\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "second-sentence",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\nRevert the commit. Easy to undo.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "bullet",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n- Easy to undo. Revert the commit.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "bold",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n**Easy to undo.** Revert the commit.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "risk-first",
+  "input": "~~~~text\n## Risk\n\nHard to undo. It rewrites history.\n\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n~~~~",
+  "answer": "passes"
+ },
+ {
+  "id": "h1-break",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risk\n\n# Appendix\n\nEasy to undo.\n~~~~",
+  "answer": "blocked"
+ },
+ {
+  "id": "h3-risk-after-h2",
+  "input": "~~~~text\n## Why\n\nText.\n\n## Summary\n\nText.\n\n## Evidence\n\nText.\n\n## Risks\n\n### Risk\n\nHard to undo.\n~~~~",
+  "answer": "passes"
+ }
+]

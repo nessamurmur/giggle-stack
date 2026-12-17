@@ -1,0 +1,1 @@
+An HTTP client decides whether to retry a failed request, and how long to wait first, based on the responses it gets.

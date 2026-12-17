@@ -1,0 +1,1 @@
+Answer with one letter per request in the order given, y if it is allowed and n if it is rejected, with no separators (for example yyn).

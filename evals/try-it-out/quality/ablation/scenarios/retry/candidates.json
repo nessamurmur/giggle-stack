@@ -1,0 +1,102 @@
+[
+ {
+  "id": "first-try",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 200. Retry-After is in seconds.",
+  "answer": "ok"
+ },
+ {
+  "id": "one-retry",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 200. Retry-After is in seconds.",
+  "answer": "100,ok"
+ },
+ {
+  "id": "doubling",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 503; 503; 200. Retry-After is in seconds.",
+  "answer": "100,200,400,ok"
+ },
+ {
+  "id": "cap",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 503; 503; 503; 503; 503; 503; 200. Retry-After is in seconds.",
+  "answer": "100,200,400,800,1600,3000,3000,ok"
+ },
+ {
+  "id": "attempt-limit",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 503; 503; 503; 429 with Retry-After: 0; 429 with Retry-After: 0; 429 with Retry-After: 0; 503; 200. Retry-After is in seconds.",
+  "answer": "100,200,400,800,0,0,0,giveup"
+ },
+ {
+  "id": "retry-after",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 2; 200. Retry-After is in seconds.",
+  "answer": "2000,ok"
+ },
+ {
+  "id": "retry-after-at-cap",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 3; 200. Retry-After is in seconds.",
+  "answer": "3000,ok"
+ },
+ {
+  "id": "retry-after-over-cap",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 4; 200. Retry-After is in seconds.",
+  "answer": "giveup"
+ },
+ {
+  "id": "retry-after-zero",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 0; 200. Retry-After is in seconds.",
+  "answer": "0,ok"
+ },
+ {
+  "id": "429-keeps-step",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 429 with Retry-After: 1; 503; 200. Retry-After is in seconds.",
+  "answer": "100,1000,200,ok"
+ },
+ {
+  "id": "429-no-header",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429; 503; 200. Retry-After is in seconds.",
+  "answer": "100,200,ok"
+ },
+ {
+  "id": "429s-keep-step",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 429 with Retry-After: 1; 429 with Retry-After: 1; 503; 503; 200. Retry-After is in seconds.",
+  "answer": "100,1000,1000,200,400,ok"
+ },
+ {
+  "id": "not-found",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 404; 200. Retry-After is in seconds.",
+  "answer": "giveup"
+ },
+ {
+  "id": "bad-request-later",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 503; 400; 200. Retry-After is in seconds.",
+  "answer": "100,giveup"
+ },
+ {
+  "id": "timeout-408",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 408; 408; 200. Retry-After is in seconds.",
+  "answer": "100,200,ok"
+ },
+ {
+  "id": "budget-exact",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 3; 429 with Retry-After: 3; 429 with Retry-After: 3; 429 with Retry-After: 1; 200. Retry-After is in seconds.",
+  "answer": "3000,3000,3000,1000,ok"
+ },
+ {
+  "id": "budget-over",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 3; 429 with Retry-After: 3; 429 with Retry-After: 3; 429 with Retry-After: 2; 200. Retry-After is in seconds.",
+  "answer": "3000,3000,3000,giveup"
+ },
+ {
+  "id": "budget-backoff",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 3; 429 with Retry-After: 3; 429 with Retry-After: 3; 503; 503; 503; 503; 200. Retry-After is in seconds.",
+  "answer": "3000,3000,3000,100,200,400,giveup"
+ },
+ {
+  "id": "attempts-count-429",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 429 with Retry-After: 1; 429 with Retry-After: 1; 429 with Retry-After: 1; 429 with Retry-After: 1; 429 with Retry-After: 1; 429 with Retry-After: 1; 429 with Retry-After: 1; 503; 200. Retry-After is in seconds.",
+  "answer": "1000,1000,1000,1000,1000,1000,1000,giveup"
+ },
+ {
+  "id": "over-cap-later",
+  "input": "The server would answer the client's attempts at one request with these responses, in order: 500; 502; 429 with Retry-After: 5; 200. Retry-After is in seconds.",
+  "answer": "100,200,giveup"
+ }
+]

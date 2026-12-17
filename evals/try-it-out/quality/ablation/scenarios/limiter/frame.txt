@@ -1,0 +1,1 @@
+A service limits how many requests a single client may make over time.
