@@ -162,6 +162,23 @@ In pilot 2, every reader without the good widget or the static text missed both 
 + Run `scripts/check.mjs` on the widget and fix what fails. Check the starting state and a changed result against the source. Say what you couldn't verify.
 ```
 
+## Ablation results (2026-12-17)
+
+`ablation/ablate.mjs` ran 40 cells. Each cell had one Opus author and two Sonnet readers. Readers answered only the transfer questions that no-explanation readers miss. The run cost $45.
+
+| arm | cells | transfer accuracy | cells with a checker failure |
+|---|---|---|---|
+| current (PR #43 text) | 8 | 99.7% | 4 of 8 (`announced` 2) |
+| proposed | 8 | 98.9% | 8 of 8 (`announced` 7) |
+| minimal (122 words) | 8 | 97.9% | 7 of 8 (`announced` 7) |
+| each leave-one-out arm | 1–2, hook and config only | 88–100% | not compared |
+
+Readers given no explainer scored 0–27% on the same questions.
+
+- **Teaching.** Any working widget took LLM readers from near 0 to near 100%. That held even under the minimal skill, and on all four scenarios. The skill's teaching sentences have no effect this eval can see. It can't keep, prune or justify them. A reader who explores freely and answers from memory isn't the reader predict-first is for, so those sentences need the human session in `human/PROTOCOL.md`.
+- **Hygiene.** The mechanical sentences seem to matter. Today's skill asks the author to try the widget with a keyboard at chat and phone width. Its widgets failed the checker in 4 of 8 cells; the other two arms failed in 7 and 8. The difference is mostly `announced`, the live region a screen reader reads after an action. With 8 cells per arm this is a signal, not a measurement. Remove those sentences only if the checker runs in the skill's place.
+- **Cost.** Authors under the minimal skill spent less: $0.89 per cell against $1.05–1.08.
+
 ## Decisions for the owner
 
 1. Run the agent ablation, at about $170, before changing the skill text? Or ship the proposed diff now and let the ablation trim it?
