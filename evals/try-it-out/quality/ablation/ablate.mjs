@@ -23,9 +23,9 @@ const scen = name => {
   return { d, request: read(d + "/request.md").trim(), frame: read(d + "/frame.txt").trim(), format: read(d + "/format.txt").trim() };
 };
 
-let spent = 0;
+let spent = 0, limited = false;
 function claude(args, cwd, label) {
-  if (spent > BUDGET) return Promise.resolve({ error: "budget" });
+  if (spent > BUDGET || limited) return Promise.resolve({ error: limited ? "usage limit" : "budget" });
   return new Promise(done => {
     const p = spawn("claude", ["-p", "--output-format", "json", "--setting-sources", "project,local", "--strict-mcp-config", ...args],
       { cwd, stdio: ["ignore", "pipe", "pipe"] });
@@ -36,6 +36,7 @@ function claude(args, cwd, label) {
       clearTimeout(t);
       let r; try { r = JSON.parse(o); } catch { r = { error: `${label} exit ${code}: ${e.slice(0, 200)} ${o.slice(0, 200)}` }; }
       spent += r.total_cost_usd || 0;
+      if (/hit your .*limit|out of usage credits/i.test(r.result || r.error || "")) { limited = true; r = { error: "usage limit" }; }
       done(r);
     });
   });
@@ -46,11 +47,18 @@ function ask(s, questions) {
     questions.map((q, i) => `### q${i + 1}\n\n${q.input}`).join("\n\n") +
     "\n\nIf you aren't sure, give your best guess: every question needs an answer. Reply with only a JSON object mapping each id (q1, q2, ...) to your answer.";
 }
-const score = (questions, raw) => {
-  let a = {};
-  try { a = JSON.parse((raw || "").match(/\{[\s\S]*\}/)[0]); } catch {}
-  const per = Object.fromEntries(questions.map((q, i) => [q.id, norm(a["q" + (i + 1)]) === norm(q.answer)]));
-  return { per, score: Object.values(per).filter(Boolean).length, of: questions.length };
+// A reader's value matches when its text or its JSON form equals the answer: 8, "8" and ["a"] all compare as written.
+const same = (v, answer) => v !== undefined && [typeof v === "string" ? v : JSON.stringify(v), JSON.stringify(v)].some(x => norm(x) === norm(answer));
+export const parse = raw => {
+  const text = ((raw || "").match(/\{[\s\S]*\}/) || ["{}"])[0];
+  try { return JSON.parse(text); } catch {}
+  try { return JSON.parse(text.replace(/:\s*(missing|giveup|ok|passes|blocked)\b/g, ': "$1"')); } catch { return {}; }
+};
+// Scored against the questions the reader was asked (asked), counting only those in the scored set.
+export const score = (asked, raw, scored = asked) => {
+  const a = parse(raw), keep = new Set(scored.map(q => q.id));
+  const per = Object.fromEntries(asked.map((q, i) => [q.id, same(a["q" + (i + 1)], q.answer)]).filter(([id]) => keep.has(id)));
+  return { per, score: Object.values(per).filter(Boolean).length, of: Object.keys(per).length };
 };
 
 // One reader: explore the widget (or nothing), then answer without it.
@@ -97,12 +105,12 @@ async function cell(out, name, arm, rep) {
     "--disallowedTools", "Artifact ArtifactComments ArtifactData WebFetch WebSearch", "--", `/try-it-out ${s.request}${NOTE}`], work, "author");
   const out1 = { name, arm, rep, author: { cost: a.total_cost_usd, turns: a.num_turns, reply: a.result, error: a.error } };
   const widget = work + "/widget.html";
-  if (!existsSync(widget)) { out1.error = "no widget.html"; writeFileSync(rec, JSON.stringify(out1, null, 1)); return out1; }
+  if (!existsSync(widget)) { out1.error = a.error || "no widget.html"; if (!limited) writeFileSync(rec, JSON.stringify(out1, null, 1)); return out1; }
   out1.check = await check(read(widget)).catch(e => ({ error: String(e) }));
   const questions = json(s.d + "/questions.json");
   out1.readers = await Promise.all(Array.from({ length: READERS }, (_, k) => reader(s, questions, `${dir}/reader-${k}`, widget)));
   out1.cost = (a.total_cost_usd || 0) + out1.readers.reduce((x, r) => x + (r.cost || 0), 0);
-  if (spent <= BUDGET) writeFileSync(rec, JSON.stringify(out1, null, 1));
+  if (spent <= BUDGET && !limited) writeFileSync(rec, JSON.stringify(out1, null, 1));
   return out1;
 }
 
@@ -113,37 +121,56 @@ async function grid(out, reps = 3, armList, scenList) {
   for (let r = 1; r <= reps; r++) for (const n of scens) for (const a of arms) jobs.push([n, a, r]);
   let done = 0;
   await Promise.all(Array.from({ length: Number(process.env.PARALLEL || 6) }, async () => {
-    while (jobs.length && spent <= BUDGET) {
+    while (jobs.length && spent <= BUDGET && !limited) {
       const [n, a, r] = jobs.shift();
       const c = await cell(out, n, a, r);
       console.log(`${++done} ${n} ${a} #${r} ` + (c.error || c.readers?.map(x => x.error || `${x.score}/${x.of}`).join(" ")) + ` $${(c.cost || 0).toFixed(2)} total $${spent.toFixed(2)}`);
     }
   }));
+  if (limited) console.log(`Stopped at a usage limit with ${jobs.length} cells left; rerun the same command to resume.`);
   if (spent > BUDGET) console.log(`Stopped at the $${BUDGET} budget with ${jobs.length} cells left.`);
 }
 
+// The questions a scenario is scored on: those at least two of three no-explanation readers miss, rescored with
+// the current scorer from the saved select runs. Hook keeps all candidates (its hard set had one answer only).
+function scoredSet(out, name) {
+  const s = scen(name), asked = json(s.d + "/questions.json");
+  const sel = `${out}/select/${name}.json`;
+  if (name === "hook" || !existsSync(sel)) return { asked, scored: asked, none: null };
+  const cands = json(s.d + "/candidates.json"), runs = json(sel).map(r => score(cands, r.raw));
+  const hard = new Set(cands.filter(q => runs.filter(r => !r.per[q.id]).length >= 2).map(q => q.id));
+  const scored = asked.filter(q => hard.has(q.id));
+  const none = runs.map(r => scored.filter(q => r.per[q.id]).length / scored.length);
+  return { asked, scored, none };
+}
+
 function report(out) {
+  const sets = {};
+  for (const n of readdirSync(`${out}/cells`)) sets[n] = scoredSet(out, n);
+  for (const [n, x] of Object.entries(sets)) console.log(`${n}: scored on ${x.scored.length} of ${x.asked.length} asked` + (x.none ? `, no-explanation readers ${x.none.map(v => (100 * v).toFixed(0) + "%").join(" ")}` : ""));
   const rows = [];
   for (const n of readdirSync(`${out}/cells`)) for (const a of readdirSync(`${out}/cells/${n}`)) for (const r of readdirSync(`${out}/cells/${n}/${a}`)) {
     const f = `${out}/cells/${n}/${a}/${r}/cell.json`; if (existsSync(f)) rows.push(json(f));
   }
   const by = {};
   for (const c of rows) {
-    const b = (by[c.arm] ??= { cells: 0, missing: 0, acc: [], fails: 0, cost: 0, turns: [] });
+    const b = (by[c.arm] ??= { cells: 0, missing: 0, acc: [], by: {}, fails: 0, cost: 0, turns: [] });
     b.cells++; b.cost += c.cost || c.author.cost || 0; b.turns.push(c.author.turns || 0);
     if (c.error) { b.missing++; continue; }
-    for (const r of c.readers) if (!r.error) b.acc.push(r.score / r.of);
+    for (const r of c.readers) if (!r.error) { const x = score(sets[c.name].asked, r.raw, sets[c.name].scored); b.acc.push(x.score / x.of); (b.by[c.name] ??= []).push(x.score / x.of); }
     if (c.check && Object.values(c.check).some(v => v.status === "fail")) b.fails++;
   }
   const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-  console.log("arm         cells  no-widget  transfer  readers  checker-fails  $/cell  author-turns");
+  const scens = Object.keys(sets);
+  console.log("arm         cells  no-widget  transfer  " + scens.map(n => n.slice(0, 7).padStart(8)).join("") + "  readers  checker-fails  $/cell  turns");
   for (const [a, b] of Object.entries(by).sort((x, y) => mean(y[1].acc) - mean(x[1].acc)))
-    console.log(a.padEnd(11), String(b.cells).padStart(5), String(b.missing).padStart(10), (100 * mean(b.acc)).toFixed(1).padStart(8) + "%",
+    console.log(a.padEnd(11), String(b.cells).padStart(5), String(b.missing).padStart(10), (100 * mean(b.acc)).toFixed(1).padStart(8) + "%", scens.map(n => ((100 * mean(b.by[n] || [])).toFixed(0) + "%").padStart(8)).join(""),
       String(b.acc.length).padStart(8), String(b.fails).padStart(14), (b.cost / b.cells).toFixed(2).padStart(7), mean(b.turns).toFixed(1).padStart(12));
 }
 
 const [cmd, out, ...rest] = process.argv.slice(2);
-if (cmd === "select") await select(out, rest[0]);
+if (import.meta.url !== `file://${process.argv[1]}`) {}
+else if (cmd === "select") await select(out, rest[0]);
 else if (cmd === "grid") await grid(out, Number(rest[0] || 3), rest[1], rest[2]);
 else if (cmd === "report") report(out);
 else console.error("usage: node ablate.mjs select|grid|report <out> ...");
