@@ -5,6 +5,7 @@ Notable changes to giggle-stack, starting at 0.3.7.
 ## 0.14.2
 
 - `/try-it-out` names Claude's `show_widget` tool for inline examples. Without an inline renderer it publishes a private artifact before falling back to an HTML file.
+- `/try-it-out` explains the context in prose first when one input with a few states would show the whole answer, and offers the example after.
 
 ## 0.14.1
 

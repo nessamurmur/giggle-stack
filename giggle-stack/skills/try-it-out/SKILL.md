@@ -7,6 +7,8 @@ description: "Use for /try-it-out, interactive explainers, inline HTML prototype
 
 Build a working example the reader can use or watch in the conversation. Start with the question they want to answer and a case they recognize.
 
+If one input with a few states would show the whole answer, the reader is probably missing context. Explain that context in prose first, and offer the example after.
+
 ## Choose the experience
 
 Honor the requested format. Otherwise pick the simplest one that reveals the behavior.
