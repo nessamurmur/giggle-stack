@@ -122,7 +122,7 @@ My PR says "Easy to undo" and the hook still blocks it. Let me move that line be
 
 In Codex, use `$giggle-stack:try-it-out`. Ask for an interactive explainer, an inline HTML prototype, a teaching game or an animation that shows how something works. A walkthrough can also choose it when changing an input or watching events unfold helps.
 
-Codex can render the example inline with OpenAI's Visualize skill. OpenCode Desktop can show it inline with the separate `opencode-show-html` plugin; the paired phone web UI needs a self-contained HTML file opened separately. If chat can't run it, open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
+Codex renders the example inline with OpenAI's Visualize skill, and Claude with its `show_widget` tool. OpenCode Desktop can show it inline with the separate `opencode-show-html` plugin; the paired phone web UI needs a self-contained HTML file opened separately. Where chat can't run it, Claude publishes a private artifact you can open on your phone. Otherwise open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
 
 ### pstack commands
 
