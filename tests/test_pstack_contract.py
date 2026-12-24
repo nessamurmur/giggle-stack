@@ -304,6 +304,20 @@ class Pstack(unittest.TestCase):
         self.assertIn("`../../../../pstack/%s/skills/<name>/SKILL.md`" % pin()["version"], rules,
                       "pstack-command.md must name the Claude Code path of the pinned pstack")
 
+    def test_create_voice_skill_delegates_to_pstack_technical_writing(self):
+        """create-voice-skill delegates writing quality to pstack's technical-writing and unslop skills."""
+        voice = read(SKILLS, "create-voice-skill", "SKILL.md")
+        self.assertIn("../giggle-mode/pstack-command.md", voice)
+        self.assertIn("`technical-writing`", voice)
+        self.assertIn("`unslop`", voice)
+        self.assertIn("scripts/stylometry.py", voice)
+        for harness, tree in TREES.items():
+            for upstream_skill in ("technical-writing", "unslop"):
+                with self.subTest(harness=harness, skill=upstream_skill):
+                    self.assertTrue(
+                        os.path.isfile(os.path.join(UPSTREAM, tree, "skills", upstream_skill, "SKILL.md"))
+                    )
+
 
 class Worker(unittest.TestCase):
     def test_worker_pr_body_passes_the_hook(self):

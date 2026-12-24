@@ -2,6 +2,10 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.16.0
+
+- Added `/create-voice-skill` and its zero-dependency `stylometry.py` script to measure writing samples and generate a voice skill that keeps style in the generated skill while delegating writing quality to pstack's `technical-writing` and `unslop` skills.
+
 ## 0.15.0
 
 - `/giggle-help` replaces `/poteto-help` and covers giggle-stack's own skills alongside the pstack commands, playbooks and principles we keep.

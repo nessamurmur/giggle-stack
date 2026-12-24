@@ -125,7 +125,7 @@ test("every local command attaches its own skill, preserving the request and any
   for (const name of names) {
     const prompt = { text: "Explain $ARGUMENTS.", skills: [{ id: "extra" }] }
     await loaded.get(name).execute({ sessionID: "ses_1", prompt, delivery: "queue" })
-    const upstream = wrap.includes(name) || ["giggle-help", "giggle-mode", "giggle-squad", "setup-giggle-stack"].includes(name)
+    const upstream = wrap.includes(name) || ["create-voice-skill", "giggle-help", "giggle-mode", "giggle-squad", "setup-giggle-stack"].includes(name)
     const hint = upstream ? "\n\npstack's skills folder: /x/plugins/harness/pstack/claude-code/skills" : ""
     assert.deepEqual(prompts.at(-1), {
       sessionID: "ses_1", delivery: "queue", text: "Explain $ARGUMENTS." + hint,
