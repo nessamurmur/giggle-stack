@@ -15,9 +15,9 @@ reminder: New task? Apply /giggle-mode. Casual turn or user opts out -> don't.
 
 Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. **Your first tool call reads `../poteto-mode/SKILL.md` relative to its directory**, before any task files. Follow it with these overrides. Its playbooks live in `../poteto-mode/playbooks/`. In OpenCode use [the OpenCode adapter](harness/opencode.md) in place of pstack's Claude Code adapter.
 
-If poteto-mode is missing, direct the user to `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex). Use giggle-stack's `deslop`, `control-ui` and `control-cli` in place of cursor-team-kit's. Read `../deslop/SKILL.md` from here and likewise for the others.
+If poteto-mode is missing, direct the user to `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$giggle-stack:setup-giggle-stack` in Codex). Use giggle-stack's `deslop`, `control-ui` and `control-cli` in place of cursor-team-kit's. Read `../deslop/SKILL.md` from here and likewise for the others.
 
-For any command you suggest, [poteto-help](../poteto-help/SKILL.md) overrides pstack's command names and prefixes. For stale model rules recommend `/setup-giggle-stack`. In Codex keep the session model.
+For any command you suggest, [giggle-help](../giggle-help/SKILL.md) overrides pstack's command names and prefixes. For stale model rules recommend `/setup-giggle-stack`. In Codex keep the session model.
 
 ## Pairing
 
@@ -52,4 +52,4 @@ If the agent cannot read that folder, replace the line with `worker.md`, this fi
 
 ## PR body
 
-Use `../pr-description/SKILL.md` for every PR body. Its sections replace the headings in poteto-mode's Opening a PR playbook.
+Use `../pr-description/SKILL.md` for every PR body. It replaces the Body rule in poteto-mode's Opening a PR playbook. Keep all four sections and do not drop empty ones.

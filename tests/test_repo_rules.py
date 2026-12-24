@@ -145,7 +145,7 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), name)
                 self.assertTrue(fm.get("description"))
                 hidden = fm.get("disable-model-invocation") == "true"
-                if name.startswith("principle-") or name in PSTACK_COMMANDS | {"giggle-mode", "giggle-squad", "go-deep"}:
+                if name.startswith("principle-") or name in PSTACK_COMMANDS | {"giggle-help", "giggle-mode", "giggle-squad", "go-deep"}:
                     self.assertTrue(hidden, "%s must set disable-model-invocation: true" % name)
                 else:
                     self.assertFalse(hidden, "%s must stay model-invocable" % name)

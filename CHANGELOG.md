@@ -2,6 +2,15 @@
 
 Notable changes to giggle-stack, starting at 0.3.7.
 
+## 0.15.0
+
+- `/giggle-help` replaces `/poteto-help` and covers giggle-stack's own skills alongside the pstack commands, playbooks and principles we keep.
+- `/setup-giggle-stack` now owns giggle-stack's role-model defaults directly (including Fable's family rule, Opus `-fast` slugs in Cursor, and `auto`), and `setup-pstack` moves to `drop`.
+- Dropped `/automate-me`.
+- `/giggle-mode` and `worker.md` replace the full Opening a PR Body rule so agents keep all four PR sections instead of dropping empty ones.
+- `/reflect` stops after local edits in the giggle-stack repo and leaves opening a PR and pushing to a separate step.
+- Fixed OpenCode conflicts: `/giggle-help` receives `pstackDir`, `pstack-models.md` handles `inherit-parent`, and `readonly: true` preserves role agents when both apply.
+
 ## 0.14.1
 
 - `/try-it-out` can show interactive HTML inline in OpenCode Desktop through the separate `opencode-show-html` plugin. The paired web UI needs a separate HTML file.

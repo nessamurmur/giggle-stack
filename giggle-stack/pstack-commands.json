@@ -1,13 +1,11 @@
 {
   "own": {
-    "poteto-help": "poteto-help",
+    "poteto-help": "giggle-help",
     "poteto-mode": "giggle-mode",
-    "setup-pstack": "setup-giggle-stack",
     "sharpen": "go-deep"
   },
   "wrap": [
     "arena",
-    "automate-me",
     "blast-radius",
     "bro",
     "correct",
@@ -37,10 +35,12 @@
     "unslop"
   ],
   "drop": [
+    "automate-me",
     "create-formal-verification-skill",
     "ketchup-video",
     "maintain-formal-verification-skill",
     "make-bot-ui",
+    "setup-pstack",
     "statechart"
   ]
 }

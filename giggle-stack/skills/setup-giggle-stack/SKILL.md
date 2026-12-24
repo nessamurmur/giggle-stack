@@ -1,15 +1,15 @@
 ---
 name: setup-giggle-stack
-description: "Use for /setup-giggle-stack or to configure giggle-stack. Check pstack and PR hooks, choose role models where supported and offer video setup."
+description: "Use for /setup-giggle-stack or to configure giggle-stack. Check pstack and PR hooks, configure giggle-stack role models where supported and offer video setup."
 ---
 
 # Setup giggle-stack
 
-Run these steps in order on a new machine or after a pstack update.
+Run these steps in order on a new machine or after a giggle-stack or pstack update.
 
-## 1. Find pstack
+## 1. Check pstack and OpenCode HTML
 
-Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. If missing, give the install command for this tool and skip to step 3.
+Find pstack's skills folder in the prompt or via the visible `setup-pstack` skill so `/giggle-mode` can read `../poteto-mode/SKILL.md`. If pstack is missing, give the install command for this tool and note that `/giggle-mode` needs it, then continue to step 2.
 
 - Claude Code. `/plugin install giggle-stack@giggle-stack` includes the pinned pstack.
 - Cursor. `/add-plugin pstack`.
@@ -23,11 +23,25 @@ In OpenCode, run `opencode api get /api/info` and check the running service's `v
 
 ## 2. Models
 
-Skip this step in Codex and Antigravity CLI. Say why. Codex uses the session model and Antigravity lacks pstack.
+Skip this step in Codex and Antigravity CLI. Say why. Codex uses the session model and Antigravity lacks a per-role model rule.
 
-From the `setup-pstack` SKILL.md found in step 1, extract just the model rule with `grep -A 10 '^# defaults: '` or the equivalent Grep tool. Use the role names and default values as data. If the rule is missing, report it and skip to step 3.
+Use giggle-stack's own defaults below as the starting table (do not read `setup-pstack`):
 
-`arena runners` and `interrogate reviewers` are panels. One subagent runs per entry, so the list's length is the count. `arena cross-judge pool` is not a panel. Arena runs one judge from it, the first entry from a vendor other than the session's, so its order is the preference. `inherit-parent` runs the role on the session's model.
+```text
+# defaults: giggle-1
+# budget: large (xhigh)
+feature, refactoring: claude-opus-5-5-xhigh-fast
+bug-fix: claude-opus-5-5-xhigh-fast
+perf-issue: claude-opus-5-5-xhigh-fast
+hillclimb: claude-opus-5-5-xhigh-fast
+judgment and prose: claude-opus-5-5-xhigh-fast
+arena runners: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
+arena cross-judge pool: claude-opus-5-5-high-fast, gemini-4-neon-xhigh
+swarm workers: claude-opus-5-5-high-fast
+interrogate reviewers: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
+```
+
+`arena runners` and `interrogate reviewers` are panels. One subagent runs per entry, so the list's length is the count. `arena cross-judge pool` is not a panel. Arena runs one judge from it, the first entry from a vendor other than the session's, so its order is the preference. `inherit-parent` (and `auto` in Cursor) runs the role on the session's model and never judges in `arena cross-judge pool`.
 
 **Detect.** List the models this tool can give a subagent. Never write one you have not seen listed.
 
@@ -35,30 +49,30 @@ From the `setup-pstack` SKILL.md found in step 1, extract just the model rule wi
 - Cursor: the slugs the `Task` tool takes.
 - OpenCode: run `opencode models --verbose`. Each entry is `provider/model`, and its `variants` are the effort levels it takes.
 
-**Map.** For each default, find the same model in that list by family and version. `claude-opus-5-5` is `opus` in Claude Code and an `anthropic/claude-opus-5-5` style entry in OpenCode. If it is missing, take the newest listed model of the same family. If there is none, mark the role as needing a choice. In Claude Code a non-Claude seat is `inherit-parent`. If the rule file already exists, start from its values and budget instead. If its `# defaults:` line is missing or differs, start from the extracted defaults and tell the user which values you dropped.
+**Map.** For each default, find the same model in that list by family and version. Fable (`claude-fable-*`) is its own family, separate from `claude-opus-*` and `claude-sonnet-*`, so a missing Fable seat never silently falls back to Opus. `claude-opus-5-5` is `opus` in Claude Code and an `anthropic/claude-opus-5-5` style entry in OpenCode. In Cursor, every Opus 5.5 value keeps its `-fast` suffix (`claude-opus-5-5-<effort>-fast`), while Fable 5.2 and Gemini have no `-fast` suffix. If a model is missing, take the newest listed model of the same family. If there is none, mark the role as needing a choice. In Claude Code a non-Claude seat is `inherit-parent`. If the rule file already exists and its `# defaults:` line matches `giggle-1`, start from its values and budget instead. If its `# defaults:` line is missing or differs, start from the defaults above and tell the user which values you dropped.
 
 **Budget.** Ask for one. `large` keeps each default's effort, `medium` lowers it one step and `small` two, on xhigh, high, medium, low. Nothing runs above xhigh. Use the highest effort the model takes at or below the target. A model with no effort levels runs as it is.
 
-**Confirm.** Show every role and its model, marking any that needs a choice. Ask to accept or change roles, offering the listed models and `inherit-parent`. Use the tool's question tool where it has one (`AskUserQuestion`, `AskQuestion`, `question`), else ask in text. Skip a question the user already answered in their message.
+**Confirm.** Show every role and its model, marking any that needs a choice. Ask to accept or change roles, offering the listed models plus `inherit-parent` (and `auto` in Cursor). Use the tool's question tool where it has one (`AskUserQuestion`, `AskQuestion`, `question`), else ask in text. Skip a question the user already answered in their message.
 
 **Write.** Overwrite the whole file, so a rerun converges. Begin it with these lines, then one `<role>: <value>` line per role, panels comma-separated:
 
 ```text
-# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
+# giggle-stack model configuration. One line per role. Delete a line to fall back to the skill default.
 # Written by /setup-giggle-stack.
-# defaults: <version from the rule>
+# defaults: giggle-1
 # budget: <budget> (<effort>)
 ```
 
 The budget line is `large (xhigh)`, `medium (high)` or `small (medium)`.
 
 - Claude Code: `~/.claude/rules/pstack-models.md`, with no frontmatter. A value is `<model> <effort>`, such as `opus xhigh`.
-- Cursor: `~/.cursor/rules/pstack-models.mdc`, with frontmatter `description: pstack per-role model choices (overrides skill defaults)` and `alwaysApply: true`. A value is a slug.
+- Cursor: `~/.cursor/rules/pstack-models.mdc`, with frontmatter `description: giggle-stack per-role model choices (overrides skill defaults)` and `alwaysApply: true`. A value is a slug.
 - OpenCode: its subagent tool takes an agent, not a model, so each model gets an agent, one file per role or per entry of a list. Name it `giggle-<role>.md`, or `giggle-<role>-<n>.md` for a list's nth entry, with the role in kebab case (`giggle-feature-refactoring.md`, `giggle-arena-runners-2.md`):
 
   ```markdown
   ---
-  description: pstack role <role>. Written by /setup-giggle-stack.
+  description: giggle-stack role <role>. Written by /setup-giggle-stack.
   mode: subagent
   model: <provider/model>
   variant: <effort level>

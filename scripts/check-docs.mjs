@@ -88,7 +88,7 @@ for (const [doc, body] of text) {
       if (doc.startsWith("giggle-stack/skills/") && !EXTERNAL.has(name) &&
           (command.slice(1).startsWith("pstack:") || !commands.has(name))) {
         const local = own[name] ?? name;
-        const fix = commands.has(local) ? `use /${local}` : "choose a command from poteto-help";
+        const fix = commands.has(local) ? `use /${local}` : "choose a command from giggle-help";
         fail(doc, index, `${command} is not a giggle-stack command, ${fix}`);
       } else if (!skills.includes(name) && !upstream.includes(name) && !EXTERNAL.has(name)) {
         fail(doc, index, `names /${name}, which no giggle-stack or pstack skill or listed built-in provides`);

@@ -35,7 +35,7 @@ export default {
   id: "giggle-stack",
   async setup(ctx) {
     const { wrap } = JSON.parse(await readFile(new URL("../pstack-commands.json", import.meta.url), "utf8"))
-    const needsPstack = new Set([...wrap, "giggle-mode", "giggle-squad", "setup-giggle-stack"])
+    const needsPstack = new Set([...wrap, "giggle-help", "giggle-mode", "giggle-squad", "setup-giggle-stack"])
     const taken = new Set((await ctx.command.list()).data.map(command => command.name))
     let skills = []
     let pstackDir

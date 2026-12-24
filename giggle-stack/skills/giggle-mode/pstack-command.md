@@ -12,5 +12,5 @@ Follow the upstream skill in full. These rules take precedence.
 - Every agent you start gets `Read <path>/worker.md before anything else.` as the first line of its kickoff, with `<path>` the absolute path of this folder.
 - Every PR body follows `pr-description` (`../pr-description/SKILL.md` from this file).
 - When showing a diagram, follow [Diagrams](../walk-me-through/SKILL.md#diagrams) even when the upstream skill suggests Mermaid.
-- For any command you suggest, [poteto-help](../poteto-help/SKILL.md) overrides pstack's command names and prefixes.
+- For any command you suggest, [giggle-help](../giggle-help/SKILL.md) overrides pstack's command names and prefixes.
 - Never edit installed plugins. For plugin skills or the user's `giggle-mode`, work in [giggle-stack](https://github.com/nessamurmur/giggle-stack) and open a pull request. Keep project skills and rules in their project.

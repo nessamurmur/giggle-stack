@@ -76,20 +76,17 @@ class Pstack(unittest.TestCase):
                 with self.subTest(harness=harness, path=path):
                     self.assertTrue(os.path.exists(os.path.join(skills, path)))
 
-    def test_setup_reads_the_pinned_model_rule(self):
-        """Run the setup snippet against both distributions. Only rule data may reach model selection."""
+    def test_setup_owns_role_model_defaults(self):
+        """setup-giggle-stack owns its own role defaults covering every role poteto-mode names, without scraping setup-pstack."""
         setup = read(SKILLS, "setup-giggle-stack", "SKILL.md")
-        snippet = re.search(r"`(grep [^`]+)`", setup)
-        self.assertIsNotNone(snippet, "Read setup-pstack's rule instead of keeping a second model table")
-        for harness, tree in TREES.items():
-            with self.subTest(harness=harness):
-                source = os.path.join(UPSTREAM, tree, "skills", "setup-pstack", "SKILL.md")
-                block = read(source).split("### 5. Write the rule", 1)[1].split("```", 2)[1]
-                expected = block[block.index("# defaults: "):]
-                data = subprocess.check_output([*shlex.split(snippet[1]), source], text=True)
-                self.assertEqual(data, expected)
-                self.assertIn("feature, refactoring:", data)
-                self.assertIn("swarm workers:", data)
+        self.assertIsNone(re.search(r"`grep [^`]+`", setup), "setup-giggle-stack should own its defaults instead of grepping setup-pstack")
+        block = setup.split("```text\n", 1)[1].split("```", 1)[0]
+        self.assertRegex(block, r"(?m)^# defaults: giggle-\d+$")
+        for role in ("feature, refactoring", "bug-fix", "perf-issue", "hillclimb",
+                     "judgment and prose", "arena runners", "arena cross-judge pool",
+                     "swarm workers", "interrogate reviewers"):
+            with self.subTest(role=role):
+                self.assertIn("%s:" % role, block)
 
     def test_usefulness_has_its_anchor(self):
         """giggle-mode adds Usefulness under Core, after Experience First."""
@@ -132,11 +129,13 @@ class Pstack(unittest.TestCase):
         """
         giggle = read(SKILLS, "giggle-mode", "SKILL.md")
         overrides = {"worker.md": "giggle-stack's `worker.md` replaces poteto-mode's",
-                     "playbooks/opening-a-pr.md": "replace the headings in poteto-mode's Opening a PR playbook"}
+                     "playbooks/opening-a-pr.md": "replaces the Body rule in poteto-mode's Opening a PR playbook"}
         poteto = os.path.join(UPSTREAM, "pstack", "skills", "poteto-mode")
         sources = sorted(os.path.relpath(os.path.join(d, f), poteto) for d, _, fs in os.walk(poteto) for f in fs
                          if f.endswith(".md") and "`##` headings" in read(d, f))
         self.assertTrue(sources, "poteto-mode no longer lists PR headings; drop giggle-mode's overrides")
+        self.assertIn("do not drop empty ones", giggle)
+        self.assertIn("do not drop empty ones", read(SKILLS, "giggle-mode", "worker.md"))
         for source in sources:
             with self.subTest(source=source):
                 self.assertIn(source, overrides, "new pstack source of PR headings")
@@ -266,13 +265,16 @@ class Pstack(unittest.TestCase):
 
     def test_help_uses_the_local_catalogue(self):
         table = json.loads(read(ROOT, "giggle-stack", "pstack-commands.json"))
-        self.assertEqual(table["own"].get("poteto-help"), "poteto-help")
-        help_text = read(SKILLS, "poteto-help", "SKILL.md")
+        self.assertEqual(table["own"].get("poteto-help"), "giggle-help")
+        help_text = read(SKILLS, "giggle-help", "SKILL.md")
         for path in ("../../pstack-commands.json", "../setup-giggle-stack/SKILL.md", "../giggle-mode/SKILL.md"):
             self.assertIn(path, help_text)
+        for local_skill in ("/giggle-squad", "/walk-me-through", "/try-it-out", "principle-usefulness"):
+            with self.subTest(local_skill=local_skill):
+                self.assertIn(local_skill, help_text)
         for entry in ("SKILL.md", "worker.md", "pstack-command.md"):
             with self.subTest(entry=entry):
-                self.assertIn("../poteto-help/SKILL.md", read(SKILLS, "giggle-mode", entry))
+                self.assertIn("../giggle-help/SKILL.md", read(SKILLS, "giggle-mode", entry))
 
     def test_wrapped_commands_run_pstacks_copy(self):
         """Same-name replacements stay local. Only wrappers dispatch to pstack."""
