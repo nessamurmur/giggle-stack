@@ -41,7 +41,7 @@ Enforce this boundary.
 
 - **Quality stays in `technical-writing` and `unslop`.** Delegate Diátaxis modes, clarity, specificity, active voice, cutting filler, removing ambiguity, and removing AI tells. Never copy or paraphrase those rules into the generated voice skill.
 - **Style lives in the generated voice skill.** Include only traits that distinguish this author's cadence, punctuation, perspective, register, lexical choices, and rhetorical moves.
-- **Overrides require measured proof.** Check `technical_writing_tensions.overrides` in the stylometry output. Override a `technical-writing` surface rule (such as em dashes, semicolons, sentence-length limits, first-person singular, or conversational markers) only when the corpus shows a consistent pattern across samples. Record the measured rate and sample share for each override. Leave every aligned rule to `technical-writing`.
+- **Overrides require corpus proof.** Check `technical_writing_tensions.overrides` in the stylometry output. Override a `technical-writing` surface rule (such as em dashes, semicolons, sentence-length limits, first-person singular, or conversational markers) only when the corpus shows a consistent pattern across samples, and record the measured rate and sample share. When raw samples consistently rely on qualitative devices such as scene-setting, sensory imagery, or concrete analogies, document those as genre-scoped overrides for essays or commentary so literal-prose defaults do not flatten the voice, while keeping dry Reference and How-to docs under `technical-writing`. Leave every aligned rule to `technical-writing`.
 
 ## 4. Write the voice skill
 
@@ -49,11 +49,11 @@ Write `<skill-dir>/SKILL.md` beside `<skill-dir>/profile.json`. Keep it under 12
 
 Include YAML frontmatter with `name` matching the folder and a `description` naming the author, genres covered, and when to apply it. Include these sections.
 
-1. **Foundation.** Instruct the agent to read and follow pstack's `technical-writing` and `unslop` skills for writing quality and structure. List only the measured overrides where this voice intentionally departs from `technical-writing`, with rates.
+1. **Foundation.** Instruct the agent to read and follow pstack's `technical-writing` and `unslop` skills for writing quality and structure. List only the measured and qualitative overrides where this voice intentionally departs from `technical-writing`, with rates and genre scope.
 2. **Measured cadence and mechanics.** State the target bands from `profile.json` (sentence-length median and IQR, burstiness, paragraph shape, contraction rate, pronoun mix, punctuation per 1,000 words, sentence-initial habits, and formatting density).
 3. **Voice moves and lexicon.** Document opening and closing habits, argument structure, tone, recurring multi-word phrases, and what breaks the voice. Add a **Registers** subsection only when the corpus mixes genres.
 4. **Anchor excerpts.** Quote 2 to 4 short verbatim passages (1 to 3 sentences each) that show the cadence. Instruct future agents to match the rhythm, not copy the topic words.
-5. **Self-check.** Give the exact `compare` command against `profile.json` so drafts can be checked deterministically.
+5. **Self-check.** Give the exact `compare` command against `profile.json`, and state explicitly that `compare` is a drift detector for clear outliers and `unslop` tells, not an 18/18 score to chase. Never pad a draft with wooden phrasing or mechanical repetition just to pull a borderline metric into band.
 
 Keep fetched raw corpora out of git. Check that `<skill-dir>/SKILL.md` and `<skill-dir>/profile.json` contain no private home paths, credentials, or confidential excerpts.
 
@@ -68,6 +68,6 @@ Never hand over an untested voice skill.
 python3 "$SKILL/scripts/stylometry.py" compare --profile <skill-dir>/profile.json <draft-file> --format markdown
 ```
 
-3. Fix any clear band drift or `unslop` AI tells by tightening the skill rules (not by overfitting to one prompt), then run the calibration check once more.
+3. Treat `compare` as a drift check, not a perfection target. Fix clear voice misses or `unslop` AI tells by tightening the skill rules (not by overfitting one draft or forcing every borderline metric into band with repetitive phrasing), then run the calibration check once more if you changed the skill.
 4. Delete temporary corpus and scratch draft files unless the user asked to keep them.
 5. Report the generated skill path, corpus size and any sufficiency or register warnings, the measured overrides against `technical-writing`, and the calibration `compare` summary.
