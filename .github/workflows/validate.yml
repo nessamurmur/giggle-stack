@@ -48,7 +48,7 @@ jobs:
       - name: Test repo rules and the PR body hook
         env:
           BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
-        run: python3 -m unittest -v tests/test_repo_rules.py tests/test_check_pr_body.py tests/test_stylometry.py
+        run: python3 -m unittest -v tests/test_repo_rules.py tests/test_check_pr_body.py tests/test_stylometry.py evals/create-voice-skill-2026-12/test_score.py
 
       - name: Test the OpenCode plugin
         run: node --test giggle-stack/opencode/index.test.mjs
