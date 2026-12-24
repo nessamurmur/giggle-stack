@@ -17,7 +17,7 @@ Find `setup-pstack` in the prompt's pstack skills folder or the visible skills. 
 
 If poteto-mode is missing, direct the user to `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$giggle-stack:setup-giggle-stack` in Codex). Use giggle-stack's `deslop`, `control-ui` and `control-cli` in place of cursor-team-kit's. Read `../deslop/SKILL.md` from here and likewise for the others.
 
-For any command you suggest, [giggle-help](../giggle-help/SKILL.md) overrides pstack's command names and prefixes. For stale model rules recommend `/setup-giggle-stack`. In Codex keep the session model.
+For any command you suggest, [giggle-help](../giggle-help/SKILL.md) overrides pstack's command names and prefixes. A model rule with `# defaults: giggle-1` is current and replaces poteto-mode's `# defaults: 3` check; recommend `/setup-giggle-stack` only when that line is missing or older. In Codex keep the session model.
 
 ## Pairing
 

@@ -81,7 +81,12 @@ class Pstack(unittest.TestCase):
         setup = read(SKILLS, "setup-giggle-stack", "SKILL.md")
         self.assertIsNone(re.search(r"`grep [^`]+`", setup), "setup-giggle-stack should own its defaults instead of grepping setup-pstack")
         block = setup.split("```text\n", 1)[1].split("```", 1)[0]
-        self.assertRegex(block, r"(?m)^# defaults: giggle-\d+$")
+        m = re.search(r"(?m)^# defaults: (giggle-\d+)$", block)
+        self.assertIsNotNone(m)
+        marker = "# defaults: %s" % m.group(1)
+        for name in ("SKILL.md", "worker.md"):
+            with self.subTest(file=name):
+                self.assertIn(marker, read(SKILLS, "giggle-mode", name))
         for role in ("feature, refactoring", "bug-fix", "perf-issue", "hillclimb",
                      "judgment and prose", "arena runners", "arena cross-judge pool",
                      "swarm workers", "interrogate reviewers"):
