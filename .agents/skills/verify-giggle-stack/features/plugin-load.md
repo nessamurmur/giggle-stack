@@ -19,7 +19,7 @@ Every drive checks discovery. For routing, load both plugins.
 
 ```sh
 export VERIFY_PSTACK="$PWD/.pstack/harness/pstack/claude-code" VERIFY_MAX_TURNS=12
-"$V" claude help "/giggle-stack:poteto-help Which command deepens a prompt?" "Read Glob Grep"
+"$V" claude help "/giggle-stack:giggle-help Which command deepens a prompt?" "Read Glob Grep"
 "$V" claude wrap "/giggle-stack:in-your-own-words Explain my goal of keeping one source for roles. The pstack skills folder is $VERIFY_PSTACK/skills." "Read Glob Grep"
 ```
 

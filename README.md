@@ -1,6 +1,6 @@
 # giggle-stack
 
-`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/try-it-out` lets you change an example and see the result. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/poteto-help` to choose a [pstack command](#pstack-commands) or a local skill.
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/try-it-out` lets you change an example and see the result. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/giggle-help` to choose a local skill or a [pstack command](#pstack-commands).
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -16,7 +16,7 @@ The official `pstack` plugin. pstack holds `poteto-mode` and `unslop`. giggle-st
 - **OpenCode**. Follow [the local setup](#opencode).
 - **Antigravity CLI**. From a local clone, run `agy plugin install ./giggle-stack`. Giggle Mode also needs pstack.
 
-Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$setup-giggle-stack` in Codex) in place of `/setup-pstack`, which only knows Cursor's models. It picks a model and reasoning budget for each pstack role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack and the hook's `python3` are in place, says when cursor-team-kit is still installed, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a pstack bump.
+Then run `/setup-giggle-stack` (`/giggle-stack:setup-giggle-stack` in Claude Code, `$giggle-stack:setup-giggle-stack` in Codex). It uses giggle-stack's own role defaults to pick a model and reasoning budget for each role from the models your tool lists, in Claude Code, Cursor and OpenCode. In OpenCode, whose subagent tool takes an agent rather than a model, it writes one agent per role to `~/.config/opencode/agents/giggle-*.md`, and `/giggle-mode` starts those. It then checks that pstack and the hook's `python3` are in place, says when cursor-team-kit is still installed, warns when Claude Code has loaded a second pstack, and offers to install what verification videos need. Rerun it after a giggle-stack or pstack update.
 
 ### pstack version
 
@@ -126,7 +126,7 @@ Codex can render the example inline with OpenAI's Visualize skill. OpenCode Desk
 
 ### pstack commands
 
-Ask `/poteto-help` which command to use. Claude Code also lists upstream commands. Choose `/giggle-stack:poteto-help` for the local guide. In Codex use `$giggle-stack:poteto-help`.
+Ask `/giggle-help` which command to use. It covers giggle-stack's own skills alongside the pstack commands, playbooks and principles we keep. In Claude Code use `/giggle-stack:giggle-help`, and in Codex use `$giggle-stack:giggle-help`.
 
 The [command map](giggle-stack/pstack-commands.json) classifies each upstream skill except principles.
 
