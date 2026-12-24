@@ -208,6 +208,38 @@ class EvalScorer(unittest.TestCase):
             self.assertIn("copies technical-writing boilerplate", joined)
             self.assertIn("local home path", joined)
 
+    def test_fetch_corpus_cleaning_and_split(self):
+        sys.path.insert(0, HERE)
+        import fetch_corpus
+
+        wrapped = (
+            "Header noise\n"
+            "*** START OF THE PROJECT GUTENBERG EBOOK TEST ***\n"
+            "First real paragraph with enough prose words to survive the paragraph filter cleanly here.\n\n"
+            "    Indented quoted newspaper excerpt with enough words that should be dropped cleanly.\n\n"
+            "Short verse line one\nShort verse line two\nShort verse line three\nShort verse line four\n\n"
+            "Second real paragraph with _italic_ and [12] footnote marker stripped out cleanly here.\n"
+            "*** END OF THE PROJECT GUTENBERG EBOOK TEST ***\n"
+            "Footer noise\n"
+        )
+        body = fetch_corpus.strip_gutenberg_wrapper(wrapped)
+        self.assertNotIn("Header noise", body)
+        self.assertNotIn("Footer noise", body)
+
+        cleaned = fetch_corpus.clean_chunk(body, drop_indented_quotes=True)
+        self.assertIn("First real paragraph", cleaned)
+        self.assertIn("Second real paragraph with italic and footnote marker", cleaned)
+        self.assertNotIn("Indented quoted", cleaned)
+        self.assertNotIn("Short verse line", cleaned)
+        self.assertNotIn("[12]", cleaned)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            essays = [(f"e-{i:02d}", f"Sample essay number {i} " * 20) for i in range(10)]
+            total, n_train, n_held, _ = fetch_corpus.write_split(tmp, "demo", essays)
+            self.assertEqual((total, n_train, n_held), (10, 7, 3))
+            self.assertEqual(len(os.listdir(os.path.join(tmp, "train", "demo"))), 7)
+            self.assertEqual(len(os.listdir(os.path.join(tmp, "heldout", "demo"))), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

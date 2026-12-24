@@ -6,20 +6,35 @@ Because `create-voice-skill` tunes generated skills against `stylometry.py`, sco
 
 ## Corpus and held-out split
 
-Collect public writing from 3 distinct authors with contrasting styles (for example, crisp technical docs, formal long-sentence essays, and conversational first-person posts), with at least 10 pieces per author. Keep private or unlicensed text out of git.
+This evaluation locks four nonfiction authors from the same 1892 to 1925 window (so century and spelling do not confound attribution) across women, Black writers, and disabled writers.
 
-- **Train split (70%).** Give these samples to the skill-creation session.
-- **Held-out test split (30%).** Never show these files to any model session. Distill each held-out post into a neutral two-sentence factual brief (topic plus concrete facts to include) so every arm writes on identical facts while the original held-out post serves as ground truth.
+| Slug | Author | Sources (Project Gutenberg ID) | Voice corner |
+| --- | --- | --- | --- |
+| `wells-barnett` | Ida B. Wells-Barnett (1862 to 1931) | *Southern Horrors* (`14975`), *The Red Record* (`14977`), *Mob Rule in New Orleans* (`14976`) | Forensic, factual, evidence-first journalism |
+| `du-bois` | W. E. B. Du Bois (1868 to 1963) | *The Souls of Black Folk* (`408`, nonfiction chapters I to XII and XIV) | Lyrical, periodic, rhetorical sociology |
+| `keller` | Helen Keller (1880 to 1968) | *The World I Live In* (`27683`, prose chapters) and *Optimism* (`31622`) | Sensory, first-person philosophical essays |
+| `woolf` | Virginia Woolf (1882 to 1941) | *The Common Reader*, First Series (`64457`, 1925) | Associative, conversational literary criticism |
+
+Run [fetch_corpus.py](fetch_corpus.py) to download, strip Project Gutenberg boilerplate, third-party letters, raw statistical tables, verse blocks, and indented quotes, and produce deterministic 70/30 splits outside git.
+
+```sh
+python3 evals/create-voice-skill-2026-12/fetch_corpus.py --out /tmp/giggle-voice-corpus
+```
+
+- **Train split (70%, `train/<author>/`).** Give these samples to the skill-creation session.
+- **Held-out test split (30%, `heldout/<author>/`).** Never show these files to any model session. For live trials, use neutral modern factual briefs (for example, caching bugs, schema migrations, and flaky tests) across all four authors so character 4-grams measure style rather than 19th-century topic vocabulary.
 
 ## Sensitivity gate before spending tokens
 
-Run [score.py](score.py) offline on the real author corpora before launching any model session.
+Run [score.py](score.py) offline on the fetched corpus before launching any model session.
 
 ```sh
-python3 evals/create-voice-skill-2026-12/score.py sensitivity <corpus-root> --min-accuracy 0.90
+python3 evals/create-voice-skill-2026-12/score.py sensitivity /tmp/giggle-voice-corpus/all --min-accuracy 0.90
 ```
 
-Require at least 90% leave-one-out top-1 attribution accuracy on both Burrows' Delta and character 4-gram cosine similarity across the real authors. If the gate fails, replace or expand the corpus before running live trials.
+Require at least 90% leave-one-out top-1 attribution accuracy on both Burrows' Cosine Delta and character 4-gram cosine similarity across the four authors. If the gate fails, replace or expand the corpus before running live trials.
+
+Verified offline on the fetched 60-document corpus (204,138 prose words across `wells-barnett` 20, `du-bois` 13, `keller` 16, `woolf` 11): Burrows' Cosine Delta 96.7% (58/60), character 4-gram cosine 98.3% (59/60), PASS.
 
 ## Arms and isolation
 

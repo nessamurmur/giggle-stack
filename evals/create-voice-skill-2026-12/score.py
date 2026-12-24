@@ -273,6 +273,88 @@ def find_unslop_tells(prose):
     return hits
 
 
+def doc_features(prose):
+    toks = word_tokens(prose)
+    n_words = len(toks)
+    word_counts = Counter(toks)
+    fw_counts = {w: word_counts.get(w, 0) for w in DELTA_FUNCTION_WORDS}
+    fw_freq = {w: (fw_counts[w] / n_words if n_words else 0.0) for w in DELTA_FUNCTION_WORDS}
+
+    normalized = re.sub(r"\s+", " ", prose.lower()).strip()
+    total_chars = max(0, len(normalized) - 3)
+    char_counts = Counter(normalized[i : i + 4] for i in range(total_chars))
+    return {
+        "n_words": n_words,
+        "fw_counts": fw_counts,
+        "fw_freq": fw_freq,
+        "total_chars": total_chars,
+        "char_counts": char_counts,
+    }
+
+
+def score_precomputed_loo(held_feat, ref_by_author, max_char_grams=2000, max_function_words=100):
+    authors = sorted(ref_by_author.keys())
+    all_doc_fws = [f["fw_freq"] for feats in ref_by_author.values() for f in feats]
+    corpus_fw = Counter()
+    fw_by_author = {}
+    char_raw = {}
+
+    for a in authors:
+        feats = ref_by_author[a]
+        total_w = sum(f["n_words"] for f in feats)
+        a_fw = Counter()
+        a_char = Counter()
+        total_c = sum(f["total_chars"] for f in feats)
+        for f in feats:
+            for w, c in f["fw_counts"].items():
+                if c:
+                    a_fw[w] += c
+            a_char.update(f["char_counts"])
+        corpus_fw.update(a_fw)
+        fw_by_author[a] = {w: (a_fw[w] / total_w if total_w else 0.0) for w in DELTA_FUNCTION_WORDS}
+        char_raw[a] = {g: c / total_c for g, c in a_char.items()} if total_c else {}
+
+    means = {}
+    sds = {}
+    for w in DELTA_FUNCTION_WORDS:
+        vals = [doc_fw[w] for doc_fw in all_doc_fws]
+        mean = sum(vals) / len(vals)
+        var = sum((v - mean) ** 2 for v in vals) / len(vals)
+        means[w] = mean
+        sds[w] = math.sqrt(var)
+
+    candidates = [w for w in DELTA_FUNCTION_WORDS if corpus_fw.get(w, 0) >= 2 and sds[w] > 1e-9]
+    candidates.sort(key=lambda w: (-corpus_fw[w], w))
+    active = candidates[:max_function_words]
+    z_by_author = {a: {w: (fw_by_author[a][w] - means[w]) / sds[w] for w in active} for a in authors}
+    z_draft = {w: (held_feat["fw_freq"][w] - means[w]) / sds[w] for w in active}
+
+    delta = {
+        a: (round(1.0 - cosine_similarity(z_draft, z_by_author[a]), 4) if active else 1.0)
+        for a in authors
+    }
+
+    combined_rank = Counter()
+    for vec in char_raw.values():
+        for g, freq in vec.items():
+            combined_rank[g] += freq
+    vocab = {g for g, _ in combined_rank.most_common(max_char_grams)}
+    total_hc = held_feat["total_chars"]
+    c_draft = (
+        {g: held_feat["char_counts"][g] / total_hc for g in vocab if g in held_feat["char_counts"]}
+        if total_hc else {}
+    )
+    char_cos = {
+        a: round(cosine_similarity(c_draft, {g: freq for g, freq in char_raw[a].items() if g in vocab}), 4)
+        for a in authors
+    }
+
+    return {
+        "burrows_predicted": min(authors, key=lambda a: (delta[a], a)),
+        "char4_predicted": max(authors, key=lambda a: (char_cos[a], a)),
+    }
+
+
 def cmd_sensitivity(args):
     corpora = load_author_corpora(args.corpus_root)
     if len(corpora) < 2:
@@ -283,19 +365,23 @@ def cmd_sensitivity(args):
             print(f"Author '{author}' needs at least 2 documents for leave-one-out sensitivity.", file=sys.stderr)
             return 1
 
+    feats_by_author = {
+        author: [(fn, doc_features(prose)) for fn, prose in docs]
+        for author, docs in corpora.items()
+    }
+
     cases = []
     delta_hits = 0
     char_hits = 0
-    for author, docs in corpora.items():
-        for idx, (fn, held_prose) in enumerate(docs):
-            ref_docs = {}
-            for other, other_docs in corpora.items():
+    for author, items in feats_by_author.items():
+        for idx, (fn, held_feat) in enumerate(items):
+            ref_by_author = {}
+            for other, other_items in feats_by_author.items():
                 if other == author:
-                    ref_docs[other] = [item for i, item in enumerate(other_docs) if i != idx]
+                    ref_by_author[other] = [f for i, (_, f) in enumerate(other_items) if i != idx]
                 else:
-                    ref_docs[other] = list(other_docs)
-            models = build_reference_models(ref_docs)
-            res = score_prose_against_models(held_prose, models)
+                    ref_by_author[other] = [f for _, f in other_items]
+            res = score_precomputed_loo(held_feat, ref_by_author)
             delta_ok = res["burrows_predicted"] == author
             char_ok = res["char4_predicted"] == author
             delta_hits += int(delta_ok)
