@@ -10,7 +10,7 @@
     {
       "name": "giggle-stack",
       "source": "giggle-stack",
-      "description": "NJ's /giggle-mode builds on pstack with Usefulness and Leave your pair more capable. Use /giggle-help to pick a command, /walk-me-through for explanations, /try-it-out for interactive examples, /giggle-squad for parallel work, /go-deep for prompts, /pr-description for pull requests and make-verification-video for narrated demos. Includes /setup-giggle-stack, deslop, control-ui, control-cli and an entry point for each pstack command you type."
+      "description": "NJ's /giggle-mode builds on pstack with Usefulness and Leave your pair more capable. Use /giggle-help to pick a command, /walk-me-through for explanations, /try-it-out for interactive examples, /create-voice-skill for stylometry-backed voice skills, /giggle-squad for parallel work, /go-deep for prompts, /pr-description for pull requests and make-verification-video for narrated demos. Includes /setup-giggle-stack, deslop, control-ui, control-cli and an entry point for each pstack command you type."
     }
   ]
 }

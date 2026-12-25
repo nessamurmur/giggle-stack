@@ -1,6 +1,6 @@
 # giggle-stack
 
-`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/try-it-out` lets you change an example and see the result. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/giggle-help` to choose a local skill or a [pstack command](#pstack-commands).
+`/giggle-mode` builds on [pstack](https://github.com/cursor/plugins/tree/main/pstack) with Usefulness and Leave your pair more capable. `/walk-me-through` explains a decision through working code. `/try-it-out` lets you change an example and see the result. `/create-voice-skill` measures writing samples with stylometry to build a voice skill that delegates writing quality to pstack's `technical-writing`. `/giggle-squad` runs parallel giggle-mode workers from one conversation with you. `/go-deep` rewrites a prompt so the task is deeper, not bigger. `/pr-description` sets the body of every pull request, and a hook checks it. `make-verification-video` records a short narrated video that shows a change working, for a pull request or a review. `/setup-giggle-stack` sets all of it up on a new machine. `deslop`, `control-ui` and `control-cli` adapt the three cursor-team-kit skills that poteto-mode names, so cursor-team-kit is not needed. Use `/giggle-help` to choose a local skill or a [pstack command](#pstack-commands).
 
 Official pstack stays installed. This repo does not copy pstack's principles, playbooks, or other skills.
 
@@ -123,6 +123,15 @@ My PR says "Easy to undo" and the hook still blocks it. Let me move that line be
 In Codex, use `$giggle-stack:try-it-out`. Ask for an interactive explainer, an inline HTML prototype, a teaching game or an animation that shows how something works. A walkthrough can also choose it when changing an input or watching events unfold helps.
 
 Codex can render the example inline with OpenAI's Visualize skill. OpenCode Desktop can show it inline with the separate `opencode-show-html` plugin; the paired phone web UI needs a self-contained HTML file opened separately. If chat can't run it, open the linked HTML file in a browser. Edit [the examples](giggle-stack/skills/try-it-out/SKILL.md#choose-the-experience) to teach giggle-stack what helps you understand a problem.
+
+### Voice skills
+
+```text
+/create-voice-skill
+Build a skill for Alice's voice using her posts in docs/blog/ and her recent PR descriptions.
+```
+
+In Codex, use `$giggle-stack:create-voice-skill`. Point it at local files, folders, git history, URLs, or pasted writing samples. It measures the corpus with [stylometry.py](giggle-stack/skills/create-voice-skill/scripts/stylometry.py), delegates writing-quality rules to pstack's `technical-writing` and `unslop` skills, records only corpus-backed style overrides in the generated voice skill, and checks a calibration draft against the saved `profile.json` before finishing.
 
 ### pstack commands
 

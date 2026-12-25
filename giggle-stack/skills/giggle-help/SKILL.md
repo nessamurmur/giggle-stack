@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Give advice without starting the task or changing settings. Ask one question if the goal is unclear.
 
-Cover both giggle-stack's own skills beside this folder (`/giggle-mode`, `/giggle-squad`, `/walk-me-through`, `/try-it-out`, `/go-deep`, `/pr-description`, `/setup-giggle-stack`, `/deslop`, `control-ui`, `control-cli`, `make-verification-video`, `principle-usefulness`, `principle-leave-your-pair-more-capable`) and the upstream pstack commands kept in [the command map](../../pstack-commands.json).
+Cover both giggle-stack's own skills beside this folder (`/giggle-mode`, `/giggle-squad`, `/walk-me-through`, `/try-it-out`, `/create-voice-skill`, `/go-deep`, `/pr-description`, `/setup-giggle-stack`, `/deslop`, `control-ui`, `control-cli`, `make-verification-video`, `principle-usefulness`, `principle-leave-your-pair-more-capable`) and the upstream pstack commands kept in [the command map](../../pstack-commands.json).
 
 In [the command map](../../pstack-commands.json), use the local name for `own` and the same name for `wrap`. Exclude `agent-only` and `drop` from user-typed commands. Check the local skill's `SKILL.md` before recommending it.
 
