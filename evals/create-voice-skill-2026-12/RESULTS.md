@@ -41,6 +41,20 @@ Direct reading of the drafts plus the human blind pick surfaced two failure mode
 1. Chasing `18/18` in-band on `stylometry.py compare` pushed short drafts (especially `keller`) into mechanical repetition to hit exact `MATTR-100` and pronoun counts. Updated Steps 4 and 5 to treat `compare` as a drift detector rather than an 18/18 optimization target.
 2. Treating `technical-writing`'s literal-prose default as overriding qualitative literary devices flattened scene-setting and imagery in essay genres (visible in the human pick on `du-bois` T1). Updated Step 3 to document recurring qualitative devices as genre-scoped overrides for essays and commentary while keeping Reference and How-to docs strictly under `technical-writing`.
 
+## Follow-up trial (`b248708`, `A-v2` on `du-bois` and `keller`)
+
+Re-ran Phase 1 authoring and Phase 2 cold drafting with the revised `b248708` skill on `du-bois` and `keller` across both briefs plus 2 fresh dry Reference negative controls (8 isolated sessions).
+
+| Arm | Cells | Held-out Cosine Delta (margin) | Held-out Char 4-gram (margin) | `unslop` tells | Brief facts | Negative controls |
+| --- | ---: | ---: | ---: | ---: | :---: | :---: |
+| **A-v2** (`b248708`) | 4 | 0.9090 (-0.0190) | 0.7729 (-0.0019) | 0 | 100% | 2/2 PASS |
+| **A-v1** (`df390d8`) | 4 | 0.8779 (+0.0254) | 0.6969 (-0.0058) | 0 | 100% | 2/2 PASS |
+| **B** (prose-only) | 4 | 0.9269 (-0.0881) | 0.7515 (-0.0023) | 0 | 100% | n/a |
+
+- Both `A-v2` authoring sessions obeyed the anti-overfitting guardrail (stopping at 17/18 calibration instead of padding a borderline `MATTR-100`).
+- On swapped-order same-vendor blinded review, `A-v2` swept `A-v1` 4 to 0 on voice (while `A-v1` led 2 to 0 with 2 flips on writing quality because `A-v1` stayed drier). Against `B`, `A-v2` beat `B` on `du-bois` (2 to 0 quality, 1 to 0 with 1 flip on voice) while `B` led `keller` (0 to 2).
+- Reading the `keller` T2 draft revealed that `inline_code: 0.0` from a 1908 non-code corpus caused the cold drafter to omit backticks around SQL identifiers. Added one line in Step 4 of [create-voice-skill](../../giggle-stack/skills/create-voice-skill/SKILL.md) to ignore zero code counts on non-code corpora so `technical-writing`'s code-font rule stays intact.
+
 ## Limits
 
 This pilot ran `k = 1` per `(author, topic)` cell on one model family with a same-vendor judge and one human-judged pair. Full [PREREG.md](PREREG.md) promotion requires `k >= 3` repeats, a cross-vendor judge, and blinded human reads across all four authors after the revised `SKILL.md` wording.
